@@ -98,6 +98,8 @@ PAGE_SHELL = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>{title}</title>
+<link rel="icon" type="image/x-icon" href="{root}assets/ironman.ico">
+<link rel="shortcut icon" href="{root}assets/ironman.ico">
 <script>(function(){{var t=null;try{{t=localStorage.getItem("sa_theme")}}catch(e){{}}if(t!=="dark"&&t!=="light"){{t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}}document.documentElement.setAttribute("data-theme",t)}})()</script>
 <link rel="stylesheet" href="{root}assets/app.css">
 <script>
