@@ -52,7 +52,7 @@ This is the big one. Two events are **independent** if knowing one happened tell
 
 $$P(A \text{ and } B) = P(A) \times P(B)$$
 
-Example: two separate fair coin flips. $P(\text{first is H}) = 0.5$, $P(\text{second is H}) = 0.5$, and since the coins don't influence each other, $P(\text{both H}) = 0.5 \times 0.5 = 0.25$. Check by enumeration: $\Omega = \{HH, HT, TH, TT\}$, each equally likely at $\frac{1}{4} = 0.25$. ✓.
+Example: two separate fair coin flips. $P(\text{first is H}) = 0.5$, $P(\text{second is H}) = 0.5$, and since the coins don't influence each other, $P(\text{both H}) = 0.5 \times 0.5 = 0.25$. Check by enumeration: $\Omega = \{HH, HT, TH, TT\}$, each equally likely at $\frac{1}{4} = 0.25$..
 
 **But if events are NOT independent**, multiplying their plain probabilities gives the wrong answer - you need **conditional probability** instead (next section), because what happens with $A$ changes the odds for $B$.
 
@@ -72,9 +72,9 @@ $$P(B \mid A) = \frac{P(A \text{ and } B)}{P(A)}$$
 
 A deck of 52 cards. Let $A$ = "card is a King" (4 of 52), $B$ = "card is a face card" (Jack, Queen, King - 12 of 52).
 
-$P(B \mid A)$ = "given the card is a King, what's the probability it's a face card?" Well, every King *is* a face card, so this should be 1. Check with the formula: $P(A \text{ and } B) = P(\text{King AND face card}) = P(\text{King}) = \frac{4}{52}$ (since all Kings are face cards, the intersection is just "King"). So $P(B\mid A) = \frac{4/52}{4/52} = 1$. ✓ Matches intuition.
+$P(B \mid A)$ = "given the card is a King, what's the probability it's a face card?" Well, every King *is* a face card, so this should be 1. Check with the formula: $P(A \text{ and } B) = P(\text{King AND face card}) = P(\text{King}) = \frac{4}{52}$ (since all Kings are face cards, the intersection is just "King"). So $P(B\mid A) = \frac{4/52}{4/52} = 1$. Matches intuition.
 
-Now the reverse: $P(A \mid B)$ = "given the card is a face card, what's the probability it's specifically a King?" Since face cards are Jack/Queen/King in equal number (4 each), it should be $\frac{1}{3}$. Check: $P(A \mid B) = \frac{P(A \text{ and }B)}{P(B)} = \frac{4/52}{12/52} = \frac{1}{3}$. ✓.
+Now the reverse: $P(A \mid B)$ = "given the card is a face card, what's the probability it's specifically a King?" Since face cards are Jack/Queen/King in equal number (4 each), it should be $\frac{1}{3}$. Check: $P(A \mid B) = \frac{P(A \text{ and }B)}{P(B)} = \frac{4/52}{12/52} = \frac{1}{3}$..
 
 Notice $P(B\mid A) = 1$ but $P(A \mid B) = \frac{1}{3}$ - **conditional probability is not symmetric**. $P(B\mid A) \ne P(A \mid B)$ in general. This asymmetry, and how to flip from one to the other correctly, is *exactly* what Bayes' Theorem (Chapter 4) formalizes - so make sure this example feels solid before moving on, because Chapter 4 is built entirely on this one idea.
 
@@ -134,7 +134,7 @@ python book/code/ch03_probability_foundations.py
 
 ## Worked example - by hand, larger
 
-Suppose a spam filter processes two emails. For a single email, $P(\text{spam}) = 0.2$ and $P(\text{ham}) = 0.8$. If the two emails are independent, $P(\text{both spam}) = 0.2 \times 0.2 = 0.04$, and $P(\text{at least one spam}) = 1 - P(\text{neither spam}) = 1 - (0.8 \times 0.8) = 1 - 0.64 = 0.36$. Check directly: the four equally structured outcomes are spam/spam $(0.04)$, spam/ham $(0.16)$, ham/spam $(0.16)$, ham/ham $(0.64)$; sum to $1.0$, and at least one spam $= 0.04 + 0.16 + 0.16 = 0.36$. ✓
+Suppose a spam filter processes two emails. For a single email, $P(\text{spam}) = 0.2$ and $P(\text{ham}) = 0.8$. If the two emails are independent, $P(\text{both spam}) = 0.2 \times 0.2 = 0.04$, and $P(\text{at least one spam}) = 1 - P(\text{neither spam}) = 1 - (0.8 \times 0.8) = 1 - 0.64 = 0.36$. Check directly: the four equally structured outcomes are spam/spam $(0.04)$, spam/ham $(0.16)$, ham/spam $(0.16)$, ham/ham $(0.64)$; sum to $1.0$, and at least one spam $= 0.04 + 0.16 + 0.16 = 0.36$.
 
 Now add conditioning. A model produces the token "free" with probability $0.5$ if the email is spam and $0.05$ if it is ham. Given an email contains "free", $P(B \mid A) = P(\text{"free"} \mid \text{spam}) = 0.5$, while $P(A \mid B) = P(\text{spam} \mid \text{"free"}) = \frac{P(\text{"free"} \text{ and } \text{spam})}{P(\text{"free"})} = \frac{0.5 \times 0.2}{0.5 \times 0.2 + 0.05 \times 0.8} = \frac{0.1}{0.1 + 0.04} = \frac{0.1}{0.14} \approx 0.714$. The two conditional probabilities ($0.5$ and $0.714$) are clearly different - the asymmetry this chapter hammers on, and the exact flip Bayes' Theorem will formally invert in Chapter 4.
 

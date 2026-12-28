@@ -40,7 +40,7 @@ So $\bar{x}$ is our *estimate* of $\mu$. They are usually not exactly equal. The
 Not all data behaves the same way, and using the wrong summary on the wrong type of data produces nonsense. Four categories:
 
 1. **Nominal** (categories with no order): eye color, country, model architecture name. You can count frequencies, but "average eye color" is meaningless.
-2. **Ordinal** (categories with order, but unclear spacing): star ratings 1-5, education level. You can say "higher/lower," but you can't assume the *gap* between 1★ and 2★ equals the gap between 4★ and 5★.
+2. **Ordinal** (categories with order, but unclear spacing): star ratings 1-5, education level. You can say "higher/lower," but you can't assume the *gap* between 1 star and 2 stars equals the gap between 4 stars and 5 stars.
 3. **Discrete numeric** (countable numbers): number of children, number of clicks. Can only take specific values (often integers).
 4. **Continuous numeric** (measurable, infinitely divisible in principle): height, weight, temperature, time.
 

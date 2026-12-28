@@ -197,8 +197,8 @@ The three stage formulas in section 2 all come from one rule: *a block of $b$ by
 A "model" with $\Psi=8$ parameters, 2 GPUs ($N_d=2$), Adam with $K=12$ (so 4 + 4 + 4 bytes).
 
 - **Baseline per GPU:** params $2\times8=16$ B, grads $16$ B, optimizer $12\times8=96$ B. Total $128=16\Psi$ bytes.
-- **ZeRO-1:** $16+16+96/2=80$ B. Formula $4\Psi+12\Psi/2=32+48=80$. ✓.
-- **ZeRO-2:** $16+(16+96)/2=72$ B. Formula $2\Psi+14\Psi/2=16+56=72$. ✓.
+- **ZeRO-1:** $16+16+96/2=80$ B. Formula $4\Psi+12\Psi/2=32+48=80$..
+- **ZeRO-2:** $16+(16+96)/2=72$ B. Formula $2\Psi+14\Psi/2=16+56=72$..
 - **ZeRO-3:** $128/2=64$ B.
 
 Communication per GPU per step, ring, in elements: all-reduce $2\Psi(1-\tfrac12)=8$; ZeRO-3: $3\Psi(1-\tfrac12)=12$, i.e. $1.5\times8$.

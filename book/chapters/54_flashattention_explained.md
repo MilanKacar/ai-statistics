@@ -289,7 +289,7 @@ $$\ell^{\text{new}}=1\cdot 1.135335+0.367879\cdot1.135335=1.553002.$$
 
 The block's raw numerator is $\tilde{\mathbf{p}}\mathbf{V}_2=0.1353(1,1)+1\,(2,0)=(2.135335,\ 0.135335)$; times $0.367879$ gives $(0.785547,\ 0.049787)$. The old part is $\ell\,\mathbf{o}=1.135335\,(0.119203,0.880797)=(0.135335,\ 1.0)$. Therefore
 
-$$\mathbf{o}^{\text{new}}=\frac{(0.135335+0.785547,\ 1.0+0.049787)}{1.553002}=(0.592969,\ 0.675973),$$
+$$\begin{aligned}\mathbf{o}^{\text{new}}&=\frac{(0.135335+0.785547,\ 1.0+0.049787)}{1.553002}\\&=(0.592969,\ 0.675973),\end{aligned}$$
 
 the same as the naive answer. If instead block 2 had contained a score of, say, 5, the maximum would jump to 5 and the *old* state would be multiplied by $e^{3-5}=0.1353$, shrinking it. The script also prints the logsumexp $L=m+\log\ell=3.44019$, the single number per row the backward pass needs.
 

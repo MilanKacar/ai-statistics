@@ -184,7 +184,7 @@ $$b'=b\cdot s^{\frac{|D|}{|D|-2}},\qquad h(\theta_i)=b'^{\,-2i/|D|},\qquad s=\fr
 - The design goal in the paper: "The lowest frequency needs to be scaled as much as linear positional scaling and the highest frequency to stay constant."
 - Drop the $s^{|D|/(|D|-2)}$ factor and the base is unchanged, so nothing is stretched.
 
-**In numbers.** Toy ($d=8,s=4$): $b'=10000\cdot4^{8/6}=63{,}496$ and the lowest pair's $\theta$ falls from $0.001$ to $2.5\times10^{-4}$, i.e. divided by 4 ✓. Real scale ($d=128,s=16$): $b'=10000\cdot16^{128/126}\approx167{,}199$; the lowest $\theta$ is divided by $16$ and pair 0 is unchanged. In plain words: the fastest hand keeps ticking exactly as before while the slowest is slowed to a sixteenth.
+**In numbers.** Toy ($d=8,s=4$): $b'=10000\cdot4^{8/6}=63{,}496$ and the lowest pair's $\theta$ falls from $0.001$ to $2.5\times10^{-4}$, i.e. divided by 4. Real scale ($d=128,s=16$): $b'=10000\cdot16^{128/126}\approx167{,}199$; the lowest $\theta$ is divided by $16$ and pair 0 is unchanged. In plain words: the fastest hand keeps ticking exactly as before while the slowest is slowed to a sixteenth.
 
 ### NTK-by-parts and the YaRN temperature
 
@@ -204,7 +204,7 @@ h(\theta_i)&=\big(1-\gamma(r_i)\big)\frac{\theta_i}{s}+\gamma(r_i)\,\theta_i,\qq
 - The temperature $t$ divides the logits; implementing it by scaling $\mathbf q$ and $\mathbf k$ by $\sqrt{1/t}$ each gives the same effect with no code change and no extra cost. The constant was found by fitting the lowest-perplexity value for several $s$ on LLaMA 7B-65B without fine-tuning and also works for Llama 2.
 - Remove the temperature and you have plain NTK-by-parts; remove the ramp (set $\gamma=0$) and you have PI.
 
-**In numbers.** Toy ($d=8,L=512,s=4,\alpha=1,\beta=32$): $r=(81.5,8.15,0.815,0.0815)$ gives $\gamma=(1,\,0.2306,\,0,\,0)$ and new frequencies $\theta'=(1,\,0.0423,\,0.0025,\,0.00025)$ against $\theta=(1,0.1,0.01,0.001)$. Pair 1: $0.7694\cdot0.1/4+0.2306\cdot0.1=0.01923+0.02306=0.0423$ ✓. Real scale ($d=128,L=2048,s=16$): 17 pairs untouched, 23 divided by $16$, 24 blended; pair 24 has $r=10.3$, $\gamma=0.30$, $\theta=0.0316\to0.0109$. The temperature: $s=16$ gives $\sqrt{1/t}=0.1\ln16+1=1.2773$, logits $\times1.6314$; $s=32$ gives $1.3466$, logits $\times1.8133$. In plain words: the fastest quarter of the clock hands is unchanged, the slowest third is slowed 16-fold, and the match score is amplified by a factor of 1.63 to keep attention from being too diluted over long context.
+**In numbers.** Toy ($d=8,L=512,s=4,\alpha=1,\beta=32$): $r=(81.5,8.15,0.815,0.0815)$ gives $\gamma=(1,\,0.2306,\,0,\,0)$ and new frequencies $\theta'=(1,\,0.0423,\,0.0025,\,0.00025)$ against $\theta=(1,0.1,0.01,0.001)$. Pair 1: $0.7694\cdot0.1/4+0.2306\cdot0.1=0.01923+0.02306=0.0423$. Real scale ($d=128,L=2048,s=16$): 17 pairs untouched, 23 divided by $16$, 24 blended; pair 24 has $r=10.3$, $\gamma=0.30$, $\theta=0.0316\to0.0109$. The temperature: $s=16$ gives $\sqrt{1/t}=0.1\ln16+1=1.2773$, logits $\times1.6314$; $s=32$ gives $1.3466$, logits $\times1.8133$. In plain words: the fastest quarter of the clock hands is unchanged, the slowest third is slowed 16-fold, and the match score is amplified by a factor of 1.63 to keep attention from being too diluted over long context.
 
 ## A tiny worked example by hand
 
@@ -243,7 +243,7 @@ Goal: the first pair ($i=0$) unchanged, the last pair ($i=d/2-1$) divided by $s$
 2. Last pair, new base: $\theta'_{d/2-1}=b'^{-(d-2)/d}$ (since $2i/d=(d-2)/d$ for $i=d/2-1$). Old: $\theta_{d/2-1}=b^{-(d-2)/d}$.
 3. Require $\theta'_{d/2-1}=\theta_{d/2-1}/s$: $b'^{-(d-2)/d}=b^{-(d-2)/d}s^{-1}$.
 4. Raise both sides to the power $-d/(d-2)$: $b'=b\cdot s^{d/(d-2)}$.
-5. Check ($d=8,s=4$): $b'=10000\cdot4^{4/3}=63{,}496$; $\theta'_3=63{,}496^{-3/4}=2.5\times10^{-4}=0.001/4$ ✓.
+5. Check ($d=8,s=4$): $b'=10000\cdot4^{4/3}=63{,}496$; $\theta'_3=63{,}496^{-3/4}=2.5\times10^{-4}=0.001/4$.
 
 ### 3. The temperature trick and the bound constant
 

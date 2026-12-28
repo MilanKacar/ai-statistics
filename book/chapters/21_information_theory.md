@@ -40,7 +40,7 @@ $$H(P, Q) = -\sum_x P(x)\log Q(x)$$
 
 **This is exactly the negative log-likelihood from Chapter 10's Bernoulli MLE derivation**, just rewritten in expectation form: instead of a sum over your specific observed training *data points*, it's a sum over the possible *outcomes* weighted by their true probabilities. When you train a classifier by minimizing cross-entropy loss, you are literally minimizing the average surprise your model's predicted probabilities $Q$ would generate, if the real world truly behaved according to the true label distribution $P$ - making your model's beliefs ($Q$) match reality ($P$) as closely as possible is *exactly* what drives cross-entropy toward its theoretical minimum.
 
-### A crucial fact: cross-entropy is never smaller than entropy
+### A key fact: cross-entropy is never smaller than entropy
 
 $$H(P,Q) \ge H(P), \quad \text{with equality exactly when } Q = P$$
 

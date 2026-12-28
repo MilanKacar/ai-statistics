@@ -7,7 +7,7 @@
   var chap = document.body.getAttribute("data-chapter");
   var KEY = "quiz:" + chap;
   var state = { answers: {}, best: 0 };
-  try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) state.best = s.best || 0; } catch (e) {}
+  try { var s = JSON.parse(SAStore.get(KEY) || "null"); if (s) state.best = s.best || 0; } catch (e) {}
   var letters = ["A", "B", "C", "D", "E"];
 
   function numOptions(q) {
@@ -75,7 +75,7 @@
   function updScore() {
     var done = Object.keys(state.answers).length, right = 0;
     Object.keys(state.answers).forEach(function (i) { if (state.answers[i] === Q[i].answer) right++; });
-    if (done === Q.length && right > state.best) { state.best = right; try { localStorage.setItem(KEY, JSON.stringify({ best: right, total: Q.length })); } catch (e) {} }
+    if (done === Q.length && right > state.best) { state.best = right; try { SAStore.set(KEY, JSON.stringify({ best: right, total: Q.length })); } catch (e) {} }
     var el = document.getElementById("quizscore");
     el.innerHTML = 'Answered <b>' + done + '/' + Q.length + '</b> &middot; correct <b>' + right + '</b>' +
       (state.best ? ' &middot; best saved: <b>' + state.best + '/' + Q.length + '</b>' : '') +

@@ -240,12 +240,12 @@ window.StatsLab = (function () {
   var key = STORAGE_PREFIX + CH;
 
   function loadNotes() {
-    try { return JSON.parse(localStorage.getItem(key) || "[]"); }
+    try { return JSON.parse(SAStore.get(key) || "[]"); }
     catch (e) { return []; }
   }
-  function saveNotes(arr) { localStorage.setItem(key, JSON.stringify(arr)); }
+  function saveNotes(arr) { SAStore.set(key, JSON.stringify(arr)); }
   function allChapterKeys() {
-    return Object.keys(localStorage).filter(function (k) { return k.indexOf(STORAGE_PREFIX) === 0; });
+    return SAStore.keys().filter(function (k) { return k.indexOf(STORAGE_PREFIX) === 0; });
   }
   function escapeHtml(s) {
     var d = document.createElement("div");
@@ -253,8 +253,8 @@ window.StatsLab = (function () {
     return d.innerHTML;
   }
   function colorLabel(c) {
-    return { yellow: "🟡 interesting", green: "🟢 understood",
-             red: "🔴 confusing", blue: "🔵 review later" }[c] || c;
+    return { yellow: '<i class="dot yellow"></i>Interesting', green: '<i class="dot green"></i>Understood',
+             red: '<i class="dot red"></i>Confusing', blue: '<i class="dot blue"></i>Review later' }[c] || c;
   }
 
   // ===================================================================
@@ -489,7 +489,7 @@ window.StatsLab = (function () {
     if (rec.note && rec.note.trim().length) {
       var span = document.createElement("span");
       span.className = "noteIcon";
-      span.textContent = "📝";
+      span.textContent = "";
       span.title = rec.note;
       span.addEventListener("click", function (ev) { ev.stopPropagation(); openNotePopupFor(mark); });
       mark.parentNode.insertBefore(span, mark.nextSibling);
@@ -543,7 +543,7 @@ window.StatsLab = (function () {
         if (rec.note && rec.note.trim().length) {
           var span = document.createElement("span");
           span.className = "noteIcon";
-          span.textContent = "📝";
+          span.textContent = "";
           span.title = rec.note;
           span.addEventListener("click", function (ev) { ev.stopPropagation(); openNotePopupFor(mark); });
           mark.parentNode.insertBefore(span, mark.nextSibling);
@@ -609,7 +609,7 @@ window.StatsLab = (function () {
 
   function exportAll() {
     var data = {};
-    allChapterKeys().forEach(function (k) { data[k] = JSON.parse(localStorage.getItem(k)); });
+    allChapterKeys().forEach(function (k) { data[k] = JSON.parse(SAStore.get(k)); });
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
@@ -625,7 +625,7 @@ window.StatsLab = (function () {
       try {
         var data = JSON.parse(reader.result);
         Object.keys(data).forEach(function (k) {
-          if (k.indexOf(STORAGE_PREFIX) === 0) localStorage.setItem(k, JSON.stringify(data[k]));
+          if (k.indexOf(STORAGE_PREFIX) === 0) SAStore.set(k, JSON.stringify(data[k]));
         });
         alert("Notes imported. Reloading page...");
         location.reload();

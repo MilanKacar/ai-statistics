@@ -43,7 +43,7 @@ $$a_j = \frac{e^{s_j}}{\sum_{j'} e^{s_{j'}}}.$$
 - **$\sum_{j'} e^{s_{j'}}$** - the normalizer summed over all tokens, turning the exponentiated scores into fractions that sum to one.
 - **$a_j$** - the resulting attention probability for token $j$; because a big score gap makes one term dominate, softmax acts as a smooth argmax that concentrates weight on the best match.
 
-This is the exact softmax of Chapter 25 - exponentiate to force positivity, normalize to sum to one - with the crucial statistical reading: softmax is a **smooth argmax**. For a large score gap it concentrates almost all weight on the best-matching token (like argmax, a hard maximum); for near-equal scores it spreads weight out evenly (like a uniform average). The "temperature" knob from Chapters 21/25 controls exactly this concentration: dividing scores by a temperature $T$ before softmax flattens or sharpens the attention distribution, the same knob used to control entropy at inference.
+This is the exact softmax of Chapter 25 - exponentiate to force positivity, normalize to sum to one - with the key statistical reading: softmax is a **smooth argmax**. For a large score gap it concentrates almost all weight on the best-matching token (like argmax, a hard maximum); for near-equal scores it spreads weight out evenly (like a uniform average). The "temperature" knob from Chapters 21/25 controls exactly this concentration: dividing scores by a temperature $T$ before softmax flattens or sharpens the attention distribution, the same knob used to control entropy at inference.
 
 <div class="labcard">
 <div class="labkicker">Live - softmax attention weights over 5 tokens</div>

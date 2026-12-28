@@ -212,7 +212,7 @@ We want the marginal $P(B)$. **Method 1 - brute-force joint.** Enumerate all 8 j
 | 1 | 1 | 0 | $0.4\cdot0.7\cdot0.4 = 0.112$ |
 | 1 | 1 | 1 | $0.4\cdot0.7\cdot0.6 = 0.168$ |
 
-Sum the whole column: $0.432+0.048+0.048+0.072+0.108+0.012+0.112+0.168 = 1.000$ ✓. Now group by $B$. For $B=0$: $0.432+0.048+0.108+0.012 = 0.600$. For $B=1$: $0.048+0.072+0.112+0.168 = 0.400$. So $P(B=0)=0.6$, $P(B=1)=0.4$.
+Sum the whole column: $0.432+0.048+0.048+0.072+0.108+0.012+0.112+0.168 = 1.000$. Now group by $B$. For $B=0$: $0.432+0.048+0.108+0.012 = 0.600$. For $B=1$: $0.048+0.072+0.112+0.168 = 0.400$. So $P(B=0)=0.6$, $P(B=1)=0.4$.
 
 **Method 2 - message passing.** Send the message from $A$ to $B$: $m_{A\to B}(b) = \sum_a P(a) P(b\mid a)$. For $b=0$: $0.6\cdot0.8 + 0.4\cdot0.3 = 0.48+0.12 = 0.600$. For $b=1$: $0.6\cdot0.2 + 0.4\cdot0.7 = 0.12+0.28 = 0.400$. Send the message from $C$ to $B$: $m_{C\to B}(b) = \sum_c P(c\mid b)$. Because $C$'s factor is a normalized distribution over $c$, this sums to 1 for each $b$ - $m_{C\to B}(0)=1$, $m_{C\to B}(1)=1$. (This is the sum-product rule: the message is the sum over the clique factor's other variable.)
 
@@ -242,7 +242,7 @@ A chain $A \to B$ with $P(A=0)=0.7$, $P(A=1)=0.3$, and $P(B=0\mid A=0)=0.5$, $P(
 
 Message $m_{A\to B}(b) = \sum_a P(a)P(b\mid a)$. For $b=0$: $0.7\cdot0.5 + 0.3\cdot0.1 = 0.35+0.03=0.38$. For $b=1$: $0.7\cdot0.5+0.3\cdot0.9=0.35+0.27=0.62$. Since $B$ has no other neighbors, $P(B=b)=m_{A\to B}(b)$ directly (already sums to 1). So $P(B=0)=0.38$, $P(B=1)=0.62$.
 
-Brute force: joint table $(A,B)$: $(0,0)=0.7\cdot0.5=0.35$, $(0,1)=0.35$, $(1,0)=0.3\cdot0.1=0.03$, $(1,1)=0.27$. Column sum $=1.00$ ✓. Grouping by $B$: $B=0$ gives $0.35+0.03=0.38$; $B=1$ gives $0.35+0.27=0.62$. Matches.
+Brute force: joint table $(A,B)$: $(0,0)=0.7\cdot0.5=0.35$, $(0,1)=0.35$, $(1,0)=0.3\cdot0.1=0.03$, $(1,1)=0.27$. Column sum $=1.00$. Grouping by $B$: $B=0$ gives $0.35+0.03=0.38$; $B=1$ gives $0.35+0.27=0.62$. Matches.
 
 </details>
 

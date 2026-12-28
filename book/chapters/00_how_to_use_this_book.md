@@ -68,7 +68,7 @@ I will always give you the intuitive story *first*, then the formula, then a wor
 
 Suppose a model's training set has 5 examples, and we want the mean loss (the sample mean). The per-example losses are $0.2, 0.6, 0.4, 0.8, 1.0$. Add them: $0.2 + 0.6 + 0.4 + 0.8 + 1.0 = 3.0$. Divide by $n = 5$: $\bar{x} = \frac{3.0}{5} = 0.6$. Now suppose the same model, evaluated on a *different* random draw of 5 examples, gives losses $0.1, 0.3, 0.9, 1.1, 0.6$. Sum $= 3.0$ again? No - $0.1+0.3+0.9+1.1+0.6 = 3.0$. Coincidence aside, notice both averages happen to be $0.6$ here, but with different *spread*.
 
-Now write the same five losses in the newly introduced `sum` notation. For the second batch, $\sum_{i=1}^{5} x_i = 0.1+0.3+0.9+1.1+0.6 = 3.0$, so $\bar{x} = \frac{1}{5}\sum_{i=1}^{5} x_i = \frac{3.0}{5} = 0.6$. If instead we had used the log-likelihood trick from the notation section, we would write the product of per-example likelihoods $0.9 \times 0.7 \times 0.5 \times 0.4 \times 0.6$. Multiply step by step: $0.9 \times 0.7 = 0.63$; $0.63 \times 0.5 = 0.315$; $0.315 \times 0.4 = 0.126$; $0.126 \times 0.6 = 0.0756$. Taking the log of a product: $\log(0.0756)$. Rather than a calculator, note $\log(0.0756) \approx -2.582$ (base $e$); the crucial point is that we could equally have added the five individual logs, $\log 0.9 + \log 0.7 + \log 0.5 + \log 0.4 + \log 0.6$, and gotten the identical total - exactly why logs turn a fragile product of many small numbers into a stable sum.
+Now write the same five losses in the newly introduced `sum` notation. For the second batch, $\sum_{i=1}^{5} x_i = 0.1+0.3+0.9+1.1+0.6 = 3.0$, so $\bar{x} = \frac{1}{5}\sum_{i=1}^{5} x_i = \frac{3.0}{5} = 0.6$. If instead we had used the log-likelihood trick from the notation section, we would write the product of per-example likelihoods $0.9 \times 0.7 \times 0.5 \times 0.4 \times 0.6$. Multiply step by step: $0.9 \times 0.7 = 0.63$; $0.63 \times 0.5 = 0.315$; $0.315 \times 0.4 = 0.126$; $0.126 \times 0.6 = 0.0756$. Taking the log of a product: $\log(0.0756)$. Rather than a calculator, note $\log(0.0756) \approx -2.582$ (base $e$); the key point is that we could equally have added the five individual logs, $\log 0.9 + \log 0.7 + \log 0.5 + \log 0.4 + \log 0.6$, and gotten the identical total - exactly why logs turn a fragile product of many small numbers into a stable sum.
 
 **The whole notation section, worked once on numbers you can check by hand, is just a `for` loop: sum means add, product means multiply, and log means undo the multiply so you can add instead.**
 
@@ -103,6 +103,15 @@ For each ML term, name the statistics concept it renames: (a) loss function, (b)
 (a) Loss function - a negative log-likelihood or expected-error quantity (statistics: cost/risk). (b) Regularization - a prior belief penalizing complexity (statistics: a prior or a penalty on the estimator). (c) Overfitting - confusing sample noise for population signal (statistics: estimation error / variance not generalizing). (d) Classifier confidence - a probability statement about the label (statistics: a conditional probability, $P(\text{label} \mid \text{input})$). None of these is new math; each is an old idea with a new label.
 
 </details>
+
+## Using the site
+
+A few things that make the book easier to live with:
+
+- **Light or dark.** The sun and moon button at the top right switches themes. By default the book follows your device.
+- **Your place is remembered, if you let it.** The first time you open the book it asks whether it may keep a few things in your browser: where you stopped reading, your notes, quiz scores, solved problems and the theme. Say yes and the next visit offers to jump you back to the exact paragraph. Say no and nothing is stored. Either way, nothing leaves your device. You can change your mind from the link at the bottom of the chapter list.
+- **Highlights and notes.** Select any text to mark it yellow, green, red or blue, or to attach a note. The Notes button lists everything on the current page, and you can export your notes to a file.
+- **Quizzes and labs.** Each chapter ends with a quiz. Where a question has a numeric answer you can type it instead of picking a letter; fractions, decimals and percentages are all fine. The small simulations inside chapters respond to the sliders, so poke at them.
 
 ## What's next
 

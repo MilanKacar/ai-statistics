@@ -5,7 +5,7 @@
   var P = JSON.parse(document.getElementById("pbdata").textContent);
   var TOPICS = JSON.parse(document.getElementById("pbtopics").textContent);
   var KEY = "pbank:solved";
-  var solved = {}; try { solved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  var solved = {}; try { solved = JSON.parse(SAStore.get(KEY) || "{}"); } catch (e) {}
   var f = { text: "", topic: "", level: "", style: "", status: "" };
   var PAGE = 25, shown = PAGE;
 
@@ -42,7 +42,7 @@
     if (r.ok) {
       fb.className = "pbfb good";
       fb.textContent = "Correct! Your answer = " + NumCheck.pretty(r.parsed.v) + (cands(p).length > 1 ? " (it matches one value in the official answer - reveal to see the full answer)." : ".");
-      var cb = c.querySelector(".pbDone"); if (cb && !cb.checked) { cb.checked = true; solved[p.id] = 1; try { localStorage.setItem(KEY, JSON.stringify(solved)); } catch (x) {} c.classList.add("solved"); }
+      var cb = c.querySelector(".pbDone"); if (cb && !cb.checked) { cb.checked = true; solved[p.id] = 1; try { SAStore.set(KEY, JSON.stringify(solved)); } catch (x) {} c.classList.add("solved"); }
     } else {
       fb.className = "pbfb bad"; fb.textContent = "Not equal to the answer (I read yours as " + NumCheck.pretty(r.parsed.v) + "). Check the arithmetic, open a hint, or reveal the answer.";
     }
@@ -99,7 +99,7 @@
       var s = c.querySelector(".pbsol"); s.hidden = !s.hidden; e.target.textContent = s.hidden ? "Reveal answer" : "Hide answer"; if (!s.hidden) typeset(s);
     } else if (e.target.classList.contains("pbDone")) {
       if (e.target.checked) solved[p.id] = 1; else delete solved[p.id];
-      try { localStorage.setItem(KEY, JSON.stringify(solved)); } catch (x) {}
+      try { SAStore.set(KEY, JSON.stringify(solved)); } catch (x) {}
       c.classList.toggle("solved", !!solved[p.id]);
       document.getElementById("pbStat").innerHTML = document.getElementById("pbStat").innerHTML.replace(/solved <b>\d+<\/b>/, "solved <b>" + Object.keys(solved).length + "</b>");
     }

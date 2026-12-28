@@ -70,7 +70,7 @@ This time let's run the Normal-Normal update with actual numbers and watch the p
 
 **Step 2 - precision-weighted average for the mean.** $\mu_1 = \tau_1^2\left(\frac{\mu_0}{\tau_0^2} + \frac{x}{\sigma^2}\right) = 0.8 \times \left(\frac{100}{4} + \frac{104}{1}\right) = 0.8 \times (25 + 104) = 0.8 \times 129 = 103.2$.
 
-Sanity-check with the weighted-average reading: the prior carried weight $0.25$ and the data carried weight $1$, so the data should pull harder - and indeed $103.2$ sits much closer to the data's $104$ than to the prior's $100$. As a fraction, the data's share is $1/1.25 = 0.8$, and $0.8 \times 104 + 0.2 \times 100 = 83.2 + 20 = 103.2$. ✓
+Sanity-check with the weighted-average reading: the prior carried weight $0.25$ and the data carried weight $1$, so the data should pull harder - and indeed $103.2$ sits much closer to the data's $104$ than to the prior's $100$. As a fraction, the data's share is $1/1.25 = 0.8$, and $0.8 \times 104 + 0.2 \times 100 = 83.2 + 20 = 103.2$.
 
 **Step 3 - what if the instrument were noisy instead?** Suppose the same $x=104$ came from a sloppier sensor with $\sigma^2 = 16$ (precision $0.0625$). Now posterior precision $= 0.25 + 0.0625 = 0.3125$, posterior variance $= 3.2$, and $\mu_1 = 3.2 \times (\frac{100}{4} + \frac{104}{16}) = 3.2 \times (25 + 6.5) = 3.2 \times 31.5 = 100.8$. The posterior barely budged from the prior - the weak measurement got almost no weight. **The same data point shifts your belief a lot or a little depending entirely on how precise both the prior and the measurement were; precisions literally decide the tug-of-war.**
 
@@ -146,7 +146,7 @@ Precisions: prior $1/9 \approx 0.1111$, data $1/3 \approx 0.3333$. Sum $= 0.4444
 
 Mean: $\mu_1 = \tau_1^2\left(\frac{\mu_0}{\tau_0^2} + \frac{x}{\sigma^2}\right) = 2.25 \times \left(\frac{20}{9} + \frac{26}{3}\right) = 2.25 \times (2.2222 + 8.6667) = 2.25 \times 10.8889 = 24.5$.
 
-Check: data weight $= \frac{1/3}{1/9 + 1/3} = \frac{0.3333}{0.4444} = 0.75$, so $0.75 \times 26 + 0.25 \times 20 = 19.5 + 5 = 24.5$. ✓ The data pulled the estimate most of the way from $20$ toward $26$.
+Check: data weight $= \frac{1/3}{1/9 + 1/3} = \frac{0.3333}{0.4444} = 0.75$, so $0.75 \times 26 + 0.25 \times 20 = 19.5 + 5 = 24.5$. The data pulled the estimate most of the way from $20$ toward $26$.
 
 </details>
 

@@ -131,7 +131,7 @@ Using the population (divide-by-$n$) covariance formulas, $\text{Var}(X) = \frac
 
 Now the eigen-decomposition, using Chapter 19's trace/det shortcut. Trace $= 1.25 + 6.5 = 7.75$. Determinant $= 1.25(6.5) - 2.75^2 = 8.125 - 7.5625 = 0.5625$. So $\lambda_{1,2} = \frac{7.75}{2} \pm \sqrt{\frac{7.75^2}{4} - 0.5625} = 3.875 \pm \sqrt{15.015625 - 0.5625} = 3.875 \pm \sqrt{14.453125} = 3.875 \pm 3.8017$. Thus $\lambda_1 \approx 7.677$ and $\lambda_2 \approx 0.0733$.
 
-Check the trace identity from this chapter: $\lambda_1 + \lambda_2 = 7.677 + 0.0733 = 7.75 = \text{tr}(\Sigma)$ ✓ (and $\text{tr}(\Sigma) = 1.25 + 6.5 = 7.75$, the total variance). The explained variance ratios are $\lambda_1/7.75 = 7.677/7.75 \approx 99.1\%$ and $\lambda_2/7.75 \approx 0.9\%$ - this 2-feature dataset is essentially one-dimensional, a single dominant direction carrying almost all the variance. For the first eigenvector, solve $(\Sigma - 7.677 I)\mathbf v = 0$: the first row gives $(1.25 - 7.677)v_1 + 2.75 v_2 = 0 \Rightarrow -6.427 v_1 = -2.75 v_2 \Rightarrow v_1 \approx 0.4278\, v_2$, so a direction like $(0.4278, 1)$, normalized to $\approx (0.393, 0.919)$ - a steep positive slope, consistent with $Y$ varying far more than $X$ and the two moving together.
+Check the trace identity from this chapter: $\lambda_1 + \lambda_2 = 7.677 + 0.0733 = 7.75 = \text{tr}(\Sigma)$ (and $\text{tr}(\Sigma) = 1.25 + 6.5 = 7.75$, the total variance). The explained variance ratios are $\lambda_1/7.75 = 7.677/7.75 \approx 99.1\%$ and $\lambda_2/7.75 \approx 0.9\%$ - this 2-feature dataset is essentially one-dimensional, a single dominant direction carrying almost all the variance. For the first eigenvector, solve $(\Sigma - 7.677 I)\mathbf v = 0$: the first row gives $(1.25 - 7.677)v_1 + 2.75 v_2 = 0 \Rightarrow -6.427 v_1 = -2.75 v_2 \Rightarrow v_1 \approx 0.4278\, v_2$, so a direction like $(0.4278, 1)$, normalized to $\approx (0.393, 0.919)$ - a steep positive slope, consistent with $Y$ varying far more than $X$ and the two moving together.
 
 **Takeaway: PCA on real data is just this procedure at scale - center, form the covariance matrix, find its eigenvalues and eigenvectors, and let the eigenvalues tell you which single direction to keep when the data is secretly low-dimensional.**
 
@@ -201,7 +201,7 @@ Given $\Sigma = \begin{bmatrix}4 & 2\\2 & 4\end{bmatrix}$, find both eigenvalues
 
 Trace $= 8$, determinant $= 4(4) - 2^2 = 16 - 4 = 12$. Eigenvalues $= \frac{8}{2} \pm \sqrt{\frac{8^2}{4} - 12} = 4 \pm \sqrt{16 - 12} = 4 \pm 2$. So $\lambda_1 = 6$, $\lambda_2 = 2$.
 
-Check: $\lambda_1 + \lambda_2 = 8 = \text{tr}(\Sigma)$ ✓; $\lambda_1 \lambda_2 = 12 = \det(\Sigma)$ ✓.
+Check: $\lambda_1 + \lambda_2 = 8 = \text{tr}(\Sigma)$; $\lambda_1 \lambda_2 = 12 = \det(\Sigma)$.
 
 For $\lambda_1 = 6$: $(\Sigma - 6I)\mathbf v = \begin{bmatrix}-2 & 2\\2 & -2\end{bmatrix}\mathbf v = 0 \Rightarrow -2v_1 + 2v_2 = 0 \Rightarrow v_1 = v_2$. So $\mathbf v = (1,1)/\sqrt2$, the 45° diagonal.
 

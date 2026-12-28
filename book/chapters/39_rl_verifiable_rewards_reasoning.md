@@ -174,7 +174,7 @@ pass@k with per-sample $p=0.5$ (independent samples): probability at least one c
 - $k=2$: $1 - 0.5^2 = 1 - 0.25 = 0.75$.
 - $k=4$: $1 - 0.5^4 = 1 - 0.0625 = 0.9375$.
 
-Majority vote, $k=3$, needing at least 2 of 3 correct: $\binom{3}{2}0.5^2(0.5) + \binom{3}{3}0.5^3 = 3(0.125) + 0.125 = 0.375 + 0.125 = 0.5$. So a 3-of-3 majority *does not* beat $p$ at $p=0.5$ - when samples are a fair coin, the mode is just noise. This is the crucial distinction: **pass@k asks "is any sample right?" and rises fast, while majority voting asks "is the right answer also the most common?" and only helps when correct is already the per-sample mode ($p > 0.5$ for a two-answer case).** Self-consistency helps the model's *preferred* answer win; it cannot manufacture signal from a genuinely ambivalent model.
+Majority vote, $k=3$, needing at least 2 of 3 correct: $\binom{3}{2}0.5^2(0.5) + \binom{3}{3}0.5^3 = 3(0.125) + 0.125 = 0.375 + 0.125 = 0.5$. So a 3-of-3 majority *does not* beat $p$ at $p=0.5$ - when samples are a fair coin, the mode is just noise. This is the key distinction: **pass@k asks "is any sample right?" and rises fast, while majority voting asks "is the right answer also the most common?" and only helps when correct is already the per-sample mode ($p > 0.5$ for a two-answer case).** Self-consistency helps the model's *preferred* answer win; it cannot manufacture signal from a genuinely ambivalent model.
 
 </details>
 

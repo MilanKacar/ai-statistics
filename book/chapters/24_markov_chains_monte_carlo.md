@@ -44,7 +44,7 @@ Here's the exact problem MCMC solves, directly connecting back to Chapter 17: Ba
 
 ### The Metropolis-Hastings algorithm, sketched
 
-The classic recipe for constructing such a chain (named for the same Metropolis who suggested "Monte Carlo," plus Hastings' later 1970 generalization): at each step, propose a random small move from your current $\theta$ to a nearby candidate $\theta'$; compute the ratio of the (unnormalized) posterior at $\theta'$ versus at $\theta$ - crucially, this ratio's normalizing constants cancel out exactly, since they're the same constant at both points, which is precisely why you never need to know that constant; if the candidate $\theta'$ has higher (unnormalized) posterior probability, always accept the move; if lower, accept it anyway but only with a probability equal to that ratio (this crucial willingness to sometimes accept a "worse" move, rather than only ever climbing uphill, is exactly what prevents the chain from getting permanently stuck at a single peak and lets it properly explore the full shape of the posterior, including other nearby peaks). Over many iterations, this simple accept/reject rule provably constructs a chain whose stationary distribution is exactly your target posterior.
+The classic recipe for constructing such a chain (named for the same Metropolis who suggested "Monte Carlo," plus Hastings' later 1970 generalization): at each step, propose a random small move from your current $\theta$ to a nearby candidate $\theta'$; compute the ratio of the (unnormalized) posterior at $\theta'$ versus at $\theta$ - crucially, this ratio's normalizing constants cancel out exactly, since they're the same constant at both points, which is precisely why you never need to know that constant; if the candidate $\theta'$ has higher (unnormalized) posterior probability, always accept the move; if lower, accept it anyway but only with a probability equal to that ratio (this key willingness to sometimes accept a "worse" move, rather than only ever climbing uphill, is exactly what prevents the chain from getting permanently stuck at a single peak and lets it properly explore the full shape of the posterior, including other nearby peaks). Over many iterations, this simple accept/reject rule provably constructs a chain whose stationary distribution is exactly your target posterior.
 
 Watch a Metropolis chain explore a two-hump density and see how the proposal width controls acceptance and mixing.
 
@@ -117,7 +117,7 @@ A 2-state Markov chain has transition matrix $T = \begin{bmatrix}0.9 & 0.1\\0.5 
 
 Solve $\pi T = \pi$ with $\pi = (\pi_1,\pi_2)$ and $\pi_1+\pi_2=1$. First component: next-state-1 probability $0.9\pi_1 + 0.5\pi_2 = \pi_1$. Rearrange: $0.5\pi_2 = 0.1\pi_1$, so $\pi_1 = 5\pi_2$. Then $5\pi_2 + \pi_2 = 1$ gives $\pi_2 = 1/6 \approx 0.1667$ and $\pi_1 = 5/6 \approx 0.8333$.
 
-Check: $0.9\times0.8333 + 0.5\times0.1667 = 0.7500+0.0833 = 0.8333$. ✓. State 1 is "sticky" (self-transition 0.9), so it dominates the long-run occupancy.
+Check: $0.9\times0.8333 + 0.5\times0.1667 = 0.7500+0.0833 = 0.8333$.. State 1 is "sticky" (self-transition 0.9), so it dominates the long-run occupancy.
 
 </details>
 

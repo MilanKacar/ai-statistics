@@ -95,8 +95,10 @@ PAGE_SHELL = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>{title}</title>
+<script>(function(){{var t=null;try{{t=localStorage.getItem("sa_theme")}}catch(e){{}}if(t!=="dark"&&t!=="light"){{t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}}document.documentElement.setAttribute("data-theme",t)}})()</script>
 <link rel="stylesheet" href="{root}assets/app.css">
 <script>
 window.MathJax = {{
@@ -107,22 +109,24 @@ window.MathJax = {{
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
 </head>
-<body data-chapter="{chapter_id}">
+<body data-chapter="{chapter_id}" data-root="{root}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="archArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-soft)"/></marker></defs></svg>
 <div class="topbar">
   <div class="left">
-    <button class="iconbtn hamburger" id="btnSidebarToggle">☰</button>
+    <button class="iconbtn sq hamburger" id="btnSidebarToggle" aria-label="Chapters"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a href="{root}index.html">Statistics for AI</a>
   </div>
   <div class="right">
-    <button class="iconbtn" id="btnNotesPanel">📒 My Notes</button>
+    <button class="iconbtn" id="btnNotesPanel" aria-label="My notes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg><span class="txt">Notes</span></button>
+    <button class="iconbtn sq" id="btnTheme" title="Light or dark"><svg class="ico themeicon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ico themeicon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
   </div>
 </div>
 <div id="sidebarOverlay"></div>
 <div class="layout">
   <nav class="sidebar" id="sidebar">
-    <input type="text" id="sidebarFilter" placeholder="Filter chapters...">
+    <input type="text" id="sidebarFilter" placeholder="Search chapters" aria-label="Search chapters">
 {sidebar_parts}
+    <div class="sidefoot"><button class="linkbtn" id="btnStorage" type="button">Storage</button></div>
   </nav>
   <div class="pane-left">
     <div class="article" id="article">
@@ -141,16 +145,16 @@ window.MathJax = {{
 
 <!-- floating selection toolbar -->
 <div id="selToolbar">
-  <button data-color="yellow" title="Mark interesting">🟡</button>
-  <button data-color="green" title="Mark understood">🟢</button>
-  <button data-color="red" title="Mark confusing">🔴</button>
-  <button data-color="blue" title="Mark to review later">🔵</button>
-  <button id="btnAddNote" title="Highlight + add a note">📝</button>
+  <button data-color="yellow" title="Interesting" aria-label="Highlight yellow"><i class="dot yellow"></i></button>
+  <button data-color="green" title="Understood" aria-label="Highlight green"><i class="dot green"></i></button>
+  <button data-color="red" title="Confusing" aria-label="Highlight red"><i class="dot red"></i></button>
+  <button data-color="blue" title="Review later" aria-label="Highlight blue"><i class="dot blue"></i></button>
+  <button id="btnAddNote" title="Highlight and add a note" aria-label="Add a note"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
 </div>
 
 <!-- note edit popup -->
 <div id="notePopup">
-  <textarea placeholder="Write a note to yourself..."></textarea>
+  <textarea placeholder="Write a note to yourself"></textarea>
   <div class="row">
     <button class="danger" id="btnDeleteHl">Remove highlight</button>
     <div>
@@ -164,17 +168,18 @@ window.MathJax = {{
 <div id="notesOverlay"></div>
 <div id="notesPanel">
   <div class="header">
-    <b>My Notes - this page</b>
-    <button class="iconbtn" id="btnCloseNotesPanel">✕</button>
+    <b>Notes on this page</b>
+    <button class="iconbtn sq" id="btnCloseNotesPanel" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="list" id="notesList"></div>
   <div class="footer">
-    <button id="btnExportNotes">⬇ Export all notes</button>
-    <button id="btnImportNotes">⬆ Import notes</button>
+    <button id="btnExportNotes">Export notes</button>
+    <button id="btnImportNotes">Import notes</button>
     <input type="file" id="importFile" accept="application/json" style="display:none;">
   </div>
 </div>
 
+<script src="{root}assets/persist.js"></script>
 <script src="{root}assets/app.js"></script>
 <script src="{root}assets/numcheck.js"></script>
 <script src="{root}assets/quiz.js"></script>
@@ -342,13 +347,18 @@ def build():
     # Landing page uses the exact same shell (sidebar, rail, notes panel),
     # just with a welcome blurb as the article body and no figures.
     welcome_body = """
-<h1>Statistics for AI - A Book From Zero to Deep Learning Foundations</h1>
-<p data-bid="idx1">Pick any chapter from the sidebar on the left to start reading. Many chapters have a
-live, interactive module built right into the text wherever a concept benefits from it - drag a slider and
-watch the math recompute. Select any text to highlight it or leave yourself a note (saved locally in this
-browser) - click the 📒 My Notes button any time to review everything you've marked.</p>
-<p data-bid="idx2">New here? Start with <b>Chapter 0</b> at the top of the sidebar.</p>
-<p data-bid="idx3">Every chapter ends with a <b>quiz</b> (instant feedback, saved best score). Animated labs sit inside the chapters. When you want to train for quantitative interviews, open the <a href="problems.html"><b>Probability Problem Bank</b></a>: hundreds of problems with progressive hints and full solutions. Formulas wrap onto several lines, so nothing needs sideways scrolling on a phone.</p>
+<div class="hero">
+<h1>Statistics for AI</h1>
+<p class="lede" data-bid="idx1">The maths behind modern machine learning, from the first idea of a probability to how today's language models are trained and served.</p>
+</div>
+<div class="resume" id="resume"></div>
+<p data-bid="idx2">Every chapter explains an idea in plain words first, then builds the formulas and works them through with real numbers. Many have small simulations you can drag around, and every chapter ends with a short quiz. If you are new, start at the top of the list. If you already know the basics, jump straight to the papers.</p>
+<ul class="rowlinks">
+<li><a href="chapters/00_how_to_use_this_book.html"><span><span class="what">Start at the beginning</span><span class="sub">How the book works, and what you need to know first</span></span><svg class="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></li>
+<li><a href="chapters/60_attention_is_all_you_need.html"><span><span class="what">Papers explained</span><span class="sub">Transformer, Llama 3, DeepSeek, FlashAttention, Mamba, LoRA and more, with an interactive diagram for each</span></span><svg class="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></li>
+<li><a href="problems.html"><span><span class="what">Problem bank</span><span class="sub">828 quant-interview style problems with hints and typed-answer checking</span></span><svg class="go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></li>
+</ul>
+<p data-bid="idx3" style="margin-top:28px">Select any text to highlight it or attach a note. Formulas wrap to fit your screen, so nothing needs sideways scrolling on a phone. The first time you visit you are asked whether the book may remember your place on this device. You can change that at any time from the bottom of the chapter list.</p>
 """
     sidebar_parts = build_sidebar(titles, md_files, current_fname=None, chapter_href_prefix="chapters/")
     index_page = PAGE_SHELL.format(title="Statistics for AI", body=welcome_body, root="", chapter_id="__index__",
@@ -359,11 +369,10 @@ browser) - click the 📒 My Notes button any time to review everything you've m
 
     problems = _content.load_all_problems(PROB_DIR) if os.path.isdir(PROB_DIR) else []
     pb_body = (
-        '<h1>Probability Problem Bank - quant-interview style</h1>'
-        '<p>{n} problems with progressive hints, full solutions and progress tracking. They are original write-ups of the classic '
-        'question types used in quantitative-trading and quant-research interviews (market making, expectation games, dice/cards/coins, '
-        'random walks, Bayes, order statistics, betting). The <b>style</b> label tells you the flavor, not the origin. '
-        'Try each one for a few minutes, open a hint only when stuck, and tick the problem when you solved it - progress is saved in this browser.</p>'
+        '<h1>Problem bank</h1>'
+        '<p>{n} problems in the style of quantitative-trading and quant-research interviews: dice, cards and coins, Bayes, random walks, expected value, market making, betting and game theory. '
+        'They are original write-ups of classic question types, not copies of any firm\'s questions. The style tag tells you the flavour, not where a question came from.</p>'
+        '<p>Give each one a few honest minutes, open a hint only when you are stuck, and type your answer to check it. Fractions, decimals and percentages are all accepted. Tick a problem once you have solved it.</p>'
         '<div id="pbank"></div>'
         '<script type="application/json" id="pbtopics">{topics}</script>'
         '<script type="application/json" id="pbdata">{data}</script>'
