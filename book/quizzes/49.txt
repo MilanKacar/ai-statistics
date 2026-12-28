@@ -1,0 +1,63 @@
+Q: What is the expected number of runs (maximal blocks of equal outcomes) in $20$ fair coin flips?
+A) $10$
+B) $10.5$
+C) $11$
+D) $9.5$
+ANSWER: B
+WHY: The number of runs is $1+\sum_{i=1}^{19}I_i$ where $I_i=1$ if flips $i$ and $i+1$ differ (probability $\frac12$). So $\mathbb E=1+\frac{19}2=10.5$.
+---
+Q: What is the expected number of rolls of a fair die until two consecutive sixes appear?
+A) $12$
+B) $36$
+C) $42$
+D) $30$
+ANSWER: C
+WHY: First-step analysis gives $E_0=6+E_1$ and $E_1=1+\frac56E_0$, so $\frac16E_0=7$ and $E_0=42=6+6^2$.
+---
+Q: You may roll a die up to three times and keep the last roll you decide to stop on. With optimal stopping, what is the expected payoff?
+A) $4.25$
+B) $4.5$
+C) $5.0$
+D) $\frac{14}{3}\approx4.67$
+ANSWER: D
+WHY: $V_1=3.5$, $V_2=\mathbb E[\max(X,3.5)]=4.25$ and $V_3=\mathbb E[\max(X,4.25)]=\frac{5+6+4(4.25)}6=\frac{14}3$.
+---
+Q: An even-money bet wins with probability $0.6$. What fraction of wealth maximises the long-run growth rate (Kelly)?
+A) $0.1$
+B) $0.4$
+C) $0.6$
+D) $0.2$
+ANSWER: D
+WHY: $f^*=2p-1=0.2$, which gives growth $0.6\ln1.2+0.4\ln0.8=0.0201$ per bet. Betting everything maximises the mean but ruins you with probability $1-0.6^n$.
+---
+Q: What is the expected maximum of three fair dice?
+A) $\frac{119}{24}\approx4.96$
+B) $4.5$
+C) $5$
+D) $\frac{161}{36}\approx4.47$
+ANSWER: A
+WHY: $\mathbb E[\max]=6-\sum_{k=1}^5(k/6)^3=6-\frac{225}{216}=\frac{119}{24}=4.9583$. (The value $\frac{161}{36}$ is for two dice.)
+---
+Q: You receive $X-3$ for a die roll $X$ but may decline. How much is it worth to see the roll before deciding?
+A) $1$
+B) $0.5$
+C) $0$
+D) $1.5$
+ANSWER: B
+WHY: Without peeking you play and earn $\mathbb E[X-3]=0.5$. With the peek you earn $\mathbb E[\max(X-3,0)]=\frac{1+2+3}6=1$. The value of information is the difference, $0.5$.
+---
+Q: A St. Petersburg game pays $2^n$ if the first head is on flip $n$, but the bank can pay at most $2^{20}$. What is the expected value?
+A) $20$
+B) $21$
+C) $2^{20}$
+D) $\infty$
+ANSWER: B
+WHY: Each outcome $n\le20$ contributes $2^{-n}2^n=1$, giving $20$, and the remaining probability $2^{-20}$ pays $2^{20}$, contributing $1$ more, for a total of $21$.
+---
+Q: A stock at $100$ moves to $120$ or $90$, the risk-free rate is $5\%$, and a call with strike $100$ pays $20$ or $0$. What is the arbitrage-free call price?
+A) $9.52$
+B) $10$
+C) $13.33$
+D) $14$
+ANSWER: A
+WHY: The risk-neutral probability is $q=\frac{1.05-0.9}{0.3}=0.5$, so $C=\frac{0.5\cdot20}{1.05}=9.5238$. Using a real-world probability such as $0.7$ gives $13.33$, which is not an arbitrage-free price.

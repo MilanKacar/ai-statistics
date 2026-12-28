@@ -1,0 +1,63 @@
+Q: Trades arrive as a Poisson process at rate $3$ per hour. What is the probability of exactly $5$ trades in one hour?
+A) $0.2240$
+B) $0.1008$
+C) $0.0498$
+D) $0.1680$
+ANSWER: B
+WHY: $P=e^{-3}\frac{3^5}{5!}=0.049787\times2.025=0.1008$. Option C is $e^{-3}$, the probability of zero trades.
+---
+Q: Orders arrive from venue 1 at rate $3$ per hour and from venue 2 at rate $2$ per hour, independently. What is the probability that the next order comes from venue 2?
+A) $0.4$
+B) $0.6$
+C) $0.5$
+D) $2/3$
+ANSWER: A
+WHY: This is a race of exponentials, so the probability is $\frac{\lambda_2}{\lambda_1+\lambda_2}=\frac25=0.4$. Option B is the probability for venue 1.
+---
+Q: A Poisson process of rate $12$ per hour is thinned by keeping each event independently with probability $0.4$. What is the probability that no event is kept in $30$ minutes?
+A) $e^{-6}\approx0.0025$
+B) $e^{-4.8}\approx0.0082$
+C) $e^{-2.4}\approx0.0907$
+D) $0.6$
+ANSWER: C
+WHY: The kept events form a Poisson process of rate $4.8$ per hour, so the mean count in half an hour is $2.4$ and $P(\text{none})=e^{-2.4}=0.0907$.
+---
+Q: A random walk takes steps $\pm\sqrt{\Delta t}$ every $\Delta t$. What happens to its variance at time $t=1$ as $\Delta t\to0$, and why is that the right scaling?
+A) It tends to $0$, because steps become tiny
+B) It equals $1$ for every $\Delta t$, because $n$ steps each of variance $\Delta t$ give $n\Delta t=t$
+C) It tends to infinity, because there are more steps
+D) It equals $\sqrt{\Delta t}$
+ANSWER: B
+WHY: Each step has variance $\Delta t$ and there are $n=t/\Delta t$ independent steps, so the variance is exactly $t$, which converges to a non-trivial Normal limit.
+---
+Q: For Brownian motion on $[0,1]$, the sum of squared increments over a fine partition converges to which value?
+A) $0$
+B) $\infty$
+C) $1$
+D) A random number with mean $1$ and large variance
+ANSWER: C
+WHY: The quadratic variation of Brownian motion over $[0,T]$ equals $T$, deterministically, which is the rule $(dW)^2=dt$. The sum of absolute increments (total variation) is the one that diverges.
+---
+Q: A stock follows GBM with $S_0=100$, $\mu=8\%$, $\sigma=20\%$. What is the median of $S_1$?
+A) $108.33$
+B) $100.00$
+C) $112.75$
+D) $106.18$
+ANSWER: D
+WHY: The log-drift is $\mu-\frac12\sigma^2=0.06$, so the median is $100e^{0.06}=106.18$. Option A is the mean $100e^{0.08}$, which exceeds the median because the lognormal is right-skewed.
+---
+Q: You start with $\$3$, bet $\$1$ on fair coin flips, and stop at $\$0$ or $\$10$. What is the probability of reaching $\$10$, and the expected number of bets?
+A) $0.3$ and $21$
+B) $0.3$ and $30$
+C) $0.7$ and $21$
+D) $0.5$ and $21$
+ANSWER: A
+WHY: Wealth is a martingale, so $10P=3$ gives $P=0.3$. The martingale $S_n^2-n$ gives $\mathbb E[\tau]=\mathbb E[S_\tau^2]-9=30-9=21=3\times7$.
+---
+Q: A stock is $100$ today and will be $110$ or $90$ next period; the risk-free rate is $5\%$. What is the price of a call with strike $100$?
+A) $5.71$
+B) $7.14$
+C) $10.00$
+D) $4.76$
+ANSWER: B
+WHY: The risk-neutral up-probability is $q=\frac{1.05-0.90}{0.20}=0.75$, so the price is $\frac{0.75\times10}{1.05}=7.1429$. The real-world probability is irrelevant because the option is replicated by $0.5$ shares and a loan of $42.86$.

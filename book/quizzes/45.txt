@@ -1,0 +1,63 @@
+Q: A model family follows $L(N)=2.0\,N^{-0.25}+1.5$. What is the loss at $N=256$?
+A) $2.0$
+B) $1.75$
+C) $2.25$
+D) $0.5$
+ANSWER: A
+WHY: $256^{-0.25}=1/4$, so $L=2.0\times0.25+1.5=2.0$. The floor $1.5$ is always added, so the loss can never go below it.
+---
+Q: Data come from $L=3.0\,N^{-0.30}+1.8$ over $N=10$ to $10^4$. Fitting a straight line to $\log L$ versus $\log N$ gives a slope of about $-0.07$ with $R^2\approx0.96$. What is the right conclusion?
+A) The exponent is truly about $0.07$
+B) The high $R^2$ confirms the pure power-law form
+C) The omitted floor $c$ flattens the line, so the slope badly understates $b=0.30$
+D) The data are too noisy to fit
+ANSWER: C
+WHY: With $c>0$, $\log L$ is not linear in $\log N$; the floor dominates the observed loss and flattens the fitted slope. A high $R^2$ only says the line passes through the data you have, not that the form is right.
+---
+Q: Why is nonlinear least squares on $L=aN^{-b}+c$ often preferred to a log-space linear fit?
+A) It has a closed-form solution
+B) It can estimate the floor $c$ and uses additive noise on $L$ directly
+C) It never needs starting values
+D) It always has a unique global optimum
+ANSWER: B
+WHY: The log transform needs $c=0$ and implicitly assumes multiplicative noise. NLS fits $a,b,c$ together but needs good starting values and can have flat valleys where $b$ and $c$ trade off.
+---
+Q: In the hand-worked table ($N=1,3,10,30,100,300$ million), fixing $c=2.6$ gives $\hat b=0.410$ and $\hat a=1.926$. What is the predicted loss at $N=1000$ million?
+A) $2.38$
+B) $2.60$
+C) $2.71$
+D) $4.50$
+ANSWER: C
+WHY: $\hat L=2.6+1.926\times1000^{-0.4102}=2.6+1.926\times0.0587\approx2.713$. The naive floor-free log-log line predicts $2.38$, which is $0.34$ too low.
+---
+Q: With $L(N,D)=E+A/N^\alpha+B/D^\beta$ and $C=6ND$, the Lagrange condition at the optimum is
+A) $N=D$
+B) $\alpha A/N^\alpha=\beta B/D^\beta$
+C) $A/N^\alpha=B/D^\beta$
+D) $\alpha N=\beta D$
+ANSWER: B
+WHY: Setting the partial derivatives of $E+A N^{-\alpha}+B D^{-\beta}+\lambda(6ND-C)$ to zero and multiplying by $N$ and $D$ respectively gives equal marginal loss reductions, $\alpha A N^{-\alpha}=\beta B D^{-\beta}=\lambda C$.
+---
+Q: With $\alpha=0.4$ and $\beta=0.2$, compute is multiplied by 64. By what factor does the optimal parameter count $N^*$ grow?
+A) $4$
+B) $8$
+C) $16$
+D) $64$
+ANSWER: A
+WHY: $N^*\propto C^{\beta/(\alpha+\beta)}=C^{1/3}$, so $64^{1/3}=4$. The data grows by $64^{2/3}=16$, and $4\times16=64$ matches the budget.
+---
+Q: Fit sizes only up to $N=31.6$ in the chapter's simulation (truth $b=0.30$, $c=1.8$) and extrapolate to $N=10^5$. What happens?
+A) The prediction is exact because noise is small
+B) The prediction overstates the loss (1.99 vs 1.895) because the floor is poorly pinned down
+C) The prediction understates the loss
+D) The fit fails to converge
+ANSWER: B
+WHY: The fit gave $\hat c=1.923$ and $\hat b=0.327$, predicting $1.991$ against the true $1.895$. Error shrinks only as larger runs enter the fit, since the floor is by definition behavior at sizes not yet observed.
+---
+Q: Why is a residual bootstrap interval on $b$ valid only conditionally?
+A) The bootstrap cannot be used with nonlinear models
+B) It reflects noise in the fitted form, but not the possibility that the form $aN^{-b}+c$ is wrong or that seed noise is correlated across sizes
+C) It requires more than 10,000 data points
+D) It always gives intervals that are too wide
+ANSWER: B
+WHY: The bootstrap resamples residuals around the assumed curve, so misspecification and non-independent errors are invisible to it. It is still better than a symmetric asymptotic SE for a small nonlinear problem, but it is not magic.

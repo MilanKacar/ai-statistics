@@ -1,0 +1,63 @@
+Q: $(a,b)$ is jointly Normal with means $0$, variances $1$ and $1$, and correlation $0.6$. After observing $b=2$, what is the distribution of $a$?
+A) $N(1.2,\ 0.64)$
+B) $N(1.2,\ 1)$
+C) $N(2,\ 0.64)$
+D) $N(0.6,\ 0.36)$
+ANSWER: A
+WHY: The conditional mean is $\Sigma_{ab}\Sigma_{bb}^{-1}b=0.6\times2=1.2$ and the conditional variance is $1-0.6^2=0.64$. The variance reduction does not depend on the observed value of $b$.
+---
+Q: What does the kernel of a Gaussian process encode?
+A) The noise level of the observations
+B) How strongly function values at two inputs are correlated, i.e. the assumed smoothness and scale of the function
+C) The number of training points
+D) The optimizer used to fit the model
+ANSWER: B
+WHY: $k(x,x')$ is the prior covariance of $f(x)$ and $f(x')$. The length-scale controls how quickly the correlation decays with distance and the signal variance controls the vertical scale.
+---
+Q: A single training point $x=0$, $y=1$ with RBF kernel ($\ell=1,\sigma_f^2=1$) and noise variance $0.25$. What is the posterior mean at $x_*=1$?
+A) $0.607$
+B) $0.485$
+C) $1.000$
+D) $0.393$
+ANSWER: B
+WHY: $\bar f_*=k_*(k+\sigma_n^2)^{-1}y=e^{-0.5}/1.25=0.6065/1.25=0.485$. Option A forgets the noise term in the denominator.
+---
+Q: In the GP posterior variance $k_{**}-\mathbf k_*^\top(K+\sigma_n^2I)^{-1}\mathbf k_*$, what happens when $x_*$ is very far from all training inputs?
+A) The variance goes to zero
+B) The variance becomes negative
+C) The variance reverts to the prior variance $k_{**}$
+D) The variance equals the noise variance
+ANSWER: C
+WHY: Far away, the kernel decays and $\mathbf k_*\to\mathbf0$, so the subtracted term vanishes and the model is as uncertain as before seeing data. This is why GP error bars widen away from the data.
+---
+Q: In the log marginal likelihood $-\tfrac12\mathbf y^\top K_y^{-1}\mathbf y-\tfrac12\log\det K_y-\tfrac n2\log2\pi$, the $\log\det K_y$ term
+A) measures how well the model fits the data
+B) penalizes model complexity, acting as an automatic Occam's razor
+C) is a constant independent of the hyperparameters
+D) only matters for noise-free data
+ANSWER: B
+WHY: Flexible kernels (short length-scales) spread probability over many possible datasets, which inflates the determinant and lowers the likelihood. The first term is the data fit and the third is constant.
+---
+Q: In the 3-point worked example, the observed points sit at $x=-1,0,1$ and we predict at $x_*=0.5$. The posterior variance (0.082) is much smaller than the prior variance (1) mainly because
+A) the noise level is zero
+B) the RBF kernel has an infinite length-scale
+C) $x_*$ is within half a unit of two training points, so $\mathbf k_*$ is large and removes most of the prior variance
+D) the variance is always 0.082 for any three points
+ANSWER: C
+WHY: With $\ell=1$ the correlations with $x=0$ and $x=1$ are $e^{-0.125}=0.8825$, so the data explain $\mathbf k_*^\top K_y^{-1}\mathbf k_*=0.918$ of the prior variance, leaving $1-0.918=0.082$.
+---
+Q: The incumbent best value is $\tau=1$. A candidate has posterior mean $\mu=1$ and standard deviation $s=0.5$. What is its expected improvement?
+A) $0$
+B) $0.5$
+C) $0.199$
+D) $0.399$
+ANSWER: C
+WHY: $z=0$, so $\mathrm{EI}=(\mu-\tau)\Phi(0)+s\,\phi(0)=0+0.5\times0.3989=0.199$. Even a point with no expected gain in mean has positive EI because of its uncertainty.
+---
+Q: Which statement about the link between GPs and neural networks is correct?
+A) A GP is a finite-width neural network with two layers
+B) As the width of a randomly initialized network goes to infinity, its output at initialization becomes a Gaussian process
+C) GPs can only be used with the RBF kernel when matched to a network
+D) Neural networks cannot give uncertainty, so no link exists
+ANSWER: B
+WHY: The output is a sum of many independent contributions, so the central limit theorem makes it Normal, and its covariance across inputs defines the NNGP kernel (Neal, 1996). Gradient training of infinitely wide networks corresponds to GP regression with the Neural Tangent Kernel.

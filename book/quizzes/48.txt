@@ -1,0 +1,63 @@
+Q: In a one-shot prisoner's dilemma with payoffs $(C,C)=(3,3)$, $(C,D)=(0,5)$, $(D,C)=(5,0)$, $(D,D)=(1,1)$, what does each player earn in the Nash equilibrium?
+A) $3$
+B) $1$
+C) $2.5$
+D) $0$
+ANSWER: B
+WHY: Defecting strictly dominates cooperating ($5>3$ and $1>0$), so the unique equilibrium is $(D,D)$ with payoff $1$ each, even though $(C,C)$ would give $3$ each.
+---
+Q: In the battle of the sexes with payoffs $(A,A)=(2,1)$, $(B,B)=(1,2)$ and $0$ otherwise, with what probability does the row player choose $A$ in the mixed equilibrium?
+A) $\frac12$
+B) $\frac13$
+C) $\frac23$
+D) $\frac34$
+ANSWER: C
+WHY: The row player mixes to make the column player indifferent: $1\cdot p=2(1-p)$, so $p=\frac23$. (The column player plays $A$ with probability $\frac13$.)
+---
+Q: What is the value of the zero-sum game with row payoffs $\begin{pmatrix}3&-1\\-2&4\end{pmatrix}$?
+A) $0.5$
+B) $0$
+C) $1$
+D) $1.5$
+ANSWER: C
+WHY: $v=\frac{ad-bc}{a+d-b-c}=\frac{12-2}{3+4+1+2}=1$, achieved by playing row 1 with probability $0.6$ (both column payoffs then equal $1$).
+---
+Q: On the last betting round the pot is $100$ and you bet $100$ with a polarised range. What fraction of your betting range should be bluffs so the caller is indifferent?
+A) $\frac12$
+B) $\frac14$
+C) $\frac25$
+D) $\frac13$
+ANSWER: D
+WHY: Caller indifference gives $q(P+B)=(1-q)B$, so $q=\frac{B}{P+2B}=\frac{100}{300}=\frac13$. The caller must then call with probability $\frac P{P+B}=\frac12$.
+---
+Q: Four bidders have iid uniform values on $(0,1)$ in a first-price sealed-bid auction. If your value is $0.8$, what is the equilibrium bid?
+A) $0.8$
+B) $0.4$
+C) $0.64$
+D) $0.6$
+ANSWER: D
+WHY: The equilibrium bid is $\frac{n-1}{n}v=\frac34\times0.8=0.6$. Bidding the full value would earn zero profit even on a win.
+---
+Q: In the Glosten-Milgrom model with $V\in\{0,100\}$ equally likely and a fraction $\mu=0.5$ of informed traders (the rest buy or sell with probability $\frac12$), what is the bid-ask spread?
+A) $50$
+B) $25$
+C) $75$
+D) $0$
+ANSWER: A
+WHY: $P(\text{buy}\mid100)=0.75$ and $P(\text{buy}\mid0)=0.25$, so the ask is $\mathbb E[V\mid\text{buy}]=75$ and the bid is $25$. The spread equals $\mu\times100=50$ even though the market maker has no costs.
+---
+Q: A prisoner's dilemma with $T=5$, $R=3$, $P=1$, $S=0$ is repeated forever with discount factor $\delta$ and grim-trigger strategies. What is the smallest $\delta$ that sustains cooperation?
+A) $0.4$
+B) $0.5$
+C) $0.6$
+D) $0.75$
+ANSWER: B
+WHY: Cooperation requires $\frac R{1-\delta}\ge T+\frac{\delta P}{1-\delta}$, i.e. $\delta\ge\frac{T-R}{T-P}=\frac24=0.5$.
+---
+Q: What is the value of the GAN minimax objective at the global equilibrium, where the generator matches the data distribution?
+A) $0$
+B) $-\log 4$
+C) $-\log 2$
+D) $\log 4$
+ANSWER: B
+WHY: With the optimal discriminator the objective equals $-\log4+2\,\mathrm{JS}(p_{\text{data}}\|p_G)$, and the JS divergence is zero when $p_G=p_{\text{data}}$ (the discriminator then outputs $\frac12$ everywhere), giving $-\log4=-1.386$.

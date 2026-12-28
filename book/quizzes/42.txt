@@ -1,0 +1,63 @@
+Q: In a $K$-armed bandit, the regret after $T$ rounds can be written $R_T=\sum_i \Delta_i\,\mathbb{E}[N_i(T)]$. What does this say?
+A) Regret is the total reward collected, summed over arms
+B) Every pull of a suboptimal arm costs exactly its gap $\Delta_i$, so regret is gap times number of such pulls, summed over arms
+C) Regret depends only on the best arm's mean
+D) Regret is the variance of the rewards
+ANSWER: B
+WHY: Regret compares to always playing the best arm, so a pull of arm $i$ loses $\mu^*-\mu_i=\Delta_i$ in expectation and the best arm ($\Delta=0$) loses nothing. Option A confuses regret with reward.
+---
+Q: A policy plays epsilon-greedy with a fixed $\varepsilon=0.1$ on arms with mean gaps $(0,\,0.05,\,0.10,\,0.20)$. Even after it has identified the best arm perfectly, its per-round regret is about
+A) $0$
+B) $0.00875$
+C) $0.0875$
+D) $0.1$
+ANSWER: B
+WHY: Exploration happens with probability $0.1$ and picks a uniformly random arm, whose mean gap is $\frac{0+0.05+0.10+0.20}{4}=0.0875$, so the per-round loss is $0.1\times0.0875=0.00875$ forever, which makes total regret linear in $T$.
+---
+Q: Which inequality is used to derive the UCB1 exploration bonus $\sqrt{2\ln t/N_i}$?
+A) Chebyshev's inequality
+B) The Cauchy-Schwarz inequality
+C) Hoeffding's inequality $P(\mu\ge\hat\mu+\varepsilon)\le e^{-2n\varepsilon^2}$
+D) Jensen's inequality
+ANSWER: C
+WHY: Setting $e^{-2n\varepsilon^2}=t^{-4}$ and solving for $\varepsilon$ gives $\varepsilon=\sqrt{2\ln t/n}$, the confidence radius that is added to the sample mean.
+---
+Q: At $t=50$, arm P has $n=20$ pulls and mean $0.60$; arm Q has $n=5$ pulls and mean $0.40$. Using UCB1, which arm is pulled and why? (Use $\ln 50=3.912$.)
+A) P, because its UCB is about $1.65$ versus Q's $1.23$
+B) P, because its sample mean is higher
+C) Q, because its UCB is about $1.65$ versus P's $1.23$
+D) They tie
+ANSWER: C
+WHY: P's index is $0.6+\sqrt{2(3.912)/20}=0.6+0.625=1.225$ and Q's is $0.4+\sqrt{2(3.912)/5}=0.4+1.251=1.651$. Q wins despite its lower mean because few pulls mean a wide confidence radius; option B is the purely greedy (and linear-regret) choice.
+---
+Q: With a $\mathrm{Beta}(1,1)$ prior, an arm has 6 successes and 2 failures. For Thompson sampling, what posterior is sampled from?
+A) $\mathrm{Beta}(6,2)$
+B) $\mathrm{Beta}(7,3)$
+C) $\mathrm{Beta}(8,4)$
+D) $\mathrm{Beta}(1,1)$
+ANSWER: B
+WHY: The conjugate update adds successes to $\alpha$ and failures to $\beta$: $\mathrm{Beta}(1+6,\,1+2)=\mathrm{Beta}(7,3)$, with mean $0.7$.
+---
+Q: Which statement about Thompson sampling is true?
+A) It picks each arm with probability equal to the posterior probability that this arm is the best
+B) It always picks the arm with the highest posterior mean
+C) It requires an exploration rate $\varepsilon$ to be tuned
+D) It cannot be used with delayed feedback
+ANSWER: A
+WHY: Drawing one sample from each posterior and taking the largest selects arm $i$ with exactly the probability that it is the best (probability matching), so exploration shrinks automatically as posteriors narrow and no $\varepsilon$ is needed. It also copes well with delayed feedback because it keeps randomizing.
+---
+Q: The Lai-Robbins lower bound says regret of any consistent policy grows at least like $\ln T$ with a constant that involves $\Delta_i/D_{KL}(\mu_i\|\mu^*)$. For $\mu^*=0.6,\ \mu_2=0.5$, that constant is about
+A) $0.1$
+B) $1.0$
+C) $4.9$
+D) $49$
+ANSWER: C
+WHY: $D_{KL}(0.5\|0.6)=0.5\ln\frac{0.5}{0.6}+0.5\ln\frac{0.5}{0.4}=0.02041$, so $\Delta/D_{KL}=0.1/0.02041=4.90$. Distinguishing two similar arms needs about $\ln T/D_{KL}$ samples.
+---
+Q: In LinUCB, the term $\alpha\sqrt{x^\top A^{-1}x}$ added to the predicted reward $x^\top\hat\theta$ represents
+A) the noise variance of the rewards
+B) the regularization strength
+C) the learning rate
+D) the uncertainty of the prediction in the direction of $x$, large where little data has been collected
+ANSWER: D
+WHY: $A=I+\sum xx^\top$ accumulates observed directions, so $x^\top A^{-1}x$ is the prediction variance (up to the noise scale). It acts as the exploration bonus, steering pulls toward unexplored feature directions.

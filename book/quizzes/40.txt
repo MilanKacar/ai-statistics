@@ -1,0 +1,63 @@
+Q: A non-negative random variable $X$ has mean $E[X]=50$. What is the best bound Markov's inequality gives for $P(X\ge 200)$?
+A) 0.0183
+B) 0.25
+C) 0.0625
+D) 4
+ANSWER: B
+WHY: Markov gives $P(X\ge a)\le E[X]/a = 50/200 = 0.25$. Option A is the *exact* tail of an exponential with mean 50, which Markov cannot know - it only uses the mean and must hold for every non-negative distribution. Option D is $a/E[X]$, which is above 1 and so not even a probability.
+---
+Q: Chebyshev's inequality says that for any distribution with finite variance, the probability of landing at least $3$ standard deviations from the mean is at most:
+A) 0.0027
+B) 0.3333
+C) 0.1111
+D) 0.0455
+ANSWER: C
+WHY: $P(|X-\mu|\ge k\sigma)\le 1/k^2 = 1/9 = 0.1111$. The value 0.0027 is the *Normal* 3-sigma tail and 0.0455 is the Normal 2-sigma tail; Chebyshev is distribution-free, so it is about forty times looser than the Normal answer.
+---
+Q: You flip a fair coin $n=1000$ times. Hoeffding's inequality bounds $P(|\bar X-0.5|\ge 0.05)$ by $2e^{-2nt^2}$. What is the value?
+A) 0.0135
+B) 0.1000
+C) 0.0017
+D) 0.0067
+ANSWER: A
+WHY: $2e^{-2\times1000\times0.0025}=2e^{-5}=2\times0.006738=0.01348$. Option B is the Chebyshev bound $0.25/(1000\times0.0025)$, option C is the exact binomial tail, and option D forgets the factor 2 for the two tails.
+---
+Q: How many i.i.d. $\{0,1\}$ test examples does Hoeffding require so that the measured accuracy is within $\varepsilon=0.02$ of the true accuracy with probability at least $95\%$?
+A) About 1,250
+B) About 2,401
+C) About 12,500
+D) About 4,612
+ANSWER: D
+WHY: $n\ge\ln(2/\delta)/(2\varepsilon^2)=\ln(40)/(2\times0.0004)=3.6889/0.0008=4611.1$, so 4,612. Option C ($12{,}500$) is the Chebyshev worst-case answer $0.25/(\varepsilon^2\delta)$, which is about 2.7 times more data than Hoeffding needs.
+---
+Q: In Hoeffding's bound $P(|\bar X_n-\mu|\ge t)\le 2e^{-2nt^2}$, what happens to the exponential part of the bound if you double the sample size $n$ (holding $t$ fixed)?
+A) It is halved
+B) It is squared, so the probability becomes much smaller
+C) It is unchanged
+D) It is divided by $\sqrt 2$
+ANSWER: B
+WHY: Doubling $n$ doubles the exponent, and $e^{-2\cdot(2n)t^2}=\left(e^{-2nt^2}\right)^2$. For example $e^{-5}=0.0067$ becomes $e^{-10}=0.0000454$. This exponential-in-$n$ decay is what separates Hoeffding from Chebyshev's slow $1/n$ decay.
+---
+Q: You pick the best of $m=1000$ candidate classifiers on a validation set. Compared with evaluating a single fixed classifier, the union-bound guarantee at the same $\varepsilon$ and $\delta$ needs roughly how much more validation data?
+A) 1,000 times more
+B) About 2.9 times more
+C) The same amount
+D) About 31 times more ($\sqrt{1000}$)
+ANSWER: B
+WHY: The requirement is $n\ge(\ln m+\ln(2/\delta))/(2\varepsilon^2)$. With $\delta=0.05$: $(6.908+3.689)/(3.689)=2.87$ times the single-model requirement (about 2,120 vs. 738 at $\varepsilon=0.05$). The cost of searching is only logarithmic in the number of candidates.
+---
+Q: Fraud occurs in about 1% of 10,000 transactions. To bound the chance of an unusually high fraud *count*, why is Bernstein's inequality much better than Hoeffding's?
+A) Bernstein needs no independence assumption
+B) Bernstein is exact, while Hoeffding is only an approximation
+C) Bernstein uses the small true variance $np(1-p)\approx 99$, while Hoeffding only sees the range $[0,1]$
+D) Bernstein works for unbounded heavy-tailed data
+ANSWER: C
+WHY: Hoeffding treats each transaction as if it could have variance up to $1/4$, so for 130 or more frauds it gives $e^{-0.18}=0.835$, which is useless. Bernstein uses the real variance 99 and gives about $0.016$ (exact tail $0.0022$). Both still require independence and bounded terms, and both are inequalities, not exact values.
+---
+Q: A quant bounds the chance of a 20% loss over 100 days using $P(S_n\le -L)\le \exp(-L^2/(2n\sigma^2))$ with $\sigma=1\%$, getting $e^{-2}=0.135$. Which assumption is most likely to make this bound too optimistic in a real crisis?
+A) Daily returns are bounded within the assumed range and independent
+B) The bound uses the exponential function
+C) The horizon is measured in days
+D) The loss level is expressed as a percentage
+ANSWER: A
+WHY: The bound relies on independent, bounded (sub-Gaussian) daily returns. Real returns have fat tails (a single -15% day breaks the range assumption) and volatility clustering (bad days arrive together, breaking independence), so the true tail can be far heavier than the bound claims. The other options are just units and notation.

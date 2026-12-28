@@ -1,0 +1,63 @@
+Q: In a shuffled $52$-card deck, what is the probability that the second card is an ace?
+A) $\frac{3}{51}$
+B) $\frac{4}{51}$
+C) $\frac{1}{13}$
+D) $\frac{1}{26}$
+ANSWER: C
+WHY: By symmetry every position is equally likely to hold any given card, so the second card is an ace with probability $\frac4{52}=\frac1{13}$, the same as the first.
+---
+Q: Ten hats are returned to ten people uniformly at random. What is the expected number of people who receive their own hat?
+A) $0.1$
+B) $1/e$
+C) $10$
+D) $1$
+ANSWER: D
+WHY: Use indicators: each person has probability $\frac1{10}$, and linearity of expectation (which ignores dependence) gives $10\times\frac1{10}=1$.
+---
+Q: What is the expected number of fair-coin flips until the pattern $HH$ first appears?
+A) $4$
+B) $6$
+C) $8$
+D) $3$
+ANSWER: B
+WHY: First-step analysis gives $E=1+\frac12E_H+\frac12E$ and $E_H=1+\frac12E$, so $E=6$. The casino argument also gives $2^2+2^1=6$. The pattern $HT$ takes only $4$.
+---
+Q: Flip a fair coin until $TH$ or $HH$ appears. What is the probability $TH$ comes first?
+A) $1/2$
+B) $2/3$
+C) $3/4$
+D) $1/4$
+ANSWER: C
+WHY: $HH$ wins only if the first two flips are $HH$, probability $\frac14$. Otherwise a tail appears first and the next head completes $TH$.
+---
+Q: A stick is broken at two independent uniform points. What is the probability that the three pieces can form a triangle?
+A) $1/2$
+B) $1/3$
+C) $1/4$
+D) $1/8$
+ANSWER: C
+WHY: The pieces form a triangle only if none exceeds $\frac12$. The events "piece $i$ exceeds $\frac12$" are disjoint with probability $\frac14$ each, so $P=1-\frac34=\frac14$.
+---
+Q: In an election count, A receives $7$ votes and B receives $3$. What is the probability that A is strictly ahead at every point of the count?
+A) $0.4$
+B) $0.7$
+C) $0.3$
+D) $0.5$
+ANSWER: A
+WHY: The ballot theorem gives $\frac{a-b}{a+b}=\frac{4}{10}=0.4$, proved by the reflection principle.
+---
+Q: A family has two children and at least one is a boy born on a Tuesday. What is the probability that both are boys?
+A) $1/3$
+B) $1/2$
+C) $13/27$
+D) $7/13$
+ANSWER: C
+WHY: Of the $196$ equally likely (sex, weekday) pairs, $27$ contain a Tuesday boy and $13$ of those have two boys, so $P=\frac{13}{27}=0.4815$. The way the fact was learned changes the answer from $\frac13$.
+---
+Q: A bag has $100$ coins, one of them double-headed; you draw one at random and see $5$ heads in a row. What is the probability that it is the double-headed coin?
+A) $0.2443$
+B) $0.3232$
+C) $0.5$
+D) $0.0100$
+ANSWER: A
+WHY: Prior odds are $\frac1{99}$ and the likelihood ratio is $2^5=32$, so posterior odds are $\frac{32}{99}=0.3232$ and the probability is $\frac{32}{131}=0.2443$. Option B is the odds, not the probability.

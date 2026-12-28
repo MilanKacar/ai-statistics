@@ -1,0 +1,63 @@
+Q: In split conformal prediction with $n=49$ calibration scores and $\alpha=0.1$, which order statistic of the scores is used as $\hat q$?
+A) The 44th smallest
+B) The 45th smallest
+C) The 46th smallest
+D) The 49th smallest
+ANSWER: B
+WHY: $k=\lceil (n+1)(1-\alpha)\rceil=\lceil 50\times0.9\rceil=45$, giving exact coverage $45/50=0.90$. Option A comes from using $n(1-\alpha)$ rounded down instead of $(n+1)(1-\alpha)$ rounded up.
+---
+Q: Which single assumption does the conformal coverage guarantee need about the calibration and test data?
+A) The residuals are Gaussian
+B) The model is correctly specified
+C) The data are exchangeable
+D) The model was trained on the calibration set
+ANSWER: C
+WHY: Exchangeability makes the rank of the test score among the $n+1$ scores uniform, which is the entire proof. No distributional form or correct model is required, and training on the calibration set would actually break the argument.
+---
+Q: With $n=9$ calibration points and $\alpha=0.05$, what is the valid conformal prediction interval?
+A) The 9th smallest score gives a finite interval with 95% coverage
+B) The 8th smallest score gives a finite interval
+C) The infinite interval, because $\lceil 10\times0.95\rceil=10>9$
+D) Any interval, since 9 points are enough for 95%
+ANSWER: C
+WHY: The required rank is $\lceil 9.5\rceil=10$, which exceeds $n=9$. Using the 9th score would only guarantee $9/10=90\%$ coverage. You need at least $n=19$ points for a finite 95% interval.
+---
+Q: For one fixed calibration set of size $n$ with $k=\lceil (n+1)(1-\alpha)\rceil$, the realized coverage on future data is distributed as
+A) Normal with mean $1-\alpha$ and variance $\alpha(1-\alpha)$
+B) Beta$(k,\ n+1-k)$
+C) Uniform on $[0,1]$
+D) Binomial$(n,\ 1-\alpha)$
+ANSWER: B
+WHY: The coverage is the CDF value of the $k$-th order statistic, which is Beta$(k,n+1-k)$. For $n=99,\alpha=0.1$ this is Beta$(90,10)$ with mean $0.90$ and sd about $0.030$.
+---
+Q: In conformalized quantile regression the score is $s=\max\{\hat t_{lo}(x)-y,\ y-\hat t_{hi}(x)\}$. What is the advantage over using the absolute residual score $|y-\hat f(x)|$?
+A) It removes the exchangeability assumption
+B) The intervals adapt in width to local noise while keeping the same guarantee
+C) It guarantees conditional coverage for every input
+D) It makes the model more accurate
+ANSWER: B
+WHY: The quantile bands carry the shape of heteroscedastic uncertainty (narrow where the model is sure, wide elsewhere) and the single correction $\hat q$ restores marginal validity. Coverage is still marginal, not conditional, and accuracy of the base model is unchanged.
+---
+Q: Logits are $(4,1,0)$. What is the top-class probability after temperature scaling with $T=2$?
+A) $0.936$
+B) $0.736$
+C) $0.543$
+D) $0.500$
+ANSWER: B
+WHY: Logits become $(2,0.5,0)$, so the probability is $e^2/(e^2+e^{0.5}+1)=7.389/10.038=0.736$. At $T=1$ it is $0.936$ and at $T=4$ it is $0.543$; the argmax never changes.
+---
+Q: A 100-prediction evaluation has bins with (count, confidence, accuracy) of (40, 0.9, 0.7), (60, 0.7, 0.6). What is the ECE?
+A) $0.10$
+B) $0.14$
+C) $0.20$
+D) $0.30$
+ANSWER: B
+WHY: $\text{ECE}=0.4\times|0.7-0.9|+0.6\times|0.6-0.7|=0.08+0.06=0.14$. Both bins have confidence above accuracy, the signature of an overconfident model.
+---
+Q: Which statement about conformal and calibration is correct?
+A) Temperature scaling changes the predicted class and so can reduce accuracy
+B) A calibrated model automatically yields narrow conformal intervals
+C) Conformal coverage is marginal, so a subgroup can be undercovered even when overall coverage is $1-\alpha$
+D) Conformal prediction repairs a poor base model by shrinking its errors
+ANSWER: C
+WHY: The guarantee averages over inputs, so a minority subgroup can fall below $1-\alpha$ (Mondrian conformal addresses this). Temperature scaling divides all logits by one scalar and keeps the argmax, calibration does not imply sharp intervals, and conformal only reports the model's errors honestly, it does not reduce them.
