@@ -1,0 +1,21 @@
+<svg viewBox="0 0 360 516" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Switch Transformer capacity factor: tokens fill expert slots, overflow tokens are dropped">
+<g class="layer" data-layer="tokens"><rect class="blk blk-io" x="30" y="10" width="300" height="38" rx="9"/><text class="lbl" x="180" y="28">T = 8 tokens in the batch</text><text class="sub" x="180" y="42">the cat sat on the mat and purred</text></g>
+<path class="arrow" d="M180 48 V66"/>
+<g class="layer" data-layer="router"><rect class="blk blk-moe" x="30" y="66" width="300" height="38" rx="9"/><text class="lbl" x="180" y="84">Router: softmax, then argmax (k = 1)</text><text class="sub" x="180" y="98">each token picks exactly one expert</text></g>
+<path class="arrow" d="M180 104 V122"/>
+<g class="layer" data-layer="capacity"><rect class="blk blk-norm" x="30" y="122" width="300" height="38" rx="9"/><text class="lbl" x="180" y="140">Capacity C = (T / N) x CF</text><text class="sub" x="180" y="154">N = 4, CF = 1.5 gives C = 3 slots each</text></g>
+<path class="arrow" d="M180 160 V172"/>
+<rect class="group" x="14" y="172" width="332" height="126" rx="12"/>
+<g class="layer" data-layer="filled"><text class="lbl" x="58" y="192">E0</text><rect class="blk blk-moe" x="24" y="200" width="68" height="26" rx="6"/><text class="sub" x="58" y="217">the</text><rect class="blk blk-moe" x="24" y="230" width="68" height="26" rx="6"/><text class="sub" x="58" y="247">cat</text><rect class="blk blk-moe" x="24" y="260" width="68" height="26" rx="6"/><text class="sub" x="58" y="277">sat</text><text class="lbl" x="140" y="192">E1</text><rect class="blk blk-moe" x="106" y="200" width="68" height="26" rx="6"/><text class="sub" x="140" y="217">on</text><text class="lbl" x="222" y="192">E2</text><rect class="blk blk-moe" x="188" y="200" width="68" height="26" rx="6"/><text class="sub" x="222" y="217">mat</text><text class="lbl" x="304" y="192">E3</text><rect class="blk blk-moe" x="270" y="200" width="68" height="26" rx="6"/><text class="sub" x="304" y="217">purred</text></g>
+<g class="layer" data-layer="padding"><rect class="blk blk-norm" x="106" y="230" width="68" height="26" rx="6"/><text class="sub" x="140" y="247">empty</text><rect class="blk blk-norm" x="106" y="260" width="68" height="26" rx="6"/><text class="sub" x="140" y="277">empty</text><rect class="blk blk-norm" x="188" y="230" width="68" height="26" rx="6"/><text class="sub" x="222" y="247">empty</text><rect class="blk blk-norm" x="188" y="260" width="68" height="26" rx="6"/><text class="sub" x="222" y="277">empty</text><rect class="blk blk-norm" x="270" y="230" width="68" height="26" rx="6"/><text class="sub" x="304" y="247">empty</text><rect class="blk blk-norm" x="270" y="260" width="68" height="26" rx="6"/><text class="sub" x="304" y="277">empty</text></g>
+<path class="arrow" d="M58 298 V312"/>
+<g class="layer" data-layer="overflow"><rect class="blk blk-loss" x="24" y="312" width="68" height="26" rx="6"/><text class="sub" x="58" y="329">the</text><rect class="blk blk-loss" x="98" y="312" width="68" height="26" rx="6"/><text class="sub" x="132" y="329">and</text><text class="tag" x="176" y="329">overflow: dropped</text></g>
+<path class="skip" d="M24 325 H8 V430 H30"/>
+<path class="arrow" d="M318 298 V356"/>
+<g class="layer" data-layer="gatemul"><rect class="blk blk-ffn" x="30" y="356" width="300" height="38" rx="9"/><text class="lbl" x="180" y="374">Kept tokens: y = p_i(x) E_i(x)</text><text class="sub" x="180" y="388">gate value scales the expert output</text></g>
+<path class="arrow" d="M180 394 V411"/>
+<g class="layer" data-layer="residual"><rect class="blk" x="30" y="411" width="300" height="38" rx="9"/><text class="lbl" x="180" y="429">Residual connection</text><text class="sub" x="180" y="443">dropped tokens pass through as x</text></g>
+<path class="skip" d="M332 29 H352 V430 H332"/>
+<path class="arrow" d="M180 449 V468"/>
+<g class="layer" data-layer="auxloss"><rect class="blk blk-loss" x="30" y="468" width="300" height="38" rx="9"/><text class="lbl" x="180" y="486">Aux loss alpha N sum f_i P_i</text><text class="sub" x="180" y="500">pushes the router toward even load</text></g>
+</svg>

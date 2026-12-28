@@ -1,0 +1,95 @@
+Q: Why is generating text one token at a time called memory-bound?
+A) Each step does huge matrix-matrix products that saturate the arithmetic units
+B) Each step must read all model weights and the whole KV cache from memory while doing relatively little arithmetic per byte read
+C) The vocabulary lookup is slow
+D) The tokenizer runs on the CPU
+ANSWER: B
+WHY: At batch size 1 a decoding step is essentially a matrix-vector product: every weight and every cached key and value is read once for a handful of arithmetic operations. Both papers name memory bandwidth, not FLOPs, as the bottleneck.
+---
+Q: The vLLM paper computes the KV cache of one token of OPT-13B as $2\times5120\times40\times2$ bytes. What does each factor stand for, in order?
+A) keys and values, layers, hidden size, FP16 bytes
+B) heads, hidden size, layers, batch size
+C) keys and values, hidden size, layers, FP16 bytes
+D) queries and keys, hidden size, layers, FP32 bytes
+ANSWER: C
+WHY: The 2 is one key plus one value vector, 5120 is the hidden size (all heads together), 40 is the number of layers and the last 2 is bytes per FP16 number. The product is 819,200 bytes, which the paper calls 800 KB.
+---
+Q: A model has $H=32$ query heads. With GQA using $G=4$ groups, by what factor is the KV cache smaller than with multi-head attention?
+A) 4
+B) 32
+C) 8
+D) 128
+ANSWER: C
+WHY: The cache scales with the number of KV heads, $G=4$ instead of $H=32$, so it is $H/G=32/4=8$ times smaller.
+---
+Q: According to the GQA paper, which statement is true?
+A) GQA-1 equals MQA and GQA-$H$ equals MHA
+B) GQA-1 equals MHA and GQA-$H$ equals MQA
+C) GQA needs to be trained from scratch because checkpoints cannot be converted
+D) GQA removes query heads
+ANSWER: A
+WHY: With one group all query heads share a single key and value head, which is multi-query attention. With $H$ groups every query head has its own key and value head, which is multi-head attention. Checkpoints can be converted and uptrained briefly, and all query heads remain.
+---
+Q: Two key-projection heads of a group have a weight entry 1 and 3 respectively. When converting an MHA checkpoint to GQA with mean pooling, what entry does the shared head get?
+A) 1
+B) 3
+C) 4
+D) 2
+ANSWER: D
+WHY: Mean pooling averages the heads in the group: $(1+3)/2=2$. The paper found this works better than picking one head or random re-initialisation.
+---
+Q: In the GQA layer diagram, which tensors are written to the KV cache for each new token in each layer?
+A) $H$ query vectors
+B) $G$ key vectors and $G$ value vectors
+C) $H$ key vectors and $H$ value vectors
+D) The attention weights of the token
+ANSWER: B
+WHY: Queries are used once for the current token and are not stored. Only the $G$ shared key and $G$ shared value vectors are appended to the cache; in MHA that would be $H$ of each.
+---
+Q: In a GQA layer with $H=64$ query heads and $G=8$ groups, using the grouping rule $g(h)=\lfloor h/(H/G)\rfloor$, which group does query head 20 belong to (counting heads and groups from 0)?
+A) Group 2
+B) Group 3
+C) Group 20
+D) Group 0
+ANSWER: A
+WHY: $H/G=8$ heads per group, and $\lfloor20/8\rfloor=2$. Heads 16 to 23 form group 2.
+---
+Q: With 12 GiB available for cache, an OPT-13B-sized model (40 layers, assumed 40 heads of size 128, FP16) converted to GQA-8 needs $2\cdot40\cdot8\cdot128\cdot2=163{,}840$ bytes per token. How many whole 2048-token requests fit?
+A) 7
+B) 38
+C) 307
+D) 15
+ANSWER: B
+WHY: One request needs $163{,}840\cdot2048=0.3125$ GiB, and $12/0.3125=38.4$, so 38 whole requests fit. With MHA ($800$ KiB per token, $1.5625$ GiB per request) only 7 fit.
+---
+Q: Which waste does PagedAttention eliminate or bound?
+A) It removes all memory used by the KV cache
+B) It lowers the number of layers
+C) It compresses keys to 4 bits
+D) It bounds the waste of a request to the unused slots of its last block and removes external fragmentation, since all blocks have equal size
+ANSWER: D
+WHY: Blocks are allocated on demand, so a request wastes at most $B-1$ slots in its last block, and fixed-size blocks cannot leave gaps too small to reuse. The cache itself still exists at full precision.
+---
+Q: In the block-table diagram, physical block 7 has reference count 2. What does this mean and what happens if sample A1 finishes?
+A) Two logical blocks (of A1 and A2) point to it; after A1 finishes the count becomes 1 and the block stays allocated for A2
+B) Block 7 stores two layers; it is freed anyway
+C) The block is full twice; it is duplicated
+D) It is the second block in memory
+ANSWER: A
+WHY: The reference count is the number of block-table entries that point to the physical block. A block is returned to the free list only when its count reaches 0, so A2 can still read it.
+---
+Q: Sample A1 wants to write a new token into the last logical block, which is shared (count 2) with A2. What does vLLM do?
+A) Writes in place and corrupts A2's view
+B) Aborts the request
+C) Copy-on-write: allocate a new block, copy the contents, point A1's table to it and lower the old block's count to 1
+D) Copies the whole prompt into new blocks
+ANSWER: C
+WHY: Writing into a block that another sequence still reads would change A2's context. Copying just that one block gives A1 a private version; afterwards A2 (count 1) writes to the original in place.
+---
+Q: A request has 130 tokens and the block size is $B=16$. How many blocks are allocated and how many slots are wasted?
+A) 9 blocks, 14 wasted slots
+B) 8 blocks, 0 wasted slots
+C) 130 blocks, 0 wasted slots
+D) 9 blocks, 2 wasted slots
+ANSWER: A
+WHY: $\lceil130/16\rceil=9$ blocks hold $144$ slots, so $144-130=14$ are empty, all inside the last block ($130=8\cdot16+2$ tokens fill only 2 of its 16 slots). The waste is always at most $B-1=15$.

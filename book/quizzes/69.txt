@@ -1,0 +1,95 @@
+Q: Mixed-precision Adam keeps fp16 parameters (2 bytes), fp16 gradients (2 bytes) and fp32 optimizer states. How many bytes per parameter in total, and what is $K$?
+A) 12 bytes total, $K=8$
+B) 16 bytes total, $K=12$
+C) 20 bytes total, $K=16$
+D) 8 bytes total, $K=4$
+ANSWER: B
+WHY: The optimizer states are an fp32 master copy, momentum and variance: $4+4+4=12=K$ bytes. Total $2+2+12=16$ bytes per parameter, i.e. $16\Psi$.
+---
+Q: How much memory do the model states of a 7.5B-parameter model need per GPU under plain data parallelism (mixed-precision Adam)?
+A) 15 GB
+B) 30 GB
+C) 120 GB
+D) 240 GB
+ANSWER: C
+WHY: $16\times7.5\times10^9$ bytes $=120$ GB, as in the paper's Figure 1.
+---
+Q: With $\Psi=7.5\times10^9$ and $N_d=64$, what is the per-GPU model-state memory under ZeRO-1 ($P_{os}$), $4\Psi+12\Psi/N_d$?
+A) 1.9 GB
+B) 16.6 GB
+C) 31.4 GB
+D) 120 GB
+ANSWER: C
+WHY: $4\times7.5=30$ GB plus $12\times7.5/64=1.41$ GB gives $31.41$ GB. 16.6 GB is ZeRO-2 and 1.9 GB is ZeRO-3.
+---
+Q: For $\Psi=7.5\times10^9$, $N_d=64$, what does ZeRO-2 ($P_{os+g}$, $2\Psi+14\Psi/N_d$) need per GPU?
+A) 16.6 GB
+B) 15 GB
+C) 31.4 GB
+D) 1.9 GB
+ANSWER: A
+WHY: $15+14\times7.5/64=15+1.64=16.64$ GB. The replicated fp16 parameters ($2\Psi=15$ GB) dominate once gradients and optimizer states are sharded.
+---
+Q: In the limit of many GPUs, by what factors do ZeRO-1, ZeRO-2 and ZeRO-3 reduce per-GPU model-state memory, respectively?
+A) 2x, 4x, 8x
+B) 4x, 8x, $N_d$
+C) $N_d$, $N_d$, $N_d$
+D) 4x, 4x, 16x
+ANSWER: B
+WHY: ZeRO-1 tends to $4\Psi$ ($16/4$), ZeRO-2 to $2\Psi$ ($16/2$), ZeRO-3 to $16\Psi/N_d$, which is a factor $N_d$.
+---
+Q: What is the communication volume per step (in units of $\Psi$ elements) of plain data parallelism, ZeRO-2 and ZeRO-3?
+A) $2\Psi$, $2\Psi$, $3\Psi$
+B) $\Psi$, $2\Psi$, $3\Psi$
+C) $2\Psi$, $3\Psi$, $4\Psi$
+D) $2\Psi$, $\Psi$, $\Psi/N_d$
+ANSWER: A
+WHY: An all-reduce is a reduce-scatter plus an all-gather ($\Psi+\Psi$). ZeRO-2 does the same two collectives around the optimizer step. ZeRO-3 adds a second all-gather of the parameters for the backward pass: $3\Psi$, or 1.5x.
+---
+Q: Why does ZeRO-3 need to all-gather each layer's parameters twice per step?
+A) Once for the optimizer and once for the loss
+B) The weights are discarded after the forward use, so they must be gathered again for the backward pass
+C) fp16 and fp32 copies must be synchronised
+D) To average the gradients
+ANSWER: B
+WHY: ZeRO-3 keeps only a shard resident and frees borrowed weights right after use, otherwise memory would not shrink. Backward needs them again, in reverse layer order.
+---
+Q: Why does sharding Adam's states across GPUs give exactly the same parameters as the unsharded optimizer?
+A) Adam updates each coordinate from its own gradient, momentum and variance, so a GPU that owns a coordinate has all inputs for it
+B) Adam has no momentum
+C) Gradients are not averaged in ZeRO
+D) The GPUs recompute the same values redundantly
+ANSWER: A
+WHY: The Adam update is element-wise; reduce-scatter gives the owner the same averaged gradient value, so every coordinate is updated once with the same inputs.
+---
+Q: In the memory diagram, which block is the largest in the baseline (7.5B parameters), and what is its size?
+A) fp16 parameters, 15 GB
+B) fp16 gradients, 15 GB
+C) Optimizer states (fp32 master, momentum, variance), 90 GB
+D) Activations, 60 GB
+ANSWER: C
+WHY: $K\Psi=12\times7.5\text{e}9=90$ GB, 75% of the 120 GB. That is why partitioning optimizer states (ZeRO-1) is the first and cheapest step.
+---
+Q: In the ZeRO-3 data-flow diagram, what does the reduce-scatter of gradients do?
+A) Sends every GPU the full averaged gradient
+B) Sums the gradients over GPUs and delivers each slice of the sum only to the GPU that owns that slice
+C) Copies the optimizer states to all GPUs
+D) Compresses the gradients to fp8
+ANSWER: B
+WHY: Data parallelism needs the average gradient, but each GPU only updates its own shard, so only the owner needs its slice. That is why gradients can be partitioned.
+---
+Q: Which stages can fit a 13B-parameter model's model states on a 32 GB GPU with $N_d=128$ (use the stage formulas, model states only)?
+A) None
+B) Only ZeRO-3
+C) ZeRO-2 and ZeRO-3 (ZeRO-1 needs about 53 GB)
+D) All three
+ANSWER: C
+WHY: ZeRO-1: $52+12\times13/128=53.2$ GB (no); ZeRO-2: $26+14\times13/128=27.4$ GB (yes); ZeRO-3: $208/128=1.6$ GB (yes).
+---
+Q: Using the paper's Table 2 logic (32 GB GPUs, model states only), how many parameters can plain data parallelism hold, and how many can ZeRO-3 hold on 64 GPUs?
+A) 2B and 128B
+B) 2B and 7.6B
+C) 14B and 128B
+D) 128B and 2T
+ANSWER: A
+WHY: Baseline $32/16=2$ B; ZeRO-3 gives $32\times64/16=128$ B on 64 GPUs. (7.6B and 14.4B are ZeRO-1 and ZeRO-2 at $N_d=64$.)

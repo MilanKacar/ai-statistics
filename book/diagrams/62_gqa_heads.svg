@@ -1,0 +1,36 @@
+<svg viewBox="0 0 360 468" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grouped-query attention: 8 query heads in 2 groups, each group sharing one cached key-value head">
+  <g class="layer" data-layer="input"><rect class="blk blk-io" x="70" y="10" width="220" height="36" rx="9"/><text class="lbl" x="180" y="28">Hidden states x</text><text class="sub" x="180" y="41">(T, d)</text></g>
+  <path class="arrow" d="M100 46 V72"/>
+  <path class="arrow" d="M260 46 V72"/>
+  <g class="layer" data-layer="wq"><rect class="blk blk-attn" x="10" y="72" width="170" height="44" rx="9"/><text class="lbl" x="95" y="91">W_Q</text><text class="sub" x="95" y="107">H = 8 query heads</text></g>
+  <g class="layer" data-layer="wkv"><rect class="blk blk-attn" x="190" y="72" width="160" height="44" rx="9"/><text class="lbl" x="270" y="91">W_K and W_V</text><text class="sub" x="270" y="107">only G = 2 KV heads</text></g>
+  <path class="arrow" d="M270 116 V134"/>
+  <g class="layer" data-layer="cache"><rect class="blk blk-mem" x="190" y="134" width="160" height="40" rx="9"/><text class="lbl" x="270" y="152">KV cache</text><text class="sub" x="270" y="166">2 heads stored per token</text></g>
+  <rect class="group" x="24" y="196" width="312" height="124" rx="12"/>
+  <path class="arrow" d="M95 116 V196"/>
+  <path class="arrow" d="M270 174 V196"/>
+  <g class="layer" data-layer="group0">
+    <text class="tag" x="32" y="211">group 0</text>
+    <rect class="blk blk-attn" x="34" y="216" width="36" height="34" rx="6"/><text class="lbl" x="52" y="237">q0</text>
+    <rect class="blk blk-attn" x="76" y="216" width="36" height="34" rx="6"/><text class="lbl" x="94" y="237">q1</text>
+    <rect class="blk blk-attn" x="118" y="216" width="36" height="34" rx="6"/><text class="lbl" x="136" y="237">q2</text>
+    <rect class="blk blk-attn" x="160" y="216" width="36" height="34" rx="6"/><text class="lbl" x="178" y="237">q3</text>
+    <path class="arrow" d="M200 233 H236"/>
+    <rect class="blk blk-mem" x="240" y="216" width="80" height="34" rx="6"/><text class="lbl" x="280" y="231">K0, V0</text><text class="sub" x="280" y="244">shared</text>
+  </g>
+  <g class="layer" data-layer="group1">
+    <text class="tag" x="32" y="268">group 1</text>
+    <rect class="blk blk-attn" x="34" y="273" width="36" height="34" rx="6"/><text class="lbl" x="52" y="294">q4</text>
+    <rect class="blk blk-attn" x="76" y="273" width="36" height="34" rx="6"/><text class="lbl" x="94" y="294">q5</text>
+    <rect class="blk blk-attn" x="118" y="273" width="36" height="34" rx="6"/><text class="lbl" x="136" y="294">q6</text>
+    <rect class="blk blk-attn" x="160" y="273" width="36" height="34" rx="6"/><text class="lbl" x="178" y="294">q7</text>
+    <path class="arrow" d="M200 290 H236"/>
+    <rect class="blk blk-mem" x="240" y="273" width="80" height="34" rx="6"/><text class="lbl" x="280" y="288">K1, V1</text><text class="sub" x="280" y="301">shared</text>
+  </g>
+  <path class="arrow" d="M180 320 V342"/>
+  <g class="layer" data-layer="concat"><rect class="blk blk-norm" x="50" y="342" width="260" height="36" rx="8"/><text class="lbl" x="180" y="360">Concatenate 8 head outputs</text><text class="sub" x="180" y="373">(T, 8 x d_h)</text></g>
+  <path class="arrow" d="M180 378 V396"/>
+  <g class="layer" data-layer="wo"><rect class="blk blk-attn" x="80" y="396" width="200" height="30" rx="8"/><text class="lbl" x="180" y="416">W_O output projection</text></g>
+  <path class="arrow" d="M180 426 V440"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="80" y="440" width="200" height="22" rx="6"/><text class="sub" x="180" y="455">attention output (T, d)</text></g>
+</svg>

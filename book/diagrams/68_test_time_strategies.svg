@@ -1,0 +1,26 @@
+<svg viewBox="0 0 360 462" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Taxonomy of test-time compute strategies: parallel sampling with a verifier, sequential revision, tree search with a process reward model">
+  <g class="layer" data-layer="prompt"><rect class="blk blk-io" x="70" y="10" width="220" height="38" rx="9"/><text class="lbl" x="180" y="28">Prompt q + budget N</text><text class="sub" x="180" y="42">N generations to spend</text></g>
+  <path class="arrow" d="M180 48 V64"/>
+  <g class="layer" data-layer="difficulty"><rect class="blk blk-mem" x="50" y="64" width="260" height="42" rx="9"/><text class="lbl" x="180" y="83">Estimate difficulty</text><text class="sub" x="180" y="99">pass@1 in 5 quantile bins</text></g>
+  <path class="arrow" d="M180 106 V122"/>
+  <g class="layer" data-layer="router"><rect class="blk blk-norm" x="50" y="122" width="260" height="42" rx="9"/><text class="lbl" x="180" y="141">Compute-optimal policy</text><text class="sub" x="180" y="157">best strategy for this bin</text></g>
+  <path class="arrow" d="M180 164 V176 H22 V214 H44"/>
+  <path class="arrow" d="M22 214 V288 H44"/>
+  <path class="arrow" d="M22 288 V362 H44"/>
+  <text class="tag" x="46" y="196">1. parallel</text>
+  <g class="layer" data-layer="par_sample"><rect class="blk blk-attn" x="44" y="201" width="124" height="48" rx="9"/><text class="lbl" x="106" y="222">N samples</text><text class="sub" x="106" y="238">independent</text></g>
+  <path class="arrow" d="M168 225 H190"/>
+  <g class="layer" data-layer="par_select"><rect class="blk blk-loss" x="190" y="201" width="148" height="48" rx="9"/><text class="lbl" x="264" y="222">Verifier or vote</text><text class="sub" x="264" y="238">best-of-N weighted</text></g>
+  <text class="tag" x="46" y="270">2. sequential</text>
+  <g class="layer" data-layer="seq_revise"><rect class="blk blk-attn" x="44" y="275" width="124" height="48" rx="9"/><text class="lbl" x="106" y="296">Revision model</text><text class="sub" x="106" y="312">fix last attempt</text></g>
+  <path class="arrow" d="M168 299 H190"/>
+  <g class="layer" data-layer="seq_select"><rect class="blk blk-loss" x="190" y="275" width="148" height="48" rx="9"/><text class="lbl" x="264" y="296">Pick from chain</text><text class="sub" x="264" y="312">ORM or majority</text></g>
+  <text class="tag" x="46" y="344">3. tree search</text>
+  <g class="layer" data-layer="tree_search"><rect class="blk blk-attn" x="44" y="349" width="124" height="48" rx="9"/><text class="lbl" x="106" y="370">Tree search</text><text class="sub" x="106" y="386">beam or lookahead</text></g>
+  <path class="arrow" d="M168 373 H190"/>
+  <g class="layer" data-layer="prm"><rect class="blk blk-loss" x="190" y="349" width="148" height="48" rx="9"/><text class="lbl" x="264" y="370">PRM step scores</text><text class="sub" x="264" y="386">prune weak prefixes</text></g>
+  <path class="skip" d="M338 299 H350"/>
+  <path class="skip" d="M338 373 H350"/>
+  <path class="arrow" d="M338 225 H350 V430 H300"/>
+  <g class="layer" data-layer="final"><rect class="blk blk-io" x="60" y="412" width="240" height="38" rx="9"/><text class="lbl" x="180" y="430">Final answer</text><text class="sub" x="180" y="444">one answer, N generations used</text></g>
+</svg>

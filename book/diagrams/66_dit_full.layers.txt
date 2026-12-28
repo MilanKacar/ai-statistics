@@ -1,0 +1,91 @@
+ID: image
+TITLE: Training image
+SHAPE: $(256,256,3)$ - height, width, RGB
+DOES: A real ImageNet photo with a class label $y$ (one of 1000). Training always starts from a real image; at sampling time there is no image, only noise. Example: a 256 x 256 colour picture holds $256\cdot256\cdot3=196{,}608$ numbers.
+CONNECTS: Goes into the frozen VAE encoder. Its label $y$ travels separately to the conditioning embedding.
+WHY: Diffusion models learn by seeing real data that is later destroyed with noise and then rebuilt.
+---
+ID: vae
+TITLE: VAE encoder $E$ (frozen)
+SHAPE: $(256,256,3)\to(32,32,4)$
+DOES: An off-the-shelf convolutional VAE from Stable Diffusion squeezes the image 8x in height and width into a small latent. The paper never trains it. Example: $196{,}608$ numbers become $32\cdot32\cdot4=4{,}096$, a 48x reduction, so the transformer works on a much smaller picture.
+MATH: $z=E(x)$, later $x=D(z)$
+CONNECTS: Image in; clean latent $z$ out, which gets noise added in the next step.
+WHY: Running a transformer on 196 thousand pixel numbers would be far too costly; the latent keeps the content at a fraction of the compute (the latent-diffusion idea, Chapter 28).
+---
+ID: noise
+TITLE: Noised latent $z_t$
+SHAPE: $(32,32,4)\to(32,32,4)$
+DOES: Pick a random step $t$ out of 1000 and a Gaussian noise map $\epsilon$, then blend: mostly signal when $t$ is small, mostly noise when $t$ is large. Example: at $t=500$ the paper's linear schedule gives $\bar\alpha_t=0.0786$, so $z_t=0.280\,z+0.960\,\epsilon$ - already mostly noise.
+MATH: $z_t=\sqrt{\bar\alpha_t}\,z+\sqrt{1-\bar\alpha_t}\,\epsilon,\quad \epsilon\sim\mathcal N(0,\mathbf I)$
+CONNECTS: Comes from the encoder; feeds patchify. The step $t$ also goes to the conditioning embedding. At sampling time this is simply pure noise at $t=1000$.
+WHY: This is the input the network must learn to clean up. The model sees all noise levels during training.
+---
+ID: patchify
+TITLE: Patchify
+SHAPE: $(I,I,C)\to(T,d)$ with $T=(I/p)^2$
+DOES: Cut the latent into non-overlapping $p\times p$ squares, flatten each square (all channels) into one vector and map it with one shared linear layer to width $d$. Example: $I=32$, $C=4$, $p=2$ gives $T=256$ tokens, each made of $2\cdot2\cdot4=16$ numbers mapped to $d=1152$ (DiT-XL). Halving the patch size quadruples the count: $p=4$ gives 64 tokens, $p=8$ gives 16.
+MATH: $T=(I/p)^2$
+CONNECTS: Noised latent in; tokens out to the position embedding.
+WHY: Turns an image into the same kind of token sequence a language transformer eats. Smaller $p$ means more tokens and more Gflops but almost the same number of parameters.
+---
+ID: pos
+TITLE: Sine-cosine position embedding
+SHAPE: $(T,d)+(T,d)\to(T,d)$
+DOES: Adds a fixed (not learned) frequency-based code to every token so the model can tell where each patch sits in the grid. Example: the 256 tokens of the XL/2 model each get a different fixed vector of 1152 numbers added.
+CONNECTS: Tokens from patchify in; position-tagged tokens out into the first DiT block.
+WHY: Attention alone ignores order; without positions the transformer would see a bag of patches, not a picture.
+---
+ID: cond
+TITLE: Timestep and class embedding
+SHAPE: $t\to(256)\to d$, $y\to d$, sum $c\in\mathbb R^{d}$
+DOES: The step number becomes a 256-number sine/cosine code, passes through a two-layer MLP (SiLU) of width $d$. The class label is looked up in an embedding table that also holds a learned "null" entry used for classifier-free guidance. The two vectors are added to give one conditioning vector $c$. Example: for DiT-XL $c$ has 1152 numbers.
+MATH: $c=\mathrm{MLP}(\mathrm{freq}(t))+\mathrm{Emb}(y)$
+CONNECTS: Gets $t$ and $y$; the same $c$ is sent (dashed line) to every DiT block and to the final layer.
+WHY: The network must know how noisy its input is and which class to draw. adaLN uses one vector for the whole image, not per token.
+---
+ID: blocks
+TITLE: N DiT blocks (adaLN-Zero)
+SHAPE: $(T,d)\to(T,d)$ repeated $N$ times
+DOES: Each block is a standard ViT block (self-attention, then MLP with 4x hidden width) in which both layer norms are replaced by adaptive norms driven by $c$ and each branch is multiplied by a learned gate that starts at zero. Example: DiT-XL has $N=28$ blocks, $d=1152$, 16 heads, about $18d^2\approx 23.9$ million parameters per block (our count).
+MATH: $x\leftarrow x+\alpha_1\,\mathrm{Attn}(\gamma_1\,\mathrm{LN}(x)+\beta_1)$ and likewise for the MLP
+CONNECTS: Tokens in, tokens out; $c$ arrives on the dashed path; residual stream runs straight through. Expanded in the second diagram of this chapter.
+WHY: Compute lives here. DiT-S/B/L/XL differ only in $N$, $d$ and heads, and Gflops (not parameter count) predicted image quality.
+---
+ID: final
+TITLE: Final layer
+SHAPE: $(T,d)\to(T,p\cdot p\cdot 2C)$
+DOES: One more adaptive layer norm (using $c$), then a linear layer turns every token into $p\cdot p\cdot 2C$ numbers: the noise and the diagonal covariance for its own patch. The paper zero-initialises this linear layer. Example: $p=2$, $C=4$ gives $2\cdot2\cdot8=32$ numbers per token.
+CONNECTS: Last block output in; flat per-token predictions out to the rearrange step.
+WHY: Predictions must have the same spatial size as the input latent; each token is responsible for its own $p\times p$ patch.
+---
+ID: reshape
+TITLE: Rearrange to a map
+SHAPE: $(T,p\cdot p\cdot 2C)\to(I,I,2C)$
+DOES: Puts each token's numbers back to the spot of its patch (the inverse of patchify). The result has $2C$ channels: first $C$ for the noise prediction, the other $C$ for the covariance. Example: 256 tokens x 32 numbers = 8192 numbers = $32\cdot32\cdot8$.
+CONNECTS: Gets the flat token predictions; hands a spatial map to the loss.
+WHY: The loss compares maps, not token lists, and unpatchify is exact (no information is lost or invented).
+---
+ID: out
+TITLE: Noise and covariance prediction
+SHAPE: $\hat\epsilon,\hat\Sigma:(32,32,4)$ each
+DOES: $\hat\epsilon_\theta(z_t)$ is the model's guess of which noise was added; $\hat\Sigma_\theta(z_t)$ is the learned variance of the reverse step (following Nichol and Dhariwal). Example: if the true noise at one position is 0.5 and the guess is 0.3 the squared error there is $0.04$.
+MATH: $\mathcal L_{\text{simple}}=\|\epsilon_\theta(z_t)-\epsilon_t\|_2^2$
+CONNECTS: From the rearrange step; to the loss in training, to the sampler in generation.
+WHY: Predicting noise is the standard DDPM parametrisation; learning $\Sigma$ costs nearly nothing and improves likelihood.
+---
+ID: loss
+TITLE: Training loss
+SHAPE: scalar
+DOES: The noise head is trained with plain mean squared error; the covariance head is trained with the full variational KL term. The two are summed. Example: toy noise $(0.5,0.5)$ versus guess $(0.3,0.9)$ gives squared error $0.04+0.16=0.2$.
+MATH: $\mathcal L_{\text{simple}}$ for $\epsilon_\theta$; full $\mathcal L$ (KL terms) for $\Sigma_\theta$
+CONNECTS: Takes the predictions and the true noise; its gradient flows back through every block, the conditioning MLP and patchify (the VAE stays frozen).
+WHY: MSE on noise is stable and cheap; the KL term is needed only to learn variances.
+---
+ID: decode
+TITLE: Sampling and VAE decoder
+SHAPE: $(32,32,4)\to(256,256,3)$
+DOES: To generate, start from pure noise $z_{1000}$, run the model repeatedly (the paper uses 250 DDPM steps for its main numbers), lowering the noise each time, and decode the final clean latent with the VAE decoder $D$. With classifier-free guidance, each step queries the model twice (class and null) and extrapolates.
+MATH: $\hat\epsilon=\epsilon_\theta(z_t,\emptyset)+s\,(\epsilon_\theta(z_t,c)-\epsilon_\theta(z_t,\emptyset))$
+CONNECTS: Uses the same network at inference; output is the final image.
+WHY: Generation is the point of the whole architecture; guidance sharpens samples toward the requested class at the cost of diversity.

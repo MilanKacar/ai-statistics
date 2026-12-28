@@ -1,0 +1,130 @@
+ID: src_in
+TITLE: Source tokens
+SHAPE: $(n,)$ - $n$ integer token ids of the input sentence
+DOES: The sentence to translate is cut into sub-word pieces (the paper uses byte-pair encoding with a shared vocabulary of about 37,000 pieces for English-German) and each piece becomes an integer id. Example: "the cat sat" might become ids $(12, 874, 3051)$ so $n=3$.
+CONNECTS: Goes straight into the embedding layer.
+WHY: Neural networks work on numbers, not letters. Everything later is arithmetic on tables built from these ids.
+---
+ID: src_emb
+TITLE: Embedding plus positional encoding
+SHAPE: $(n,)\to(n,d_{\text{model}})$ with $d_{\text{model}}=512$ in the base model
+DOES: Each id selects a learned row of an embedding table; the row is multiplied by $\sqrt{d_{\text{model}}}$ and a fixed sine/cosine position pattern is added. Example: $\sqrt{512}\approx22.63$, so an embedding entry of $0.04$ becomes about $0.9$ before the position pattern is added. Real scale (paper): a 37,000-row table of width 512 holds $37000\cdot512=18{,}944{,}000$ numbers (my arithmetic).
+MATH: $x_i = \sqrt{d_{\text{model}}}\,E[\text{id}_i] + PE_{i}$, with $PE_{(pos,2j)}=\sin\!\big(pos/10000^{2j/d_{\text{model}}}\big)$ and $PE_{(pos,2j+1)}=\cos\!\big(pos/10000^{2j/d_{\text{model}}}\big)$
+CONNECTS: Output is the first residual stream of the encoder; dropout (rate 0.1 in the base model) is applied to this sum.
+WHY: Attention itself ignores word order (shuffle the input rows and you get the same rows shuffled). The position pattern is the only place order enters the model.
+---
+ID: enc_attn
+TITLE: Multi-head self-attention (encoder)
+SHAPE: $(n,512)\to(n,512)$; $h=8$ heads of width $d_k=d_v=64$; attention weights are $(n,n)$ per head
+DOES: Every source position asks "which other source positions matter to me?" and takes a weighted average of their value vectors. There is no mask: position 1 may look at position $n$. Example: in "the animal did not cross the street because it was tired", the row for "it" can put high weight on "animal".
+MATH: $\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\!\Big(\dfrac{QK^\top}{\sqrt{d_k}}\Big)V$
+CONNECTS: Queries, keys and values all come from the previous layer's output (that is what "self" means). The result goes to the first Add and Norm; the dashed path carries the unchanged input there as well.
+WHY: This is the only place in the encoder where positions exchange information. A recurrent network needs up to $n$ steps to connect distant words; here it is one step (paper Table 1: path length $O(1)$).
+---
+ID: enc_norm1
+TITLE: Add and Norm (after attention)
+SHAPE: $(n,512)+(n,512)\to(n,512)$
+DOES: Adds the attention output to the layer's input (residual connection), then normalizes each position's 512 numbers to mean 0 and variance 1 (times a learned gain, plus a learned bias). Example: the vector $(1,2,3,6)$ has mean 3 and variance 3.5, so it becomes about $(-1.07,-0.53,0,1.60)$.
+MATH: $\mathrm{LayerNorm}\big(x+\mathrm{Sublayer}(x)\big)$
+CONNECTS: Takes the dashed skip path from the layer input and the attention output; feeds the feed-forward block. The paper applies dropout to the sub-layer output before this addition.
+WHY: The residual gives gradients a short path through 6 layers; the normalization keeps activations on a stable scale. This is the "post-norm" arrangement; most later models moved the norm before the sub-layer (Chapter 61).
+---
+ID: enc_ffn
+TITLE: Position-wise feed-forward network (encoder)
+SHAPE: $(n,512)\to(n,2048)\to(n,512)$
+DOES: The same two-layer network is applied to every position separately: expand 512 to 2048, keep only positive values (ReLU), shrink back to 512. Real scale (paper): $2\cdot512\cdot2048=2{,}097{,}152$ weights per layer, about twice as many as the attention block's $4\cdot512^2=1{,}048{,}576$ (my arithmetic).
+MATH: $\mathrm{FFN}(x)=\max(0,\,xW_1+b_1)\,W_2+b_2$
+CONNECTS: Input is the output of the first Add and Norm; output goes to the second Add and Norm (with a skip path).
+WHY: Attention only mixes information between positions; this block does the per-position computation. Without it a stack of attention layers would be a stack of weighted averages with very little non-linearity.
+---
+ID: enc_norm2
+TITLE: Add and Norm (after feed-forward)
+SHAPE: $(n,512)\to(n,512)$
+DOES: Same operation as the first Add and Norm, now around the feed-forward block. The output is the input of the next encoder layer (or the final encoder output after layer 6).
+MATH: $\mathrm{LayerNorm}\big(x+\mathrm{FFN}(x)\big)$
+CONNECTS: Feeds layer $2,\dots,6$ of the encoder; after layer 6 it becomes $\mathbf z$.
+WHY: Keeping every layer's output at width 512 is what makes the layers stackable and the residual additions legal.
+---
+ID: enc_out
+TITLE: Encoder output z
+SHAPE: $(n,512)$
+DOES: After 6 identical layers each source position has a 512-number summary that already contains information from the whole sentence. This table is computed once and then read again and again while the decoder writes the translation. Example: for a 30-token sentence stored in 32-bit floats, $z$ is $30\cdot512\cdot4=61{,}440$ bytes (my arithmetic).
+CONNECTS: Goes (dashed, right side) to the cross-attention block of every one of the 6 decoder layers, where it supplies the keys and values.
+WHY: This is the only bridge between reading and writing in the original encoder-decoder design.
+---
+ID: tgt_in
+TITLE: Target tokens, shifted right
+SHAPE: $(m,)$ ids; position $i$ holds the token that was at position $i-1$ of the output
+DOES: During training the decoder is fed the correct translation, but moved one step to the right with a start symbol in front. So to predict token 3 it sees tokens 1 and 2 only. Example: target "le chat dort" is fed as (start, le, chat) and asked to produce (le, chat, dort).
+CONNECTS: Goes into the target embedding layer.
+WHY: Together with the causal mask this guarantees that the prediction for position $i$ cannot depend on the answer it is supposed to produce (paper section 3.1).
+---
+ID: tgt_emb
+TITLE: Embedding plus positional encoding (decoder)
+SHAPE: $(m,)\to(m,512)$
+DOES: Exactly like the source side: look up embeddings, multiply by $\sqrt{512}$, add the sine/cosine position pattern. The paper shares one weight matrix between the two embedding layers and the final pre-softmax linear layer.
+CONNECTS: Feeds the first decoder layer's masked self-attention.
+WHY: Sharing the matrix saves $37000\cdot512\approx18.9$M weights per copy and ties "reading a word" to "writing a word".
+---
+ID: dec_masked
+TITLE: Masked multi-head self-attention
+SHAPE: $(m,512)\to(m,512)$; attention weights $(m,m)$ per head, lower-triangular
+DOES: Like encoder self-attention, but before the softmax every score for a later position is set to $-\infty$, so its weight becomes exactly 0. Example: for 4 target tokens position 2 can use weights over positions 1 and 2 only, e.g. $(0.33,0.67,0,0)$.
+MATH: $\mathrm{softmax}\!\Big(\dfrac{QK^\top}{\sqrt{d_k}}+M\Big)V,\quad M_{ij}=\begin{cases}0&j\le i\\-\infty&j>i\end{cases}$
+CONNECTS: Input comes from the target embeddings (or the previous decoder layer); output goes to the first Add and Norm of this layer.
+WHY: At test time later tokens do not exist yet. The mask makes training match that situation while still allowing all positions to be trained in parallel in one pass.
+---
+ID: dec_norm1
+TITLE: Add and Norm (after masked attention)
+SHAPE: $(m,512)\to(m,512)$
+DOES: Residual add plus LayerNorm, identical to the encoder's.
+MATH: $\mathrm{LayerNorm}\big(x+\mathrm{MaskedAttn}(x)\big)$
+CONNECTS: Provides the queries for the cross-attention block.
+WHY: Same reasons as in the encoder: short gradient path and stable scale.
+---
+ID: dec_cross
+TITLE: Multi-head cross-attention (encoder-decoder attention)
+SHAPE: queries $(m,512)$; keys and values from $z$: $(n,512)$; attention weights $(m,n)$ per head
+DOES: Each target position asks "which source positions are relevant right now?". Queries come from the decoder, keys and values come from the encoder output $z$. When producing the French word for "cat", the weight should concentrate on the English "cat". There is no mask here: the whole source sentence is known.
+MATH: $Q=XW^Q,\; K=zW^K,\; V=zW^V,\quad \mathrm{softmax}\!\Big(\dfrac{QK^\top}{\sqrt{d_k}}\Big)V$
+CONNECTS: Takes $z$ over the long dashed path from the encoder; the same $z$ is used in all 6 decoder layers. Output goes to the second Add and Norm.
+WHY: This is the layer that conditions the output on the input. Remove it and the decoder is just a language model of the target language.
+---
+ID: dec_norm2
+TITLE: Add and Norm (after cross-attention)
+SHAPE: $(m,512)\to(m,512)$
+DOES: Residual add plus LayerNorm around the cross-attention block.
+MATH: $\mathrm{LayerNorm}\big(x+\mathrm{CrossAttn}(x,z)\big)$
+CONNECTS: Feeds the decoder's feed-forward block.
+WHY: Same as before.
+---
+ID: dec_ffn
+TITLE: Position-wise feed-forward network (decoder)
+SHAPE: $(m,512)\to(m,2048)\to(m,512)$
+DOES: The same ReLU network as in the encoder, with its own separate weights in every layer.
+MATH: $\mathrm{FFN}(x)=\max(0,xW_1+b_1)W_2+b_2$
+CONNECTS: Input from the second Add and Norm; output to the third.
+WHY: Per-position non-linear computation after the two attention blocks have gathered information.
+---
+ID: dec_norm3
+TITLE: Add and Norm (after feed-forward)
+SHAPE: $(m,512)\to(m,512)$
+DOES: Last residual add plus LayerNorm of the decoder layer. Its output is the input of the next decoder layer; after layer 6 it goes to the final linear layer.
+CONNECTS: Next decoder layer, or the output head after layer 6.
+WHY: Layer width stays 512 throughout so the stack can be 6 layers deep with plain residual additions.
+---
+ID: linear
+TITLE: Final linear layer
+SHAPE: $(m,512)\to(m,V)$ with $V\approx37000$ in the paper's English-German setup
+DOES: Turns each 512-number decoder output into one score ("logit") per vocabulary entry using the transposed embedding matrix (weight sharing). Real scale (paper vocabulary, my arithmetic): $512\cdot37000=18{,}944{,}000$ weights, reused rather than learned again.
+MATH: $\text{logits}=y\,E^\top$
+CONNECTS: Takes the last decoder layer output; feeds the softmax.
+WHY: The decoder works in a 512-dimensional space; the answer must be a choice among tens of thousands of words.
+---
+ID: softmax
+TITLE: Softmax (next-token probabilities)
+SHAPE: $(m,V)\to(m,V)$, each row sums to 1
+DOES: Converts scores to probabilities. Example: logits $(2,1,0)$ become $(0.665,0.245,0.090)$. Training pushes up the probability of the true next token (with label smoothing $\epsilon_{ls}=0.1$); at test time the paper uses beam search with beam size 4.
+MATH: $p_i=\dfrac{e^{z_i}}{\sum_j e^{z_j}}$
+CONNECTS: Last layer; at inference the chosen token is appended to the decoder input and the decoder runs again.
+WHY: Gives a proper probability distribution over the next word, which is what the cross-entropy loss and the sampling procedure need.

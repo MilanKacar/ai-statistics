@@ -1,0 +1,65 @@
+ID: model
+TITLE: The s1-32B model
+SHAPE: a standard decoder-only language model; context length is the hard limit on thinking
+DOES: s1-32B is Qwen2.5-32B-Instruct fine-tuned with ordinary next-token prediction on only 1,000 question-plus-reasoning examples (s1K). The paper reports 5 epochs, batch size 16, 315 gradient steps and 26 minutes on 16 H100 GPUs. Example: 16 GPUs x 26 minutes = 6.9 GPU-hours (my arithmetic), cheap compared with the millions of samples some reasoning recipes use.
+CONNECTS: Provides the weights used in every step of the loop below.
+WHY: Budget forcing is only a decoding rule; it needs a model that was taught to separate a "thinking" stage from an "answer" stage with delimiter tokens.
+---
+ID: question
+TITLE: Question
+SHAPE: a token sequence $q$
+DOES: Any hard problem, e.g. an AIME24 competition question. The paper evaluates AIME24 (30 problems), MATH500 and GPQA Diamond.
+CONNECTS: Enters the thinking stage.
+WHY: Nothing special; it is the starting point of the loop.
+---
+ID: think
+TITLE: Think (stage 1)
+SHAPE: generates $t$ reasoning tokens, one token per forward pass
+DOES: After the question the model writes its reasoning inside the thinking stage, marked by a start delimiter (the paper writes it as the string "think" after a special start token). The stage ends when the model itself emits the end-of-thinking delimiter.
+CONNECTS: Each new token increases the counter $t$; when the model tries to end, control passes to the two checks below. The dashed loop from the "Wait" block comes back into this block.
+WHY: The thinking tokens are the test-time compute. More tokens means more serial computation, the "sequential" scaling axis of the paper.
+---
+ID: count
+TITLE: Count thinking tokens
+SHAPE: an integer $t$
+DOES: A plain counter of tokens generated since the thinking stage began. This is the only state budget forcing needs.
+MATH: $t\leftarrow t+1$ for every generated token. Example: after 3 chunks of roughly 300 tokens, $t\approx 900$.
+CONNECTS: Compared with the maximum and with the minimum.
+WHY: Tokens are the unit in which the paper measures compute (the x-axis of its scaling plots), so controlling $t$ is controlling compute.
+---
+ID: check_max
+TITLE: Maximum check
+SHAPE: boolean
+DOES: If $t$ has reached the chosen maximum, stop the model from thinking any further, whatever it wanted to do.
+MATH: $t\ge a_{\max}$. Example: with $a_{\max}=2000$ a trace that is still going at token 2000 is cut there.
+CONNECTS: Yes goes to "Force end"; no goes on to the minimum check.
+WHY: It gives perfect controllability (the paper's Control metric is 100 percent): total thinking can never exceed the ceiling.
+---
+ID: force
+TITLE: Force the end
+SHAPE: appends a few tokens
+DOES: The decoder appends the end-of-thinking delimiter, and optionally the text "Final Answer:", so the model switches to the answer stage and commits to its current best answer.
+CONNECTS: Goes straight to the answer stage (the long arrow on the right).
+WHY: Lets you cap cost and latency per question: scaling compute DOWN works reliably. The paper notes scaling down behaves predictably.
+---
+ID: check_min
+TITLE: Minimum check
+SHAPE: boolean
+DOES: When the model emits the end-of-thinking delimiter, test whether it has thought long enough. If it stopped too early, the delimiter is suppressed.
+MATH: wants to stop and $t<a_{\min}$. Example: with $a_{\min}=3000$, a model that wants to stop at $t=1400$ is not allowed to.
+CONNECTS: Yes goes to the "Wait" block and back into thinking; no means the model may end thinking normally and move to the answer.
+WHY: This is how you spend more compute on purpose: refuse to let the model stop.
+---
+ID: wait
+TITLE: Append "Wait"
+SHAPE: appends the string "Wait" to the reasoning so far
+DOES: Instead of the delimiter, the decoder appends "Wait" and lets the model continue. In the paper this often made the model re-check its work and fix wrong steps. In their ablation on AIME24, forcing two extra thinking rounds with "Wait" gave 53.3, with "Hmm" 50.0, with "Alternatively" 50.0, and with no string 50.0.
+CONNECTS: Dashed loop back to the thinking stage; the model continues from its own text plus "Wait".
+WHY: It exploits what the model already learned from pretraining and from the 1,000 examples. The paper reports that doing this too often can push the model into repetitive loops, and the gains flatten after about six forced continuations.
+---
+ID: answer
+TITLE: Answer (stage 2)
+SHAPE: a short token sequence
+DOES: After the end-of-thinking delimiter (natural or forced) the model writes its final answer, conditioned on all of the thinking.
+CONNECTS: Receives the arrow from the minimum check (natural stop) and the long arrow from "Force end".
+WHY: Separating the stages is what makes the interventions possible: the decoder can see where thinking ends.

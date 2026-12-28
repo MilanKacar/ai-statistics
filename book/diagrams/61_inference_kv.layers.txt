@@ -1,0 +1,70 @@
+ID: prompt
+TITLE: Prompt tokens
+SHAPE: $(T,)$ - all known at once
+DOES: The user's text is already available in full when generation starts. Example: a 1,000-token prompt.
+CONNECTS: Goes into the prefill pass.
+WHY: Because all of it is known, it can be processed in parallel, which is much more efficient than one token at a time.
+---
+ID: prefill
+TITLE: Prefill pass
+SHAPE: $(T,4096)$ flows through all 32 blocks; attention scores $(32,T,T)$ per layer
+DOES: The normal forward pass over the whole prompt, with the causal mask. It costs about $2\cdot N\cdot T$ floating-point operations for $N$ parameters; for $N=8.03\cdot10^9$ and $T=1000$ that is about $1.6\cdot10^{13}$ (my estimate). This phase is limited by arithmetic, so GPUs run it efficiently.
+CONNECTS: Writes K and V of every layer into the cache; the last position's output gives the first new token.
+WHY: One big parallel pass is far cheaper per token than doing the same work in 1,000 sequential steps.
+---
+ID: kv_cache
+TITLE: KV cache
+SHAPE: per layer: $K,V:(8,S,128)$ where $S$ is the number of tokens stored so far
+DOES: Stores the rotated keys and the values of all earlier tokens, so they never have to be recomputed. Per token: $2\cdot32\text{ layers}\cdot8\cdot128\cdot2\text{ bytes}=131{,}072$ bytes (128 KiB) for the 8B model in bf16. For a 128K-token context that is 16 GiB per sequence; with 32 KV heads (full multi-head attention) it would be 64 GiB (my arithmetic from the paper's config).
+CONNECTS: Filled by the prefill pass, grown by every decode step, read by every decode step's attention.
+WHY: Without the cache, generating token $S+1$ would redo the work for all $S$ previous tokens at every layer.
+---
+ID: first_token
+TITLE: Sample the first new token
+SHAPE: $(V,)$ probabilities from the last prompt position
+DOES: The last row of the prefill's logits is turned into probabilities and one token is chosen (greedy or by sampling).
+CONNECTS: The token becomes the input of the first decode step.
+WHY: The prompt itself already contains all earlier tokens; only the continuation needs to be generated.
+---
+ID: new_token
+TITLE: One new token
+SHAPE: $(1,)\to(1,4096)$ after the embedding
+DOES: The token just chosen is embedded. Only this single row travels through the network now.
+CONNECTS: Comes from the sampler at the end of the previous step (dashed loop path on the right).
+WHY: Autoregression: each token depends on the previous one, so decoding cannot be parallelized across time within one sequence.
+---
+ID: dec_qkv
+TITLE: q, k, v of the new token
+SHAPE: $q:(32,1,128)$, $k,v:(8,1,128)$
+DOES: The usual RMSNorm and projections, but for one row only. RoPE is applied with the token's absolute position ($T$, $T+1$, ...), so the stored keys stay consistent.
+CONNECTS: $k$ and $v$ go to the cache, $q$ goes to the attention step.
+WHY: Every earlier token's $k,v$ are already in the cache, so computing a single new row is enough.
+---
+ID: kv_append
+TITLE: Append to the cache
+SHAPE: $(8,S,128)\to(8,S+1,128)$ per layer, for K and for V
+DOES: The new $k$ and $v$ are written after the existing ones. Memory grows by 128 KiB per generated token for the 8B model.
+CONNECTS: Updates the cache (left dashed path) before attention reads it.
+WHY: Next step needs this token's key and value too.
+---
+ID: attn_read
+TITLE: Attention over the cache
+SHAPE: scores $(32,1,S+1)$; output $(1,4096)$
+DOES: The single new query is compared with all $S+1$ cached keys (4 query heads share each KV head), softmax, weighted average of cached values. No mask is needed: everything in the cache is in the past. This step is limited by memory traffic, because the whole cache has to be read to produce one token.
+MATH: $\mathrm{head}_h=\mathrm{softmax}\!\Big(\dfrac{q_h K_{g(h)}^\top}{\sqrt{128}}\Big)V_{g(h)}$
+CONNECTS: Reads the cache through the left dashed path; output continues through the block's feed-forward network.
+WHY: This is why long contexts are expensive at decode time: cost per generated token grows linearly with $S$, and GQA reduces the bytes read by 4 times.
+---
+ID: dec_rest
+TITLE: Rest of the blocks, final norm and LM head
+SHAPE: $(1,4096)\to(1,V)$
+DOES: The remaining operations of each of the 32 blocks (output projection, residual, RMSNorm, SwiGLU FFN, residual) and the final norm and LM head for the one row. In bf16 every step must stream all $8.03\cdot10^9\cdot2\approx16$ GB of weights from memory, no matter how short the prompt (my arithmetic).
+CONNECTS: Takes the attention output of each layer in turn; the last layer's result is the next-token distribution.
+WHY: Decoding is memory-bound: the arithmetic per token is tiny compared with the bytes that must be loaded, which is why batching many requests together is so valuable.
+---
+ID: sample
+TITLE: Sample next token
+SHAPE: $(V,)\to$ one integer
+DOES: Chooses the next token from the probabilities. The token is both output to the user and fed back as the next step's input (dashed loop on the right), until an end-of-text token appears or a length limit is reached.
+CONNECTS: Feeds back into the "one new token" box.
+WHY: Closes the autoregressive loop.

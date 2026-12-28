@@ -1,0 +1,125 @@
+ID: tokens
+TITLE: Token ids
+SHAPE: $(T,)$ integers; $T$ is the number of tokens, at most 8,192 during most of pre-training and up to 128K at the end
+DOES: The text is cut into sub-word tokens by the tokenizer (paper: 100K tokens from tiktoken plus 28K extra for other languages, 128K in total) and each token becomes an integer. The paper reports 3.94 characters per token on English text, against 3.17 for the Llama 2 tokenizer, so the same text needs about $3.17/3.94\approx80\%$ as many tokens (my division).
+CONNECTS: Goes into the embedding table.
+WHY: The model only handles numbers. A bigger vocabulary means fewer tokens per text and therefore less compute per sentence.
+---
+ID: embed
+TITLE: Token embedding
+SHAPE: $(T,)\to(T,d)$ with $d=4096$ for the 8B model (paper Table 3)
+DOES: Each id selects one row of a learned table. No position information is added here (unlike chapter 60): position enters later, inside every attention layer, through RoPE. Real scale: $128{,}000\cdot4096=524{,}288{,}000$ weights (paper vocabulary 128,000; my arithmetic).
+MATH: $x^{(0)}_t = E[\text{id}_t]$
+CONNECTS: The result is the start of the residual stream and is read by block 1.
+WHY: Turns discrete tokens into vectors the network can add, rotate and multiply.
+---
+ID: norm1
+TITLE: RMSNorm before attention
+SHAPE: $(T,d)\to(T,d)$
+DOES: Divides each token vector by its root-mean-square size and multiplies by a learned per-channel gain. It does not subtract a mean. Example: $(1,2,3,6)$ has mean square 12.5 and RMS 3.536, so it becomes $(0.283,0.566,0.849,1.697)$. The normalization is applied to the input of the sub-layer ("pre-norm"); the residual stream itself is never normalized inside the block. The Llama 3 paper does not restate this; it inherits it from Llama 1 and 2 (stated in the Llama 1 paper).
+MATH: $\mathrm{RMSNorm}(x)=\dfrac{x}{\sqrt{\tfrac1d\sum_{i}x_i^2+\epsilon}}\odot g$
+CONNECTS: Reads the residual stream; feeds the Q, K, V projections. The unchanged stream continues along the dashed path to the first residual add.
+WHY: Keeps the numbers that enter attention at a stable scale, and, because the skip path is untouched, gradients flow through 32 blocks without being renormalized at every step.
+---
+ID: qkv
+TITLE: Query, key and value projections
+SHAPE: $(T,4096)\to Q:(T,32,128),\ K:(T,8,128),\ V:(T,8,128)$
+DOES: Three learned matrices produce 32 query heads but only 8 key heads and 8 value heads, each 128 numbers wide. Weights: $W_Q$ is $4096\times4096=16{,}777{,}216$; $W_K$ and $W_V$ are each $4096\times1024=4{,}194{,}304$ (paper config: 32 heads, 8 KV heads; head size $4096/32=128$ is my division).
+MATH: $Q=XW_Q,\quad K=XW_K,\quad V=XW_V$
+CONNECTS: Input is the normalized stream; Q and K go to RoPE, V goes directly to the attention block.
+WHY: Fewer K and V heads means a smaller KV cache (see the inference diagram): $K$ and $V$ are what is stored for every past token.
+---
+ID: rope
+TITLE: Rotary position embedding (RoPE)
+SHAPE: $Q:(T,32,128)$ and $K:(T,8,128)$ keep their shape
+DOES: Each head vector is cut into 64 pairs of numbers, and pair $i$ at position $p$ is rotated by the angle $p\,\theta^{-2i/128}$ with $\theta=500{,}000$ (paper Table 3). Example for one pair: the vector $(1,0)$ at angle 1 radian becomes $(\cos1,\sin1)=(0.540,0.841)$. Values $V$ are not rotated.
+MATH: $\begin{pmatrix}x_{2i}'\\x_{2i+1}'\end{pmatrix}=\begin{pmatrix}\cos p\omega_i&-\sin p\omega_i\\ \sin p\omega_i&\cos p\omega_i\end{pmatrix}\begin{pmatrix}x_{2i}\\x_{2i+1}\end{pmatrix},\ \ \omega_i=\theta^{-2i/128}$
+CONNECTS: Takes Q and K from the projections; passes rotated Q and K to the attention scores. Rotated keys are what is stored in the KV cache.
+WHY: A dot product between a query rotated by angle $m\omega$ and a key rotated by $n\omega$ depends only on $m-n$, so attention sees relative distance. The larger base 500,000 (instead of 10,000) stretches the slowest wavelength from about 54,000 to about 2.6 million positions, which helps with long contexts (my computation; the paper only says the larger value supports longer contexts).
+---
+ID: gqa
+TITLE: Grouped-query attention with a causal mask
+SHAPE: scores $(32,T,T)$; output $(T,32,128)\to(T,4096)$
+DOES: Query heads 0-3 all use KV head 0, heads 4-7 use KV head 1, and so on: 8 groups of 4. Within each head it is ordinary causal softmax attention, so token $t$ only reads tokens $\le t$. The paper additionally masks attention between different documents packed into one training sequence. Real scale: each token stores $2\cdot8\cdot128=2048$ numbers per layer instead of $2\cdot32\cdot128=8192$ with full multi-head attention.
+MATH: $\mathrm{head}_h=\mathrm{softmax}\!\Big(\dfrac{Q_hK_{g(h)}^\top}{\sqrt{128}}+M\Big)V_{g(h)},\quad g(h)=\lfloor h/4\rfloor$
+CONNECTS: Takes rotated Q and K and plain V; the 32 head outputs are concatenated and go to $W_O$.
+WHY: Cuts the KV cache by 4 times for the 8B model (and 8 and 16 times for 70B and 405B) with the paper's stated motivation being faster inference and smaller KV caches during decoding; the paper uses 8 KV heads for all three model sizes (it does not report an ablation of this choice in the architecture section).
+---
+ID: wo
+TITLE: Attention output projection
+SHAPE: $(T,4096)\to(T,4096)$, $W_O\in\mathbb R^{4096\times4096}$
+DOES: Mixes the 32 concatenated head outputs back into one 4096-number vector per token. $16{,}777{,}216$ weights. Together with $W_Q,W_K,W_V$ the attention part of a block has $41{,}943{,}040$ weights (my arithmetic).
+MATH: $o=\mathrm{Concat}(\mathrm{head}_1,\dots,\mathrm{head}_{32})\,W_O$
+CONNECTS: Goes to the first residual add.
+WHY: Lets heads combine their findings; without it each head's result would stay in its own 128-wide slot.
+---
+ID: add1
+TITLE: Residual add (after attention)
+SHAPE: $(T,4096)+(T,4096)\to(T,4096)$
+DOES: Adds the attention output to the stream that entered the block. The block therefore writes a correction into the stream rather than replacing it. Example: stream value $0.80$ plus attention contribution $-0.05$ gives $0.75$.
+MATH: $h = x + \mathrm{Attn}(\mathrm{RMSNorm}(x))$
+CONNECTS: Takes the dashed skip path from the block input; output goes to the second norm and also continues on the next dashed path.
+WHY: The residual stream is the shared memory that all layers read from and write to; it gives gradients a direct route from the output back to the first layer.
+---
+ID: norm2
+TITLE: RMSNorm before the feed-forward network
+SHAPE: $(T,4096)\to(T,4096)$
+DOES: Same operation as the first RMSNorm, with its own gains. Real scale: 4096 gain numbers per norm, so a block has $2\cdot4096=8192$ norm weights, negligible next to the 218 million of the rest.
+MATH: $\mathrm{RMSNorm}(h)=\dfrac{h}{\sqrt{\tfrac1d\sum_ih_i^2+\epsilon}}\odot g_2$
+CONNECTS: Feeds the gate and up projections.
+WHY: Same as for the first norm: normalize what a sub-layer reads, leave the stream alone.
+---
+ID: gateup
+TITLE: Gate and up projections
+SHAPE: $(T,4096)\to(T,14336)$ twice
+DOES: Two parallel linear layers expand each token from 4096 to 14,336 numbers (paper: FFN dimension 14,336 for the 8B model, $3.5\times$ the model dimension). Weights: $4096\cdot14336=58{,}720{,}256$ each.
+MATH: $a=hW_1\ \ (\text{gate}),\qquad b=hW_3\ \ (\text{up})$
+CONNECTS: Both results go to the SwiGLU product.
+WHY: One branch decides how much of each channel to let through, the other carries the content.
+---
+ID: swiglu
+TITLE: SwiGLU activation
+SHAPE: $(T,14336)\times(T,14336)\to(T,14336)$
+DOES: Applies the smooth gate $\mathrm{SiLU}(a)=a/(1+e^{-a})$ to the gate branch and multiplies elementwise with the up branch. Example: gate $a=1$ gives $\mathrm{SiLU}(1)=0.731$; with up value $2$ the output is $1.462$; gate $a=-2$ gives $-0.238$, a small negative number that mostly switches the channel off.
+MATH: $\mathrm{SwiGLU}=\mathrm{SiLU}(a)\odot b$
+CONNECTS: Goes to the down projection.
+WHY: Llama 1 adopted it (citing Shazeer 2020) "to improve the performance" over ReLU; the Llama 3 paper lists SwiGLU as the activation of all three sizes.
+---
+ID: down
+TITLE: Down projection
+SHAPE: $(T,14336)\to(T,4096)$, $W_2\in\mathbb R^{14336\times4096}$
+DOES: Shrinks the gated hidden vector back to the stream width. The three FFN matrices together hold $3\cdot58{,}720{,}256=176{,}160{,}768$ weights per block, about 4.2 times the attention part (my arithmetic).
+MATH: $\mathrm{FFN}(h)=\big(\mathrm{SiLU}(hW_1)\odot hW_3\big)W_2$
+CONNECTS: Goes to the second residual add.
+WHY: Brings the result back to width 4096 so it can be added to the stream. This is where about 70% of the 8B model's parameters live.
+---
+ID: add2
+TITLE: Residual add (after feed-forward)
+SHAPE: $(T,4096)\to(T,4096)$
+DOES: Adds the FFN output to the stream. The result is the output of this block and the input of the next one; after 32 repetitions the stream holds the model's final representation of every token.
+MATH: $x_{\ell+1}=h+\mathrm{FFN}(\mathrm{RMSNorm}(h))$
+CONNECTS: Feeds block $\ell+1$ (the dashed path from the first add rejoins here) or, after block 32, the final norm.
+WHY: Same as the first add. One block has $218{,}112{,}000$ weights (attention 41.9M plus FFN 176.2M), and 32 of them make 6.98 billion.
+---
+ID: final_norm
+TITLE: Final RMSNorm
+SHAPE: $(T,4096)\to(T,4096)$
+DOES: One last RMSNorm of the residual stream before the vocabulary projection.
+CONNECTS: After block 32; feeds the LM head.
+WHY: Gives the head input a standard scale regardless of how the residual stream has drifted over 32 blocks.
+---
+ID: lm_head
+TITLE: LM head
+SHAPE: $(T,4096)\to(T,V)$ with $V\approx128{,}000$
+DOES: A linear layer that turns each token vector into one score (logit) per vocabulary entry. Real scale: $4096\cdot128000=524{,}288{,}000$ weights, a separate matrix from the embedding in the Llama 3 models (untied; my parameter count reproduces the model sizes only this way). At inference only the last position's row is needed to pick the next token.
+MATH: $\text{logits}=\mathrm{RMSNorm}(x^{(32)})\,W_{\text{head}}$
+CONNECTS: Takes the final-norm output; feeds the softmax.
+WHY: Converts the 4096-dimensional internal representation into a choice among 128K tokens.
+---
+ID: next_token
+TITLE: Softmax and next token
+SHAPE: $(T,V)\to(T,V)$, rows sum to 1
+DOES: Turns scores into probabilities. Training uses every row: row $t$ is scored against the true token $t+1$ (cross-entropy). Inference samples from the last row only. Example: logits $(2,1,0)$ become $(0.665,0.245,0.090)$.
+MATH: $p(x_{t+1}\mid x_{\le t})=\mathrm{softmax}(\text{logits}_t)$
+CONNECTS: At inference the sampled token is appended to the input and the model is run again (see the inference diagram).
+WHY: Next-token prediction on trillions of tokens is the entire pre-training objective (paper: 15.6T tokens for the 405B model).

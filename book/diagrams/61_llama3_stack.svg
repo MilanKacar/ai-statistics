@@ -1,0 +1,37 @@
+<svg viewBox="0 0 360 752" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Llama 3 decoder-only stack with one transformer block expanded">
+  <g class="layer" data-layer="tokens"><rect class="blk blk-io" x="70" y="8" width="220" height="30" rx="8"/><text class="lbl" x="180" y="24">Token ids</text><text class="sub" x="180" y="35">(T,) from a 128K vocabulary</text></g>
+  <path class="arrow" d="M180 38 V50"/>
+  <g class="layer" data-layer="embed"><rect class="blk blk-io" x="60" y="50" width="240" height="36" rx="8"/><text class="lbl" x="180" y="67">Token embedding</text><text class="sub" x="180" y="80">(T, 4096), no position added</text></g>
+  <path class="arrow" d="M180 86 V112"/>
+  <rect class="group" x="12" y="98" width="320" height="502" rx="10"/>
+  <text class="tag" x="288" y="116">32 x</text>
+  <g class="layer" data-layer="norm1"><rect class="blk blk-norm" x="60" y="112" width="220" height="26" rx="7"/><text class="lbl" x="170" y="130">RMSNorm</text></g>
+  <path class="arrow" d="M170 138 V152"/>
+  <g class="layer" data-layer="qkv"><rect class="blk blk-attn" x="60" y="152" width="220" height="40" rx="9"/><text class="lbl" x="170" y="169">Q, K, V projections</text><text class="sub" x="170" y="184">32 query heads, 8 KV heads</text></g>
+  <path class="arrow" d="M170 192 V206"/>
+  <g class="layer" data-layer="rope"><rect class="blk blk-attn" x="60" y="206" width="220" height="28" rx="8"/><text class="lbl" x="170" y="224">RoPE on Q and K</text></g>
+  <path class="arrow" d="M170 234 V248"/>
+  <g class="layer" data-layer="gqa"><rect class="blk blk-attn" x="60" y="248" width="220" height="40" rx="9"/><text class="lbl" x="170" y="265">Grouped-query attention</text><text class="sub" x="170" y="280">causal; 4 query heads per KV head</text></g>
+  <path class="arrow" d="M170 288 V302"/>
+  <g class="layer" data-layer="wo"><rect class="blk blk-attn" x="60" y="302" width="220" height="28" rx="8"/><text class="lbl" x="170" y="320">Output projection W_O</text></g>
+  <path class="arrow" d="M170 330 V346"/>
+  <g class="layer" data-layer="add1"><circle class="blk" cx="170" cy="358" r="12"/><text class="lbl" x="170" y="363">+</text></g>
+  <path class="arrow" d="M170 370 V384"/>
+  <g class="layer" data-layer="norm2"><rect class="blk blk-norm" x="60" y="384" width="220" height="26" rx="7"/><text class="lbl" x="170" y="402">RMSNorm</text></g>
+  <path class="arrow" d="M170 410 V424"/>
+  <g class="layer" data-layer="gateup"><rect class="blk blk-ffn" x="60" y="424" width="220" height="38" rx="9"/><text class="lbl" x="170" y="441">Gate and up projections</text><text class="sub" x="170" y="455">4096 to 14336, twice</text></g>
+  <path class="arrow" d="M170 462 V476"/>
+  <g class="layer" data-layer="swiglu"><rect class="blk blk-ffn" x="60" y="476" width="220" height="28" rx="8"/><text class="lbl" x="170" y="494">SiLU(gate) times up</text></g>
+  <path class="arrow" d="M170 504 V518"/>
+  <g class="layer" data-layer="down"><rect class="blk blk-ffn" x="60" y="518" width="220" height="28" rx="8"/><text class="lbl" x="170" y="536">Down projection to 4096</text></g>
+  <path class="arrow" d="M170 546 V560"/>
+  <g class="layer" data-layer="add2"><circle class="blk" cx="170" cy="572" r="12"/><text class="lbl" x="170" y="577">+</text></g>
+  <path class="skip" d="M170 104 H38 V358 H158"/>
+  <path class="skip" d="M170 376 H38 V572 H158"/>
+  <path class="arrow" d="M170 584 V618"/>
+  <g class="layer" data-layer="final_norm"><rect class="blk blk-norm" x="60" y="618" width="220" height="26" rx="7"/><text class="lbl" x="170" y="636">Final RMSNorm</text></g>
+  <path class="arrow" d="M170 644 V658"/>
+  <g class="layer" data-layer="lm_head"><rect class="blk blk-io" x="60" y="658" width="220" height="32" rx="8"/><text class="lbl" x="170" y="675">LM head</text><text class="sub" x="170" y="686">4096 to vocabulary scores</text></g>
+  <path class="arrow" d="M170 690 V706"/>
+  <g class="layer" data-layer="next_token"><rect class="blk blk-loss" x="60" y="706" width="220" height="36" rx="8"/><text class="lbl" x="170" y="722">Softmax: next token</text><text class="sub" x="170" y="736">only the last row is sampled</text></g>
+</svg>

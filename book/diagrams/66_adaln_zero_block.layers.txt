@@ -1,0 +1,107 @@
+ID: input
+TITLE: Token vectors $x$
+SHAPE: $(T,d)$ - $T$ image-patch tokens of width $d$
+DOES: The residual stream entering the block. Example: DiT-XL/2 on a 256 x 256 image has $T=256$ tokens and $d=1152$.
+CONNECTS: Comes from the previous block (or from patchify plus positions for the first block). It enters the first LayerNorm and, in parallel, travels along the left dashed skip path to the first plus.
+WHY: Keeping the shape $(T,d)$ constant lets blocks be stacked $N$ times, and the skip path lets a block start as the identity.
+---
+ID: cond
+TITLE: Conditioning vector $c$
+SHAPE: $c\in\mathbb R^{d}$, one vector per image
+DOES: The sum of the timestep embedding and the class embedding. It is the same for every token of the image. Example: 1152 numbers for DiT-XL that say "noise level 500, class: golden retriever".
+CONNECTS: Created once before the blocks; each block reads it, together with the final layer.
+WHY: adaLN can only apply one function to all tokens (the paper says it is the only conditioning mechanism restricted this way), which is exactly why it is so cheap.
+---
+ID: modmlp
+TITLE: Conditioning MLP (SiLU + Linear)
+SHAPE: $c\in\mathbb R^{d}\to\mathbb R^{6d}$
+DOES: Applies SiLU to $c$ and one linear layer with $6d$ outputs, then splits the result into six vectors of length $d$: shift, scale and gate for the attention branch and the same three for the MLP branch. Every block has its own such layer. Its weights (and bias) start at exactly zero, so all six vectors are zero at the beginning of training. Example: $d=1152$ gives $6\cdot1152=6912$ outputs and a weight matrix of $1152\cdot6912\approx7.96$ million numbers, a third of the block's parameters.
+MATH: $(\beta_1,\gamma_1,\alpha_1,\beta_2,\gamma_2,\alpha_2)=\mathrm{Linear}(\mathrm{SiLU}(c))$
+CONNECTS: Input: $c$. Output: dashed arrows to the two modulate boxes and the two gate boxes.
+WHY: Turns "what is the noise level and class" into per-block instructions for how to rescale and how strongly to apply each branch.
+---
+ID: ln1
+TITLE: LayerNorm (without own learned scale)
+SHAPE: $(T,d)\to(T,d)$
+DOES: Normalises every token to zero mean and unit variance across its $d$ numbers. In adaLN the usual learned per-channel scale and shift are removed because the conditioning supplies them. Example: the token $(1,2,3,6)$ becomes $(-1.069,-0.535,0,1.604)$.
+MATH: $\mathrm{LN}(x)=\dfrac{x-\mu}{\sqrt{\sigma^2+\epsilon}}$
+CONNECTS: Takes $x$; its output goes to the first modulate box.
+WHY: Stabilises the scale of what attention sees; the next box then re-introduces condition-dependent scale and shift.
+---
+ID: mod1
+TITLE: Modulate (shift and scale)
+SHAPE: $(T,d)\to(T,d)$
+DOES: Each channel of every token is multiplied by one number from the conditioning (scale) and shifted by another. In the released code this is written with $(1+\text{scale})$ so that scale 0 means "leave unchanged"; the paper text calls the two parameters $\gamma$ and $\beta$. Example with shift 0.5 and scale $(1,0,-0.5,0)$ on the normalised token above: $(-1.638,-0.035,0.5,2.104)$.
+MATH: $h=\mathrm{LN}(x)\odot(1+\gamma_1)+\beta_1$
+CONNECTS: LayerNorm output in; attention in. The vectors $\gamma_1,\beta_1$ come from the conditioning MLP.
+WHY: This is how the noise level and class change the computation: the same weights behave differently at $t=900$ and $t=50$.
+---
+ID: attn
+TITLE: Multi-head self-attention
+SHAPE: $(T,d)\to(T,d)$
+DOES: Standard ViT attention over all patch tokens: every patch looks at every other patch (no causal mask). Nothing about the block is changed here. Example: DiT-XL has 16 heads of width $1152/16=72$.
+MATH: $\mathrm{softmax}\!\left(QK^\top/\sqrt{d_h}\right)V$
+CONNECTS: Modulated tokens in; its output goes to the first gate.
+WHY: The only place where patches exchange information, so global structure (object layout) can be coordinated.
+---
+ID: gate1
+TITLE: Gate alpha1
+SHAPE: $(T,d)\to(T,d)$
+DOES: Multiplies each channel of the attention output by a number from the conditioning MLP. This number is exactly 0 at the start. Example: output $(3.0,-2.0)$ with gate $(0,0)$ becomes $(0,0)$; with gate $(0.5,1)$ it becomes $(1.5,-2.0)$.
+MATH: $\alpha_1\odot\mathrm{Attn}(h)$
+CONNECTS: Attention output in; goes to the first plus where it meets the skip path.
+WHY: Zero gates make the whole branch contribute nothing at initialisation; training then learns how much of each branch to let in, per channel and per condition.
+---
+ID: add1
+TITLE: Residual add
+SHAPE: $(T,d)+(T,d)\to(T,d)$
+DOES: Adds the gated attention output to the untouched input. At initialisation the gated term is zero, so the sum equals $x$.
+MATH: $x_{\text{mid}}=x+\alpha_1\odot\mathrm{Attn}\big((1+\gamma_1)\odot\mathrm{LN}(x)+\beta_1\big)$
+CONNECTS: Takes the left dashed skip path (original $x$) and the gate output. Feeds the second LayerNorm and the second skip.
+WHY: The identity highway: gradients and the signal pass through even when a branch is switched off.
+---
+ID: ln2
+TITLE: LayerNorm
+SHAPE: $(T,d)\to(T,d)$
+DOES: Same normalisation as before, now on the stream after attention.
+CONNECTS: Takes $x_{\text{mid}}$; output goes to the second modulate box.
+WHY: Same reason as the first norm: a controlled scale before the MLP.
+---
+ID: mod2
+TITLE: Modulate (shift and scale)
+SHAPE: $(T,d)\to(T,d)$
+DOES: Second condition-dependent rescaling, with its own $\gamma_2,\beta_2$ from the conditioning MLP.
+MATH: $h'=\mathrm{LN}(x_{\text{mid}})\odot(1+\gamma_2)+\beta_2$
+CONNECTS: LayerNorm output in; MLP in.
+WHY: The MLP branch needs its own condition-dependent adjustment, separate from the attention branch.
+---
+ID: mlp
+TITLE: Pointwise MLP
+SHAPE: $(T,d)\to(T,4d)\to(T,d)$
+DOES: A two-layer network applied to every token separately, with GELU (tanh approximation) in the middle and a hidden width of $4d$. Example: for $d=1152$ the hidden width is 4608 and the layer holds about $8d^2\approx10.6$ million weights.
+MATH: $\mathrm{MLP}(h')=W_2\,\mathrm{GELU}(W_1h')$
+CONNECTS: Modulated tokens in; gated by $\alpha_2$ next.
+WHY: Attention mixes tokens; the MLP does the per-token feature computation, where most of a transformer's parameters live.
+---
+ID: gate2
+TITLE: Gate alpha2
+SHAPE: $(T,d)\to(T,d)$
+DOES: Same idea as the first gate, for the MLP branch. Zero at initialisation.
+MATH: $\alpha_2\odot\mathrm{MLP}(h')$
+CONNECTS: MLP output in; second plus out.
+WHY: Together with the first gate it makes the full block equal to the identity map at the start of training.
+---
+ID: add2
+TITLE: Second residual add
+SHAPE: $(T,d)+(T,d)\to(T,d)$
+DOES: Adds the gated MLP output to $x_{\text{mid}}$ and gives the block output.
+MATH: $x'=x_{\text{mid}}+\alpha_2\odot\mathrm{MLP}\big((1+\gamma_2)\odot\mathrm{LN}(x_{\text{mid}})+\beta_2\big)$
+CONNECTS: Takes the second dashed skip and the gate output; goes to the block output.
+WHY: At initialisation $x'=x$. Stack 28 such blocks and you still have the identity.
+---
+ID: out
+TITLE: Block output $x'$
+SHAPE: $(T,d)$
+DOES: Goes to the next DiT block, or to the final layer after the last block. Example: the paper's XL model applies this block 28 times in a row.
+CONNECTS: From the second plus to the next block's input.
+WHY: Same shape in and out is what makes depth a free hyperparameter.

@@ -1,0 +1,27 @@
+<svg viewBox="0 0 360 524" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LLM inference: prefill once, then a decode loop reading and growing the KV cache">
+  <rect class="group" x="12" y="4" width="336" height="206" rx="10"/>
+  <text class="tag" x="276" y="22">prefill</text>
+  <g class="layer" data-layer="prompt"><rect class="blk blk-io" x="70" y="12" width="200" height="30" rx="8"/><text class="lbl" x="170" y="28">Prompt tokens</text><text class="sub" x="170" y="39">T tokens, known in advance</text></g>
+  <path class="arrow" d="M170 42 V56"/>
+  <g class="layer" data-layer="prefill"><rect class="blk blk-attn" x="70" y="56" width="200" height="42" rx="9"/><text class="lbl" x="170" y="73">Prefill pass</text><text class="sub" x="170" y="88">all T tokens in parallel</text></g>
+  <path class="arrow" d="M170 98 V112"/>
+  <g class="layer" data-layer="kv_cache"><rect class="blk blk-mem" x="70" y="112" width="200" height="44" rx="9"/><text class="lbl" x="170" y="130">KV cache</text><text class="sub" x="170" y="145">K, V of every layer and token</text></g>
+  <path class="arrow" d="M170 156 V170"/>
+  <g class="layer" data-layer="first_token"><rect class="blk blk-loss" x="70" y="170" width="200" height="30" rx="8"/><text class="lbl" x="170" y="189">Sample first new token</text></g>
+  <path class="arrow" d="M170 200 V222"/>
+  <rect class="group" x="12" y="214" width="336" height="300" rx="10"/>
+  <text class="tag" x="276" y="330">decode</text>
+  <g class="layer" data-layer="new_token"><rect class="blk blk-io" x="70" y="222" width="200" height="30" rx="8"/><text class="lbl" x="170" y="238">One new token</text><text class="sub" x="170" y="249">input of this step: (1,)</text></g>
+  <path class="arrow" d="M170 252 V266"/>
+  <g class="layer" data-layer="dec_qkv"><rect class="blk blk-attn" x="70" y="266" width="200" height="38" rx="9"/><text class="lbl" x="170" y="283">q, k, v of the new token</text><text class="sub" x="170" y="297">only one row computed</text></g>
+  <path class="arrow" d="M170 304 V318"/>
+  <g class="layer" data-layer="kv_append"><rect class="blk blk-mem" x="70" y="318" width="200" height="30" rx="8"/><text class="lbl" x="170" y="337">Append k, v to the cache</text></g>
+  <path class="arrow" d="M170 348 V362"/>
+  <g class="layer" data-layer="attn_read"><rect class="blk blk-attn" x="70" y="362" width="200" height="42" rx="9"/><text class="lbl" x="170" y="379">Attention over the cache</text><text class="sub" x="170" y="394">new q against all stored K, V</text></g>
+  <path class="arrow" d="M170 404 V418"/>
+  <g class="layer" data-layer="dec_rest"><rect class="blk blk-ffn" x="70" y="418" width="200" height="38" rx="9"/><text class="lbl" x="170" y="435">Rest of the 32 blocks</text><text class="sub" x="170" y="449">then final norm and LM head</text></g>
+  <path class="arrow" d="M170 456 V470"/>
+  <g class="layer" data-layer="sample"><rect class="blk blk-loss" x="70" y="470" width="200" height="30" rx="8"/><text class="lbl" x="170" y="489">Sample next token</text></g>
+  <path class="skip" d="M70 134 H28 V383 H70"/>
+  <path class="skip" d="M270 485 H330 V237 H270"/>
+</svg>

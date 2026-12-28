@@ -1,0 +1,95 @@
+Q: In Mixtral's router, what is done to the logits $x\cdot W_g$ before the softmax?
+A) All logits are divided by their sum
+B) Only the top-2 logits are kept and the other six are set to $-\infty$
+C) The two smallest logits are removed
+D) A random subset of two logits is kept during training
+ANSWER: B
+WHY: $G(x)=\mathrm{Softmax}(\mathrm{Top2}(x\cdot W_g))$. The other entries become $-\infty$, so the softmax gives them exactly zero weight and the two gates sum to 1.
+---
+Q: A Mixtral router gives the two highest logits as $2.5$ and $1.5$. What are the two gate values?
+A) $0.500$ and $0.500$
+B) $0.924$ and $0.076$
+C) $0.731$ and $0.269$
+D) $0.622$ and $0.378$
+ANSWER: C
+WHY: Softmax over two numbers depends only on their difference, here 1: $1/(1+e^{-1})=0.731$ and $1-0.731=0.269$. Option B would be a difference of 2.5.
+---
+Q: A Switch layer routes a batch of 8192 tokens over 32 experts with capacity factor 1.25. What is the expert capacity and the total number of slots?
+A) 256 per expert, 8192 slots
+B) 320 per expert, 10,240 slots
+C) 320 per expert, 8192 slots
+D) 204.8 per expert, 6553.6 slots
+ANSWER: B
+WHY: Fair share $8192/32=256$; times 1.25 gives 320; total $32\times320=10{,}240$, which is 25% more slots than tokens.
+---
+Q: In the Switch Transformer, what happens to a token whose chosen expert is already at capacity?
+A) The token is sent to its second-choice expert
+B) Training stops and the batch is resampled
+C) Its expert computation is skipped and its representation is passed on through the residual connection
+D) It is processed by every expert and averaged
+ANSWER: C
+WHY: The paper says that for overflow ("dropped") tokens, "computation is skipped and the token representation is passed directly to the next layer through the residual connection".
+---
+Q: With $N=4$ experts, $f=(0.5,0.25,0.125,0.125)$ and $P=(0.4,0.3,0.2,0.1)$, what is $N\sum_i f_iP_i$?
+A) $1.00$
+B) $0.31$
+C) $1.25$
+D) $0.50$
+ANSWER: C
+WHY: $\sum f_iP_i=0.20+0.075+0.025+0.0125=0.3125$; times 4 is $1.25$, a 25% penalty over the balanced value 1.00 (option A).
+---
+Q: Why is the Switch auxiliary loss multiplied by the number of experts $N$?
+A) So that it stays near 1 under uniform routing regardless of $N$, because $\sum f_iP_i=1/N$ there
+B) To make the gradient reach the experts
+C) To make the router deterministic
+D) To convert it to bits
+ANSWER: A
+WHY: Under uniform routing $f_i=P_i=1/N$, so $\sum f_iP_i=1/N$ and $N\sum f_iP_i=1$ for any $N$, which keeps $\alpha$ meaningful when the number of experts changes.
+---
+Q: Mixtral 8x7B has 47B total and 13B active parameters. What determines the memory needed to serve it and what determines the compute per token?
+A) Memory follows active parameters, compute follows total parameters
+B) Both follow total parameters
+C) Both follow active parameters
+D) Memory follows total parameters, compute follows active parameters
+ANSWER: D
+WHY: Any token may need any expert, so all experts must be resident (memory $\propto$ total), but only $K=2$ experts are computed per token (compute $\propto$ active). The paper says memory cost is proportional to the sparse (47B) count.
+---
+Q: A Mixtral SwiGLU expert has $3\times4096\times14336=176{,}160{,}768$ parameters. How many expert parameters does one token use in a single layer?
+A) $176{,}160{,}768$
+B) $1{,}409{,}286{,}144$
+C) $352{,}321{,}536$
+D) $704{,}643{,}072$
+ANSWER: C
+WHY: Two experts run per token: $2\times176{,}160{,}768=352{,}321{,}536$. Option B is all 8 experts, option D is four experts.
+---
+Q: In the MoE layer diagram, through which path does the loss send gradient to the router weights $W_g$?
+A) Through the Top-K step, which is differentiable
+B) Through the gate values produced by the softmax over the kept logits
+C) Through the residual connection only
+D) It does not; the router is frozen after initialisation
+ANSWER: B
+WHY: Choosing the top experts is a discrete operation with no useful gradient, but the gate values multiply the expert outputs and depend smoothly on the logits, so the loss reaches $W_g$ through them.
+---
+Q: In the capacity-factor diagram, what do the empty (padding) slots represent?
+A) Tokens that were dropped
+B) Slots that exist because the capacity is above the fair share and nobody filled them, so compute is wasted
+C) Experts that were switched off by dropout
+D) The shared expert
+ANSWER: B
+WHY: Shapes are fixed at compile time, so unfilled slots are still computed (as zeros). With $T=8$, $N=4$, $CF=1.5$ there are 12 slots and 6 tokens kept, so 6 are padding. Dropped tokens are the overflow, drawn in red.
+---
+Q: In the Switch paper's selective-precision trick, what is computed in float32?
+A) All weights and activations
+B) Only the optimizer state
+C) The attention softmax
+D) Only the local computation inside the router function, then results are cast back to bfloat16
+ANSWER: D
+WHY: Casting only the router's local computation to float32 gives stability (bfloat16 everywhere diverged) while the tensors sent through all-to-all communication stay bfloat16, so speed is close to bfloat16 training.
+---
+Q: What is the shape of Mixtral's router matrix $W_g$ and how many parameters does it have per layer, with $d=4096$ and 8 experts?
+A) $4096\times8$, i.e. 32,768
+B) $4096\times4096$, i.e. 16,777,216
+C) $8\times8$, i.e. 64
+D) $4096\times14336$, i.e. 58,720,256
+ANSWER: A
+WHY: The router maps a $d$-vector to one logit per expert, so it is $d\times n=4096\times8=32{,}768$ numbers per layer: negligible next to the experts' $1.4$B parameters per layer.

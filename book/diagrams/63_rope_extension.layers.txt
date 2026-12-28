@@ -1,0 +1,61 @@
+ID: axis
+TITLE: The wavelength axis
+SHAPE: $d/2$ pairs ordered from $\theta_0$ (largest) to $\theta_{d/2-1}$ (smallest)
+DOES: YaRN's view: each pair has a wavelength $\lambda_i=2\pi/\theta_i$, the number of tokens needed for a full turn. Compare it with the trained window $L$. Pairs with wavelength much smaller than $L$ rotate many times inside $L$ and carry only relative information. Pairs with wavelength above $L$ never complete a turn during training. Example ($d=128$, $L=2048$): 23 of 64 pairs have $\lambda>2048$ and 17 pairs rotate at least 32 times.
+MATH: $\lambda_i=\dfrac{2\pi}{\theta_i}=2\pi b^{2i/d},\qquad r_i=\dfrac{L}{\lambda_i}$ (rotations inside the trained window)
+CONNECTS: Defines the three zones used by all methods below.
+WHY: The right treatment of a pair depends on whether it wraps around inside the training window.
+---
+ID: extrap
+TITLE: Direct extrapolation
+SHAPE: positions $m>L$ fed to RoPE unchanged
+DOES: Nothing is changed, the model is simply run on longer text. High-frequency pairs still produce angles they have seen (they wrap around). Low-frequency pairs now reach angles that never occurred in training. The PI paper reports that perplexity can shoot up past $10^3$, comparable to untrained models. Example: a pair with wavelength 54,410 tokens has only ever seen angles up to $2\pi\cdot2048/54410=0.24$ rad; at position 4096 it is asked for 0.47 rad.
+CONNECTS: Baseline for the others.
+WHY: It shows what the other methods are fixing: the problem lives mainly in the pairs that never complete a turn.
+---
+ID: pi
+TITLE: Position Interpolation
+SHAPE: $m\to mL/L'$ before RoPE (all pairs alike)
+DOES: Divides every position by the scale factor $s=L'/L$, so the largest position fed to RoPE stays at the trained range. It needs a short fine-tune. Cost: neighbouring tokens now look more alike, since their angle gap shrinks by $s$ in every pair. Example: $s=2$: positions 3000 and 3001 become 1500 and 1500.5, so the fastest pair separates neighbours by 0.5 rad instead of 1 rad.
+MATH: $\mathbf f'(\mathbf x,m)=\mathbf f\!\left(\mathbf x,\tfrac{mL}{L'}\right)$
+CONNECTS: Replaces positions only; no other change to the model.
+WHY: Interpolating between known positions is far safer than extrapolating: the paper shows an interpolation error bound about 600 times smaller than the extrapolation bound.
+---
+ID: ntkaware
+TITLE: NTK-aware interpolation
+SHAPE: base $b\to b'$, positions untouched
+DOES: Spreads the stretching across dimensions by enlarging the base, which keeps the highest frequency unchanged and divides the lowest frequency by exactly $s$. Example ($d=128$, $s=16$): $b'=10000\cdot16^{128/126}\approx167{,}199$, and the lowest pair's $\theta$ drops to $1/16$ while pair 0 is unchanged.
+MATH: $b'=b\cdot s^{\frac{|D|}{|D|-2}},\qquad h(\theta_i)=b'^{-2i/|D|}$
+CONNECTS: A predecessor of NTK-by-parts, described in the YaRN paper.
+WHY: Preserves fast clocks (fine local detail) while slowing slow ones. The paper notes that some dimensions end up slightly extrapolated and the right base has to be found empirically.
+---
+ID: ntkparts
+TITLE: NTK-by-parts (the interpolation in YaRN)
+SHAPE: per-pair choice of frequency $\theta_i\to h(\theta_i)$
+DOES: Looks at $r=L/\lambda$ for each pair: do not touch pairs with many rotations ($r$ above $\beta$), fully interpolate pairs with few ($r$ below $\alpha$), and blend in between with a linear ramp. For Llama the paper found $\alpha=1,\beta=32$. Example ($d=128,L=2048,s=16$): 17 pairs are kept, 23 are divided by 16, and 24 are blended, e.g. pair 24 ($r=10.3$) gets $\gamma=0.30$ and new $\theta'=0.0109$ against $\theta=0.0316$.
+MATH: $h(\theta_i)=(1-\gamma(r_i))\dfrac{\theta_i}{s}+\gamma(r_i)\,\theta_i,\quad \gamma(r)=\begin{cases}0&r<\alpha\\1&r>\beta\\ \dfrac{r-\alpha}{\beta-\alpha}&\text{otherwise}\end{cases}$
+CONNECTS: Replaces PI's uniform stretch; positions are unchanged ($g(m)=m$).
+WHY: Keeps neighbouring tokens distinguishable (high-frequency pairs untouched) while keeping every angle inside the range seen in training.
+---
+ID: temp
+TITLE: Attention temperature
+SHAPE: logits $\times\,1/t$, implemented by scaling $\mathbf q$ and $\mathbf k$ by $\sqrt{1/t}$
+DOES: YaRN adds a temperature on the softmax logits and found that one constant works across the extended window. It can be folded into the rotary tables, so inference cost is unchanged. For Llama models the paper recommends the fit below. Example: $s=16$: $\sqrt{1/t}=0.1\ln16+1=1.2773$, so logits are multiplied by $1/t=1.6314$ (sharper attention).
+MATH: $\mathrm{softmax}\!\left(\dfrac{\mathbf q_m^{\top}\mathbf k_n}{t\sqrt{|D|}}\right),\qquad \sqrt{1/t}=0.1\ln s+1$
+CONNECTS: Combines with NTK-by-parts to give YaRN (the paper's Definition 2).
+WHY: Longer contexts spread attention over more tokens; the temperature compensates and lowers perplexity roughly uniformly over positions.
+---
+ID: dynamic
+TITLE: Dynamic scaling (optional, inference only)
+SHAPE: $s=\max(1,\,l'/L)$ with $l'$ the current sequence length
+DOES: Instead of fixing $s$ for the whole run, recompute it from the current length at each forward pass so the model degrades gracefully. When caching keys, store them before RoPE is applied, because the rotation of every token changes when $s$ changes. Example: at 3000 tokens of a $L=2048$ model $s=1.46$; at 8192 tokens $s=4$.
+MATH: $s=\max\!\big(1,\ l'/L\big)$
+CONNECTS: Applies to PI, NTK-aware, NTK-by-parts and YaRN alike.
+WHY: A fixed $s$ hurts short inputs (below $L$) and breaks abruptly past $L'$.
+---
+ID: out
+TITLE: Extended-context model
+SHAPE: window $L\to L'=sL$
+DOES: YaRN keeps the architecture and only changes the rotary tables, then fine-tunes briefly. The paper reports needing about 10 times fewer tokens and 2.5 times fewer training steps than previous methods, and extending Llama 2 7B and 13B to 128k tokens with $s=16$ and $s=32$.
+CONNECTS: Output of the whole recipe.
+WHY: Long context without pretraining from scratch.

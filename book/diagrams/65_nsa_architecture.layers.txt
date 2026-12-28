@@ -1,0 +1,92 @@
+ID: input
+TITLE: Current token x_t
+SHAPE: $(d,)$ hidden vector, producing queries $\mathbf q_t$ of shape $(h,d_k)$ for the $h$ heads of a GQA group
+DOES: At decoding time the newest token is the only query. Its hidden vector produces the query and also the input of the gate network. Paper config for the 27B model: GQA with 4 groups, 64 heads in total, so $h=16$ heads share one set of keys and values; $d_k=192$, $d_v=128$.
+CONNECTS: Query goes to all three branches; $x_t$ goes to the gate MLP.
+WHY: Every branch is "one query looks at a different, smaller set of keys".
+---
+ID: kvcache
+TITLE: Past keys and values
+SHAPE: $(t,d_k)$ keys and $(t,d_v)$ values per KV group
+DOES: The cache holds every earlier key and value. Full attention would read all $t$ of them. At $t=65{,}536$ that is 65,536 keys per step; NSA reads about 5,630 (see the branches below). The paper gives each branch its own keys and values.
+CONNECTS: Feeds the compression MLP, the selection (as raw blocks) and the sliding window.
+WHY: Decoding is limited by how many cache bytes must be loaded per step, so touching fewer of them is the whole point.
+---
+ID: cmp_phi
+TITLE: Token compression, phi
+SHAPE: $(t,d_k)\to(\lfloor (t-l)/d\rfloor+1,\;d_k)$
+DOES: Slides a window of $l$ keys across the past with stride $d$ and squeezes every window into one key with a small learned MLP that knows the position inside the block. Paper config $l=32$, $d=16$: 64K tokens become about 4,094 compressed keys, a 16x shrink. Toy: block keys $(1,3,2,2)$ summarised by a mean-like $\varphi$ gives 2.
+MATH: $\tilde K^{\mathrm{cmp}}_t=\{\varphi(\mathbf k_{id+1:id+l})\mid 0\le i\le\lfloor (t-l)/d\rfloor\}$
+CONNECTS: Input is the key cache (and the same for values); output goes to the compressed attention.
+WHY: Gives the query a cheap blurry view of the entire past, so no region is invisible. The stride is smaller than the block length so neighbouring blocks overlap, which the paper says mitigates information fragmentation.
+---
+ID: slc_score
+TITLE: Block importance scores
+SHAPE: $(\lfloor (t-l)/d\rfloor+1,)\to(\text{number of selection blocks},)$
+DOES: The attention weights the query already computed on the compressed keys double as importance scores. When the selection blocks are larger than the compression blocks, each selection block sums the weights of all the compressed blocks that overlap it. Heads of one GQA group add their scores so they all pick the same blocks. Toy: with $l=4$, $d=2$, $l'=8$ and $p^{\mathrm{cmp}}=(0.05,0.10,0.30,0.20,0.05,0.05,0.15,0.10)$, block $j=1$ adds indices $4-m-n$, giving $0.05+2(0.20)+2(0.30)+2(0.10)+0.05=1.30$.
+MATH: $\mathbf p^{\mathrm{cmp}}_t=\mathrm{Softmax}(\mathbf q_t^{T}\tilde K^{\mathrm{cmp}}_t)$ and $\mathbf p^{\mathrm{slc}}_t[j]=\sum_{m=0}^{l'/d-1}\sum_{n=0}^{l/d-1}\mathbf p^{\mathrm{cmp}}_t\!\left[\tfrac{l'}{d}j-m-n\right]$
+CONNECTS: Reuses the scores produced by the compressed branch (short dashed link from the compressed attention) and feeds the top-n choice.
+WHY: Importance scoring is almost free because the compressed branch has already computed the scores (the paper notes that block scoring could otherwise add significant overhead).
+---
+ID: cmp_attn
+TITLE: Attention on compressed keys
+SHAPE: $(h,d_k)\times(M,d_k)\to(h,d_v)$ with $M$ compressed keys
+DOES: Ordinary softmax attention of the query over the compressed keys and values. About 4,094 keys at 64K context instead of 65,536.
+MATH: $\mathrm{Attn}(\mathbf q_t,\tilde K^{\mathrm{cmp}}_t,\tilde V^{\mathrm{cmp}}_t)$
+CONNECTS: Input from phi; its softmax weights are shared with the score block; its output goes to the gates.
+WHY: Coarse global context: "what is roughly in all the earlier blocks".
+---
+ID: slc_topn
+TITLE: Top-n block selection
+SHAPE: scores $\to$ index set $\mathcal I_t$ of $n$ blocks
+DOES: Keeps the $n$ highest-scoring blocks, each $l'$ tokens long. Paper config: $n=16$ selected blocks of $l'=64$ (including 1 fixed initial block and 2 local blocks), so 1,024 raw tokens at any context length. Toy: scores $(0.06,0.48,0.89,0.82,0.60)$ with $n=2$ keep blocks 2 and 3.
+MATH: $\mathcal I_t=\{i\mid \mathrm{rank}(\mathbf p^{\mathrm{slc}\prime}_t[i])\le n\}$, $\tilde K^{\mathrm{slc}}_t=\mathrm{Cat}[\{\mathbf k_{il'+1:(i+1)l'}\mid i\in\mathcal I_t\}]$
+CONNECTS: Consumes the block scores; the raw keys and values of the chosen blocks are read straight from the cache (long dashed path on the right) and handed to the selected attention.
+WHY: Blocks, not single tokens, because GPUs read contiguous memory fast and because neighbouring tokens tend to matter together.
+---
+ID: slc_attn
+TITLE: Attention on selected keys
+SHAPE: $(h,d_k)\times(n l',d_k)\to(h,d_v)$
+DOES: Exact softmax attention over the full-resolution tokens inside the chosen blocks, a fine-grained look where the coarse view said it matters.
+MATH: $\mathrm{Attn}(\mathbf q_t,\tilde K^{\mathrm{slc}}_t,\tilde V^{\mathrm{slc}}_t)$
+CONNECTS: Gets keys from the chosen blocks; output goes to the gates.
+WHY: Compression loses detail; selection brings back the exact tokens that matter, such as a name or a number.
+---
+ID: win_slice
+TITLE: Local window
+SHAPE: $(w,d_k)$
+DOES: Takes the last $w$ tokens. Paper config $w=512$. Cheap and always present.
+MATH: $\tilde K^{\mathrm{win}}_t=\mathbf k_{t-w:t},\;\tilde V^{\mathrm{win}}_t=\mathbf v_{t-w:t}$
+CONNECTS: Reads recent cache entries with its own keys and values, separate from the other branches.
+WHY: The paper argues local patterns are learned fastest and would otherwise dominate training and starve the compression and selection branches. A separate window branch with separate keys and values lets the other branches learn long-range behaviour.
+---
+ID: win_attn
+TITLE: Attention on the window
+SHAPE: $(h,d_k)\times(w,d_k)\to(h,d_v)$
+DOES: Ordinary attention over the 512 most recent tokens.
+MATH: $\mathrm{Attn}(\mathbf q_t,\tilde K^{\mathrm{win}}_t,\tilde V^{\mathrm{win}}_t)$
+CONNECTS: From the window slice to the gates.
+WHY: Precise local context such as the previous words in the sentence.
+---
+ID: gates
+TITLE: Learned gates
+SHAPE: $(d,)\to(3,)$ values in $[0,1]$ per head
+DOES: A small MLP followed by a sigmoid looks at $x_t$ and outputs one number per branch that scales how much that branch contributes. The gates are independent (sigmoids), so they need not sum to 1. Example: branch outputs $(1.0,2.0,3.0)$ with gates $(0.2,0.5,0.9)$ give $0.2+1.0+2.7=3.9$.
+MATH: $g^c_t\in[0,1]$ for $c\in\{\mathrm{cmp},\mathrm{slc},\mathrm{win}\}$
+CONNECTS: Input is $x_t$; the gates multiply the three branch outputs.
+WHY: Lets the model decide per token and per head whether this moment is about local detail, long-range lookup or a global summary.
+---
+ID: combine
+TITLE: Gated sum
+SHAPE: three $(h,d_v)$ tensors $\to(h,d_v)$
+DOES: Adds the gate-scaled branch outputs.
+MATH: $\mathbf o^*_t=\sum_{c\in\{\mathrm{cmp},\mathrm{slc},\mathrm{win}\}}g^c_t\cdot\mathrm{Attn}(\mathbf q_t,\tilde K^c_t,\tilde V^c_t)$
+CONNECTS: Takes the three gated outputs and passes the sum on.
+WHY: Combines coarse, fine and local views in one differentiable expression, so the whole structure trains end to end.
+---
+ID: output
+TITLE: Output o*_t
+SHAPE: $(h,d_v)$ then the usual output projection
+DOES: Replaces the output of dense attention. Total keys read per step at 64K context with the paper config: $\lfloor(65536-32)/16\rfloor+1024+512=5{,}630$ (paper Table 4 rounds this to 5,632), against 65,536 for full attention: 11.6x fewer, and the paper's expected decoding speedup is 11.6x.
+CONNECTS: Goes to the usual output projection and the rest of the transformer block.
+WHY: The rest of the model never needs to know attention became sparse.

@@ -1,0 +1,75 @@
+ID: prompt
+TITLE: Prompt and test-time budget
+SHAPE: a question $q$ and a budget of $N$ generations (a generation = one full sampled answer)
+DOES: Everything starts from one question and a number: how many answers' worth of computation you are willing to spend. Snell et al. measure the budget in generations; the paper's headline comparisons use $N$ from 4 up to 256. Example: for $q$ = "what is the sum of the first 10 odd numbers?" and $N=16$, you may sample, revise and score up to 16 full solutions.
+CONNECTS: Goes to the difficulty estimator (and, if you skip adaptivity, straight into one of the three strategies with the same settings for every question).
+WHY: Without a fixed budget there is nothing to optimise: the whole paper asks "given $N$, what is the best way to spend it on this prompt?"
+---
+ID: difficulty
+TITLE: Estimate question difficulty
+SHAPE: $q\to$ a bin index in $\{1,\dots,5\}$ (1 = easiest)
+DOES: The paper defines difficulty relative to the base model: sample 2048 answers, measure the pass@1 rate, and cut the questions into five quantile bins. Without a ground-truth checker (the deployment case) they use the verifier's average final-answer score on the same 2048 samples instead (model-predicted difficulty).
+MATH: $\text{bin}(q)=\text{quantile}_5\big(\widehat{p}(q)\big),\quad \widehat p(q)=\tfrac1{2048}\sum_{i=1}^{2048}\mathbb 1[\text{answer}_i\text{ correct}]$. Example: 307 of 2048 answers correct gives $\widehat p=0.15$, which sits in a hard bin.
+CONNECTS: Input is the prompt; output is a label for the policy. The paper notes this estimate itself costs inference compute that its experiments do not charge.
+WHY: Difficulty turned out to be the variable that predicts which strategy wins, so it acts as a sufficient statistic for choosing one.
+---
+ID: router
+TITLE: Compute-optimal policy
+SHAPE: (difficulty bin, budget $N$) $\to$ hyper-parameters $\theta$ (strategy, beam width, sequential-to-parallel ratio...)
+DOES: A lookup table learned on a validation set: for each difficulty bin and each budget, use the setting with the best accuracy. The paper evaluates this with two-fold cross-validation so that the same questions are not used to pick the setting and to score it.
+MATH: $\theta^*_q(N)=\arg\max_\theta\ \mathbb E_{y\sim\mathrm{Target}(\theta,N,q)}\big[\mathbb 1_{y=y^*(q)}\big]$. Example: bin 1 with $N=64$ picks "all sequential revisions"; bin 4 picks a mix of parallel and sequential.
+CONNECTS: Dispatches to one of the three lanes (or a mixture of lanes: the sequential-to-parallel ratio splits $N$ between lane 1 and lane 2).
+WHY: This is the paper's central claim: one fixed recipe is wasteful, because the best recipe depends on the prompt. Adaptive allocation matched best-of-$N$ with up to 4x less compute in the paper's experiments.
+---
+ID: par_sample
+TITLE: Parallel sampling
+SHAPE: $q\to\{y_1,\dots,y_N\}$, all drawn independently from the same model
+DOES: Ask the same question $N$ times at temperature above zero and keep every complete answer. The draws are independent, so this stage can be spread over many GPUs at once. It is a "global search": different samples may try different approaches altogether.
+MATH: $y_1,\dots,y_N\overset{iid}{\sim}\pi(\cdot\mid q)$. Example: with $p=0.2$ per-sample accuracy, 16 samples contain at least one correct answer with probability $1-0.8^{16}=0.972$.
+CONNECTS: Feeds the selector (verifier or vote) to its right.
+WHY: Coverage. Pass@$N$ rises quickly with $N$, which is the ceiling any selector can reach (Chapter 41).
+---
+ID: par_select
+TITLE: Verifier or vote
+SHAPE: $N$ answers $\to$ 1 answer
+DOES: Two ways to choose. Majority vote returns the most frequent final answer. A verifier gives each answer a score; "best-of-$N$ weighted" adds up the scores of all answers that share the same final result and picks the total with the largest sum.
+MATH: $\hat a=\arg\max_a\sum_{i:\,\mathrm{ans}(y_i)=a}s(y_i)$. Example: scores 0.8, 0.7 for answer A and 0.9 for B give A a total of 1.5 versus 0.9 for B, so A wins although B has the single highest score.
+CONNECTS: Takes the $N$ parallel samples; its output goes straight to the final answer.
+WHY: Selecting is where the statistics bite: a noisy verifier causes the winner's curse (Chapter 27), and a vote can lock in a popular wrong answer.
+---
+ID: seq_revise
+TITLE: Revision model
+SHAPE: (question, previous attempts $\le 4$) $\to$ a new attempt
+DOES: A model fine-tuned to read its earlier wrong answers in the prompt and write an improved one. At test time it is applied repeatedly, always seeing only the most recent four attempts. The paper reports that around 38% of correct answers get turned wrong by a naive revision, which is why selection afterwards matters.
+CONNECTS: Each attempt is conditioned on the previous ones, so this lane is serial (cannot be spread over GPUs the way lane 1 can). Outputs a chain of answers.
+WHY: A "local refinement" process: if the first attempt was nearly right, editing it is cheaper than starting over.
+---
+ID: seq_select
+TITLE: Pick the best answer in the chain
+SHAPE: chain of $\le N$ answers $\to$ 1 answer
+DOES: Because revisions can break correct answers, the final answer is not simply the last one. The paper uses a verifier (an outcome reward model that also sees the earlier attempts) or a majority vote across all answers.
+CONNECTS: Takes the revision chain(s); when sequential and parallel are mixed, the verifier first picks the best answer inside each chain and then picks across chains.
+WHY: Without selection, the 38% "correct to wrong" flips would eat the gains.
+---
+ID: tree_search
+TITLE: Beam search and lookahead search
+SHAPE: partial solutions (prefixes of steps) $\to$ the best prefixes, step by step
+DOES: Build the answer step by step. Beam search: sample $N$ first steps, keep the top $N/M$ according to the PRM, then sample $M$ continuations from each survivor; repeat. Lookahead search additionally rolls each candidate $k$ steps forward (temperature 0) and scores the end of the rollout, so it costs $N\times(k+1)$ generations.
+MATH: cost$(\text{beam})=N$, cost$(\text{lookahead},k)=N(k+1)$. Example: $N=16$, $k=3$ costs $16\times 4=64$ generations.
+CONNECTS: Alternates with the PRM: propose steps, score them, prune, propose again.
+WHY: It spends compute on promising partial solutions instead of finishing hopeless ones. Helps most on medium-hard questions and small budgets.
+---
+ID: prm
+TITLE: Process reward model (PRM)
+SHAPE: (question, steps so far) $\to$ a value in $[0,1]$
+DOES: A verifier that scores partial solutions. The paper trains it without human labels: from each step it runs 16 Monte Carlo rollouts and uses the fraction that reach the right answer as a soft target, trained with binary cross-entropy.
+MATH: $\hat v(s_{1:t})\approx\Pr[\text{correct}\mid s_{1:t}],\quad \mathcal L=-\big(y\log\hat v+(1-y)\log(1-\hat v)\big)$. Example: 12 of 16 rollouts from a prefix end correct, so $y=0.75$.
+CONNECTS: Scores prefixes from the tree search; for the final selection the paper uses the PRM's last-step score as the score of the whole answer.
+WHY: A dense signal lets search prune early. But it is a learned proxy, so over-optimising against it backfires on easy questions (reward hacking).
+---
+ID: final
+TITLE: Final answer
+SHAPE: one answer
+DOES: Whatever lane ran, one answer is returned. Total cost is counted in generations so that lanes can be compared fairly.
+CONNECTS: Receives the output of the selector in lane 1, 2 or 3 (dashed lines are the other lanes merging in).
+WHY: The paper's measure of success is accuracy at a fixed number of generations (and, in Section 7, at matched FLOPs against a model with about 14 times more parameters).

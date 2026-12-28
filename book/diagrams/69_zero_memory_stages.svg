@@ -1,0 +1,13 @@
+<svg viewBox="0 0 360 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Per-GPU model-state memory for a 7.5B parameter model on 64 GPUs: baseline data parallel versus ZeRO stages 1, 2 and 3">
+  <text class="tag" x="10" y="18">GB per GPU, model states, 7.5B params, 64 GPUs</text>
+  <text class="sub" x="50" y="72">120 GB</text>
+  <g class="layer" data-layer="base_opt"><rect class="blk blk-moe" x="20" y="88" width="60" height="150" rx="3"/><text class="lbl" x="50" y="150">optim.</text><text class="lbl" x="50" y="166">90 GB</text></g>
+  <g class="layer" data-layer="base_grads"><rect class="blk blk-ffn" x="20" y="238" width="60" height="26" rx="3"/><text class="sub" x="50" y="255">grads 15</text></g>
+  <g class="layer" data-layer="base_params"><rect class="blk blk-attn" x="20" y="264" width="60" height="26" rx="3"/><text class="sub" x="50" y="281">param 15</text><text class="lbl" x="50" y="312">Data</text><text class="sub" x="50" y="326">parallel</text></g>
+  <g class="layer" data-layer="zero1"><rect class="blk blk-moe" x="110" y="235" width="60" height="2.4" rx="1"/><rect class="blk blk-ffn" x="110" y="237.4" width="60" height="26" rx="2"/><rect class="blk blk-attn" x="110" y="263.4" width="60" height="26.6" rx="2"/><text class="sub" x="140" y="226">31.4 GB</text><text class="lbl" x="140" y="312">ZeRO-1</text><text class="sub" x="140" y="326">states split</text></g>
+  <g class="layer" data-layer="zero2"><rect class="blk blk-moe" x="200" y="259" width="60" height="2.4" rx="1"/><rect class="blk blk-ffn" x="200" y="261.4" width="60" height="1" rx="0.5"/><rect class="blk blk-attn" x="200" y="262.4" width="60" height="27.6" rx="2"/><text class="sub" x="230" y="250">16.6 GB</text><text class="lbl" x="230" y="312">ZeRO-2</text><text class="sub" x="230" y="326">+ grads split</text></g>
+  <g class="layer" data-layer="zero3"><rect class="blk blk-moe" x="290" y="286.8" width="60" height="3.2" rx="1"/><text class="sub" x="320" y="276">1.9 GB</text><text class="lbl" x="320" y="312">ZeRO-3</text><text class="sub" x="320" y="326">+ params split</text></g>
+  <rect class="group" x="10" y="290" width="340" height="1"/>
+  <g class="layer" data-layer="comm"><rect class="blk blk-norm" x="10" y="344" width="340" height="52" rx="9"/><text class="lbl" x="180" y="364">Communication per step</text><text class="sub" x="180" y="383">DP 2Ψ | ZeRO-1,2 2Ψ | ZeRO-3 3Ψ</text></g>
+  <g class="layer" data-layer="residual"><rect class="blk blk-mem" x="10" y="410" width="340" height="50" rx="9"/><text class="lbl" x="180" y="430">Not shown: residual memory</text><text class="sub" x="180" y="448">activations, temp buffers, fragmentation (ZeRO-R)</text></g>
+</svg>

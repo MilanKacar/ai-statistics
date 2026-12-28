@@ -1,0 +1,27 @@
+<svg viewBox="0 0 360 612" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diffusion Transformer: noised latent to patches to N DiT blocks to noise and covariance prediction">
+  <g class="layer" data-layer="image"><rect class="blk blk-io" x="60" y="10" width="180" height="34" rx="9"/><text class="lbl" x="150" y="27">Image x</text><text class="sub" x="150" y="39">256 x 256 x 3 (training)</text></g>
+  <path class="arrow" d="M150 44 V60"/>
+  <g class="layer" data-layer="vae"><rect class="blk blk-norm" x="60" y="60" width="180" height="34" rx="9"/><text class="lbl" x="150" y="77">VAE encoder E (frozen)</text><text class="sub" x="150" y="89">z = E(x): 32 x 32 x 4</text></g>
+  <path class="arrow" d="M150 94 V110"/>
+  <g class="layer" data-layer="noise"><rect class="blk blk-io" x="60" y="110" width="180" height="36" rx="9"/><text class="lbl" x="150" y="127">Noised latent z_t</text><text class="sub" x="150" y="140">from z, noise and step t</text></g>
+  <path class="arrow" d="M150 146 V162"/>
+  <g class="layer" data-layer="patchify"><rect class="blk blk-attn" x="60" y="162" width="180" height="40" rx="9"/><text class="lbl" x="150" y="180">Patchify (p x p)</text><text class="sub" x="150" y="195">T = (I/p)^2 tokens of size d</text></g>
+  <path class="arrow" d="M150 202 V218"/>
+  <g class="layer" data-layer="pos"><rect class="blk blk-attn" x="60" y="218" width="180" height="28" rx="8"/><text class="lbl" x="150" y="237">+ sine-cosine positions</text></g>
+  <path class="arrow" d="M150 246 V268"/>
+  <g class="layer" data-layer="cond"><rect class="blk blk-mem" x="258" y="60" width="92" height="64" rx="9"/><text class="lbl" x="304" y="80">Embed t, y</text><text class="sub" x="304" y="96">sum = c</text><text class="sub" x="304" y="110">size d</text></g>
+  <path class="skip" d="M304 124 V320 H246"/>
+  <rect class="group" x="50" y="262" width="196" height="112" rx="12"/>
+  <text class="tag" x="10" y="322">N x</text>
+  <g class="layer" data-layer="blocks"><rect class="blk blk-ffn" x="62" y="274" width="172" height="88" rx="9"/><text class="lbl" x="148" y="296">DiT block</text><text class="sub" x="148" y="313">adaLN-Zero: attention</text><text class="sub" x="148" y="328">then MLP, both gated</text><text class="sub" x="148" y="350">(T, d) in, (T, d) out</text></g>
+  <path class="arrow" d="M150 374 V392"/>
+  <g class="layer" data-layer="final"><rect class="blk blk-ffn" x="60" y="392" width="180" height="38" rx="9"/><text class="lbl" x="150" y="409">Final layer</text><text class="sub" x="150" y="423">adaLN, linear d to p*p*2C</text></g>
+  <path class="arrow" d="M150 430 V446"/>
+  <g class="layer" data-layer="reshape"><rect class="blk blk-norm" x="60" y="446" width="180" height="34" rx="9"/><text class="lbl" x="150" y="463">Rearrange</text><text class="sub" x="150" y="475">tokens to 32 x 32 x 2C map</text></g>
+  <path class="arrow" d="M150 480 V496"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="60" y="496" width="180" height="38" rx="9"/><text class="lbl" x="150" y="513">Noise + covariance</text><text class="sub" x="150" y="527">eps_hat and Sigma_hat</text></g>
+  <path class="arrow" d="M150 534 V552"/>
+  <g class="layer" data-layer="loss"><rect class="blk blk-loss" x="60" y="552" width="180" height="46" rx="9"/><text class="lbl" x="150" y="570">Training loss</text><text class="sub" x="150" y="584">MSE on eps + KL for Sigma</text></g>
+  <path class="skip" d="M240 515 H304 V546"/>
+  <g class="layer" data-layer="decode"><rect class="blk blk-norm" x="258" y="546" width="92" height="52" rx="9"/><text class="lbl" x="304" y="565">Sampling</text><text class="sub" x="304" y="579">decode z_0</text><text class="sub" x="304" y="592">with D</text></g>
+</svg>

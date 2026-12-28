@@ -1,0 +1,95 @@
+Q: Queries and keys have $d_k=64$ independent components with mean 0 and variance 1. What is the variance of the unscaled score $q\cdot k$, and of $q\cdot k/\sqrt{d_k}$?
+A) 1 and $1/64$
+B) 64 and 1
+C) 8 and 1
+D) 64 and 8
+ANSWER: B
+WHY: Each product $q_ik_i$ has variance 1 and the 64 terms are independent, so variances add to 64. Dividing by $\sqrt{64}=8$ divides the variance by 64, giving 1.
+---
+Q: Why does the paper scale the dot products by $1/\sqrt{d_k}$?
+A) To make the matrix product cheaper on a GPU
+B) To keep the softmax out of regions where it is nearly one-hot and its gradients are extremely small
+C) To make the weights sum to 1
+D) To implement the causal mask
+ANSWER: B
+WHY: Large scores make one softmax weight close to 1 and all derivatives $p_i(\delta_{ij}-p_j)$ close to 0. Normalization to sum 1 is the job of the softmax itself.
+---
+Q: In the decoder's encoder-decoder (cross) attention layer, where do the queries, keys and values come from?
+A) All three from the decoder
+B) All three from the encoder output
+C) Queries from the previous decoder layer; keys and values from the encoder output
+D) Queries from the encoder output; keys and values from the decoder
+ANSWER: C
+WHY: Each target position asks a question (query) about the source sentence, whose encoded form $z$ supplies the keys and values.
+---
+Q: A decoder processes $m=5$ target tokens with one head of masked self-attention. How many entries of the $5\times5$ weight matrix are forced to exactly zero by the causal mask?
+A) 5
+B) 10
+C) 15
+D) 20
+ANSWER: B
+WHY: The strict upper triangle has $5\cdot4/2=10$ entries.
+---
+Q: Which sub-layer arrangement does the original Transformer use around each attention or feed-forward block?
+A) $x+\mathrm{Sublayer}(\mathrm{LayerNorm}(x))$
+B) $\mathrm{LayerNorm}(x+\mathrm{Sublayer}(x))$
+C) $\mathrm{Sublayer}(x)$ with no residual
+D) $\mathrm{LayerNorm}(\mathrm{Sublayer}(x))$ with no residual
+ANSWER: B
+WHY: Paper section 3.1 states the output of each sub-layer is $\mathrm{LayerNorm}(x+\mathrm{Sublayer}(x))$ (post-norm). Option A is the pre-norm form used by most later models.
+---
+Q: For the base model ($d_{\text{model}}=512$, $h=8$), how many weights do $W^Q,W^K,W^V,W^O$ of one attention block hold in total (ignoring biases)?
+A) 262,144
+B) 524,288
+C) 1,048,576
+D) 2,097,152
+ANSWER: C
+WHY: $W^Q,W^K,W^V$ together are $3\cdot8\cdot512\cdot64=786{,}432$ and $W^O$ is $512\cdot512=262{,}144$; the sum is $4\cdot512^2=1{,}048{,}576$.
+---
+Q: What does the sinusoidal positional encoding allow, according to the authors' hypothesis?
+A) Sequences of unlimited length with no cost
+B) PE at position $pos+k$ is a linear function of PE at $pos$ for every fixed offset $k$
+C) It removes the need for the causal mask
+D) It makes the model permutation-equivariant
+ANSWER: B
+WHY: Angle-addition formulas show each sine/cosine pair rotates by an angle depending only on $k$. Without positions the encoder would be permutation-equivariant, which is exactly what positions fix.
+---
+Q: With $d_{\text{model}}=512$ and 4000 warmup steps, at which step is the learning rate $\frac{1}{2}$ of its peak, after the peak?
+A) 8,000
+B) 12,000
+C) 16,000
+D) 32,000
+ANSWER: C
+WHY: After warmup the rate scales as $\mathrm{step}^{-0.5}$, so halving needs a 4 times larger step: $16{,}000$.
+---
+Q: In the diagram, which block is the only place where the source sentence influences the decoder's output?
+A) The decoder's masked self-attention
+B) The final linear layer
+C) The cross-attention block reading the encoder output $z$
+D) The target embedding
+ANSWER: C
+WHY: The masked self-attention sees only target tokens. $z$ enters the decoder only through the keys and values of cross-attention, in each of the 6 decoder layers.
+---
+Q: The shape of one head's cross-attention weight matrix for a 7-token source and a 4-token target prefix is
+A) $(7,4)$
+B) $(7,7)$
+C) $(4,4)$
+D) $(4,7)$
+ANSWER: D
+WHY: One row per query (decoder position, 4) and one column per key (source position, 7). It is not masked.
+---
+Q: The label smoothing value in the paper is 0.1. With a vocabulary of 5 words, what target probability does the true word get, and what is the smallest possible loss (the entropy of the smoothed target)?
+A) 1.0 and 0
+B) 0.9 and about 0.46 nats
+C) 0.9 and 0
+D) 0.5 and about 1.6 nats
+ANSWER: B
+WHY: Target $=(0.025,0.025,0.9,0.025,0.025)$; its entropy is $-0.9\ln0.9-4\cdot0.025\ln0.025=0.0948+0.3689=0.464$. The loss can never reach 0, which is why perplexity gets worse.
+---
+Q: Self-attention costs about $n^2d$ per layer and a recurrent layer $nd^2$. For $d=512$, roughly for which sequence length are the two equal?
+A) $n=64$
+B) $n=512$
+C) $n=2048$
+D) They are never equal
+ANSWER: B
+WHY: $n^2d=nd^2$ gives $n=d=512$. For shorter sentences attention is cheaper per layer, for longer ones more expensive; this is the paper's remark in section 4.

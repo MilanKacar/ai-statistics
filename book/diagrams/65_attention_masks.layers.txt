@@ -1,0 +1,30 @@
+ID: full
+TITLE: Full causal attention
+SHAPE: $T\times T$ lower triangle
+DOES: Every token reads every earlier token. Rows are queries, columns are keys; a filled cell means the key is read. With 16 tokens that is $16\cdot17/2=136$ pairs. At $T=65{,}536$ it would be about $2.1\times10^{9}$ pairs per head.
+MATH: pairs $=T(T+1)/2$
+CONNECTS: The reference all other patterns are compared with.
+WHY: Exact, but cost grows with the square of the length.
+---
+ID: window
+TITLE: Sliding window
+SHAPE: band of width $w$ around the diagonal
+DOES: Each token reads only its $w$ nearest tokens (Longformer reads $w/2$ on each side; the causal picture keeps the last $w$). With $w=4$ and 16 tokens: 58 pairs instead of 136. Longformer example: $n=4096$ and $w=512$ give $n\cdot w=2{,}097{,}152$ instead of $n^2=16{,}777{,}216$, 8x fewer. Stacking $\ell$ layers lets information travel $\ell\times w$ tokens: 12 layers of $w=512$ reach 6,144.
+MATH: cost $O(n\,w)$, receptive field $\ell\times w$
+CONNECTS: Used alone it forgets everything outside the band; Longformer fixes this with global tokens, NSA with extra branches.
+WHY: Local context matters most, and the cost is linear in the length.
+---
+ID: global
+TITLE: Window plus global tokens
+SHAPE: band plus a few full rows and columns
+DOES: A few tokens (gold in the picture) read everything and are read by everything, a symmetric rule. They are chosen per task: the classification token for classification, the question tokens for question answering. With 2 global tokens in the 16-token picture: 81 pairs. Cost stays linear because the number of global tokens does not depend on $n$.
+MATH: extra pairs $\approx 2gn$ for $g$ global tokens
+CONNECTS: Longformer uses separate projections for the global attention ($Q_g,K_g,V_g$), initialised equal to the local ones.
+WHY: Gives every token a short path to a summary token, so far-away information can still be combined.
+---
+ID: nsa
+TITLE: NSA branches for one query
+SHAPE: three sets of keys per query
+DOES: Blue: the sliding window (local). Purple: keys of the selected blocks, full resolution (here one block of four, chosen for the later rows). Cyan: one summary key per older block (the compressed branch). Each row reads a different set because selection depends on the query. This 16-token picture is a cartoon: its numbers are made up to show the shape of the pattern, not computed by the model. At paper scale each query reads 5,630 of 65,536 keys.
+CONNECTS: The three branches are combined with the learned gates, shown in the architecture diagram.
+WHY: Window for the near past, selection for exact detail far away, summaries so nothing is invisible.

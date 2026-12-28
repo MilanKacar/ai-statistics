@@ -1,0 +1,60 @@
+ID: inputs
+TITLE: Query and key vectors for one head
+SHAPE: $\mathbf q_m,\mathbf k_n\in\mathbb R^{d}$ with $d$ even; read as $d/2$ pairs $(q_{2j},q_{2j+1})$
+DOES: RoPE is applied to the query and the key (not to the values) after the usual linear projections, in every layer. Each vector is cut into consecutive pairs of numbers, and each pair is treated as a point on a flat 2D plane. Example: the PI paper quotes $d=4096/32=128$ for a LLaMA 7B head, giving 64 pairs.
+CONNECTS: Comes from $W_Q x_m$ and $W_K x_n$; feeds the rotation blocks.
+WHY: A point on a plane can be turned by an angle, and angles are exactly the knob RoPE uses to encode position.
+---
+ID: freqs
+TITLE: Frequencies $\theta_i$
+SHAPE: $d/2$ fixed numbers
+DOES: Each pair gets its own rotation speed in radians per token. The first pair is fast, the last is very slow. Example for $d=128$, base 10000: $\theta_0=1$, $\theta_{32}=0.01$, $\theta_{63}\approx1.15\times10^{-4}$ rad/token, so their full-turn lengths (wavelengths $2\pi/\theta_i$) are about 6.3, 628 and 54,410 tokens.
+MATH: $\theta_i=10000^{-2i/d},\qquad i=0,\dots,d/2-1$ (RoFormer writes it with $i-1$ for $i=1,\dots,d/2$)
+CONNECTS: Read by every rotation block.
+WHY: A mix of speeds acts like a set of clock hands: fast hands separate neighbouring tokens, slow hands separate far-apart ones.
+---
+ID: pair0
+TITLE: Rotate pair 0 (fast clock)
+SHAPE: a 2D point $\to$ the same point turned by $m\theta_0$ (query) or $n\theta_0$ (key)
+DOES: The query pair at position $m$ is turned by $m\theta_0$, the key pair at position $n$ by $n\theta_0$. Lengths of the 2D vectors do not change, only their direction. Example ($\theta_0=1$): at position $m=3$ the pair $(1,0)$ becomes $(\cos3,\sin3)=(-0.990,0.141)$.
+MATH: $\begin{pmatrix}\cos m\theta_j&-\sin m\theta_j\\ \sin m\theta_j&\cos m\theta_j\end{pmatrix}\begin{pmatrix}q_{2j}\\ q_{2j+1}\end{pmatrix}$
+CONNECTS: Takes the first pair of the vector; its rotated pair goes to the pair-wise dot product.
+WHY: This pair turns more than 325 times inside a 2048-token window, so it resolves very small distances.
+---
+ID: pairmid
+TITLE: Rotate a middle pair
+SHAPE: same as pair 0 with $\theta_i$ in the middle of the schedule
+DOES: Exactly the same operation, but the hand moves slowly enough that nearby tokens differ only by a small angle. Example: pair 32 has $\theta_{32}=0.01$, so tokens 10 apart differ by 0.1 rad and tokens 628 apart by one full turn.
+CONNECTS: Same as pair 0.
+WHY: Medium clocks cover distances of tens to hundreds of tokens.
+---
+ID: pairlast
+TITLE: Rotate the last pair (very slow clock)
+SHAPE: same as pair 0 with the smallest frequency
+DOES: This pair almost does not move inside the training window: with a 2048-token window it turns only $2048/54410\approx0.038$ of a full circle. Its angle is therefore close to a position label. Example: at $m=1000$ the angle is $1000\times1.15\times10^{-4}=0.115$ rad ($6.6$ degrees).
+CONNECTS: Same as pair 0.
+WHY: Slow clocks tell far-apart tokens apart, but since they never complete a turn during training, they also carry roughly absolute position, which is the reason extrapolation misbehaves (see the next diagram).
+---
+ID: pairdot
+TITLE: Dot product inside each pair
+SHAPE: two 2D vectors $\to$ one number
+DOES: The dot product of two rotated 2D vectors depends on the difference of their rotation angles, not on the angles themselves. If the query is turned by $m\theta$ and the key by $n\theta$, the gap is $(n-m)\theta$. Example: query $(1,0)$ and key $(1,1)$ in pair 0 at $m=3,n=1$: the contribution is $1\cdot\cos2+1\cdot\sin2=0.4932$.
+MATH: $\langle R_{m\theta}\mathbf a,R_{n\theta}\mathbf b\rangle=\mathbf a^{\top}R_{(n-m)\theta}\mathbf b$
+CONNECTS: Takes the rotated pairs of $\mathbf q$ and $\mathbf k$; sends one number per pair to the sum.
+WHY: This is the step where "absolute positions in, relative position out" happens.
+---
+ID: sum
+TITLE: Sum over pairs
+SHAPE: $d/2$ numbers $\to$ one score
+DOES: The score is the sum of the per-pair contributions, which is the ordinary dot product of the two rotated vectors. It depends on the content $x_m,x_n$ and on the offset $n-m$ only. Example (hand case, $d=4$): pair 0 gives $0.4932$, pair 1 ($\theta_1=0.01$) gives $0.0200$, total $0.5132$, and the same total appears for $(m,n)=(5,3)$ or $(102,100)$.
+MATH: $\mathbf q_m^{\top}\mathbf k_n=\mathbf x_m^{\top}W_q^{\top}R^{d}_{\Theta,n-m}W_k\mathbf x_n$
+CONNECTS: Feeds the softmax.
+WHY: It adds relative position with no extra learned parameters and no change to the attention formula.
+---
+ID: softmax
+TITLE: Softmax and weighted values
+SHAPE: score row $(T)$ $\to$ weights $(T)$
+DOES: The usual scaled softmax turns scores into weights and the weights average the values. Nothing about it changes with RoPE.
+MATH: $\mathrm{softmax}\!\left(\dfrac{\mathbf q_m^{\top}\mathbf k_n}{\sqrt d}\right)$
+CONNECTS: Takes the scores; the weighted values continue to the output projection.
+WHY: RoPE only edits queries and keys, so it is compatible with efficient attention kernels.

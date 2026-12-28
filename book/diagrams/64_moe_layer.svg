@@ -1,0 +1,22 @@
+<svg viewBox="0 0 360 546" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sparse mixture-of-experts layer: router, top-K, softmax gates, experts, weighted sum">
+<g class="layer" data-layer="input"><rect class="blk blk-io" x="70" y="10" width="220" height="38" rx="9"/><text class="lbl" x="180" y="28">Token vector x</text><text class="sub" x="180" y="42">(d,) one token, residual stream</text></g>
+<path class="arrow" d="M180 48 V68"/>
+<g class="layer" data-layer="router"><rect class="blk blk-moe" x="70" y="68" width="220" height="38" rx="9"/><text class="lbl" x="180" y="86">Router W_g</text><text class="sub" x="180" y="100">logits = x W_g, one per expert</text></g>
+<path class="arrow" d="M180 106 V124"/>
+<g class="layer" data-layer="topk"><rect class="blk blk-moe" x="70" y="124" width="220" height="38" rx="9"/><text class="lbl" x="180" y="142">Top-K</text><text class="sub" x="180" y="156">keep K logits, rest become -inf</text></g>
+<path class="arrow" d="M180 162 V180"/>
+<g class="layer" data-layer="gates"><rect class="blk blk-ffn" x="70" y="180" width="220" height="38" rx="9"/><text class="lbl" x="180" y="198">Softmax over the K kept</text><text class="sub" x="180" y="212">gates G(x), they sum to 1</text></g>
+<path class="arrow" d="M180 218 V240"/>
+<rect class="group" x="12" y="240" width="336" height="86" rx="12"/>
+<text class="tag" x="20" y="256">n experts (only the K chosen run)</text>
+<g class="layer" data-layer="experts"><rect class="blk blk-moe" x="22" y="266" width="36" height="42" rx="7"/><text class="lbl" x="40" y="284">E0</text><text class="sub" x="40" y="300">0.29</text><rect class="blk blk-norm" x="62" y="266" width="36" height="42" rx="7"/><text class="lbl" x="80" y="284">E1</text><text class="sub" x="80" y="300">idle</text><rect class="blk blk-norm" x="102" y="266" width="36" height="42" rx="7"/><text class="lbl" x="120" y="284">E2</text><text class="sub" x="120" y="300">idle</text><rect class="blk blk-moe" x="142" y="266" width="36" height="42" rx="7"/><text class="lbl" x="160" y="284">E3</text><text class="sub" x="160" y="300">0.71</text><rect class="blk blk-norm" x="182" y="266" width="36" height="42" rx="7"/><text class="lbl" x="200" y="284">E4</text><text class="sub" x="200" y="300">idle</text><rect class="blk blk-norm" x="222" y="266" width="36" height="42" rx="7"/><text class="lbl" x="240" y="284">E5</text><text class="sub" x="240" y="300">idle</text><rect class="blk blk-norm" x="262" y="266" width="36" height="42" rx="7"/><text class="lbl" x="280" y="284">E6</text><text class="sub" x="280" y="300">idle</text><rect class="blk blk-norm" x="302" y="266" width="36" height="42" rx="7"/><text class="lbl" x="320" y="284">E7</text><text class="sub" x="320" y="300">idle</text></g>
+<path class="arrow" d="M180 326 V346"/>
+<g class="layer" data-layer="combine"><rect class="blk blk-ffn" x="50" y="346" width="260" height="38" rx="9"/><text class="lbl" x="180" y="364">Weighted sum</text><text class="sub" x="180" y="378">y = sum of G(x)_i times E_i(x)</text></g>
+<path class="arrow" d="M180 384 V404"/>
+<g class="layer" data-layer="residual"><circle class="blk" cx="180" cy="416" r="12"/><text class="lbl" x="180" y="421">+</text></g>
+<path class="skip" d="M290 29 H352 V416 H193"/>
+<path class="arrow" d="M180 428 V448"/>
+<g class="layer" data-layer="output"><rect class="blk blk-io" x="70" y="448" width="220" height="32" rx="8"/><text class="lbl" x="180" y="468">Output to next block</text></g>
+<path class="skip" d="M70 87 H6 V516 H50"/>
+<g class="layer" data-layer="auxloss"><rect class="blk blk-loss" x="50" y="498" width="260" height="38" rx="9"/><text class="lbl" x="180" y="516">Load-balancing loss</text><text class="sub" x="180" y="530">Switch: alpha N sum f_i P_i (training)</text></g>
+</svg>

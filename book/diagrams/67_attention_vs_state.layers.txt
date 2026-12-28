@@ -1,0 +1,82 @@
+ID: token
+TITLE: New token $x_t$
+SHAPE: $x_t\in\mathbb R^{F}$ - one vector per step when generating
+DOES: When a language model writes text it produces one token at a time. Each step receives the newest token's vector. Training sees the whole sequence at once, but inference is this one-at-a-time picture.
+CONNECTS: Comes from the previous layer; goes into the three projections.
+WHY: This is where the two designs part ways: how do you remember all tokens before this one?
+---
+ID: proj
+TITLE: Projections $q_t,k_t,v_t$
+SHAPE: $x_t\to q_t,k_t\in\mathbb R^{D},\ v_t\in\mathbb R^{M}$
+DOES: Three learned linear maps give the query (what am I looking for), the key (what do I contain) and the value (what do I contribute). Linear attention additionally passes $q$ and $k$ through a positive feature map $\phi$, the paper uses $\phi(x)=\mathrm{elu}(x)+1$. Example: $\phi(0)=1$, $\phi(1)=2$, $\phi(-1)=e^{-1}=0.368$, always above zero.
+MATH: $Q=xW_Q,\ K=xW_K,\ V=xW_V$ (paper eq. 2)
+CONNECTS: Left path feeds the cache, right path feeds the state update.
+WHY: Both designs use the same projections; only the memory differs.
+---
+ID: append
+TITLE: Append to the cache
+SHAPE: $(t-1,\cdot)\to(t,\cdot)$ rows
+DOES: Softmax attention stores $k_t$ and $v_t$ forever, because any later query might need them. Example: after 8192 tokens there are 8192 stored key rows and value rows.
+CONNECTS: Takes $k_t,v_t$ from the projections; writes to the cache.
+WHY: Exact softmax needs every key, so nothing can be thrown away.
+---
+ID: cache
+TITLE: KV cache
+SHAPE: $2\,t\,d$ numbers per layer
+DOES: A table that grows by one row per token. Example: a 32-layer model with width $d=4096$ stores $2\cdot4096\cdot32=262{,}144$ numbers per token, so 8192 tokens cost about $2.15\times10^{9}$ numbers, 4.3 GB in 16-bit (our arithmetic, one sequence).
+MATH: cache $=\{(k_j,v_j)\}_{j\le t}$
+CONNECTS: Filled by the append step, read in full by the softmax read.
+WHY: It is the cost the whole chapter tries to avoid; Chapter 52 shrinks it, this chapter removes the growth.
+---
+ID: softread
+TITLE: Softmax read-out
+SHAPE: $(1,D)\times(D,t)\to(1,t)\to(1,M)$
+DOES: Scores the query against all $t$ cached keys, turns the scores into weights with softmax and takes the weighted average of the cached values. The work for this one token grows linearly with $t$, and the whole sequence costs $O(N^2)$.
+MATH: $o_t=\dfrac{\sum_{j\le t}\exp(q_t^\top k_j/\sqrt D)\,v_j}{\sum_{j\le t}\exp(q_t^\top k_j/\sqrt D)}$
+CONNECTS: Reads the whole cache and $q_t$; gives $o_t$.
+WHY: The exponential of a dot product cannot be factored into a product of a query part and a key part, which is why the sum over $j$ cannot be pre-computed.
+---
+ID: update
+TITLE: State update
+SHAPE: $\phi(k_t)\in\mathbb R^{D},\ v_t\in\mathbb R^{M}\to$ outer product $(D,M)$
+DOES: Multiplies the key features and the value into a $D\times M$ table (outer product) and adds it to the running state. Also adds $\phi(k_t)$ to the running normaliser $z$. Example: $\phi(k)=(1,2)$ and $v=(1,0)$ give the table with rows $(1,0)$ and $(2,0)$.
+MATH: $S_t=S_{t-1}+\phi(k_t)v_t^\top,\quad z_t=z_{t-1}+\phi(k_t)$ (paper eq. 18, 19)
+CONNECTS: Takes the old state, $k_t$, $v_t$; writes the new state.
+WHY: Because the paper replaced softmax by $\phi(q)^\top\phi(k)$, the sum over past tokens becomes a running total, one addition per token.
+---
+ID: state
+TITLE: State $S$ and normaliser $z$
+SHAPE: $S\in\mathbb R^{D\times M}$, $z\in\mathbb R^{D}$
+DOES: The entire memory of the past, in a fixed-size table. It has the same size after 10 tokens and after 10 million. Example: one head with $D=M=128$ holds $128\cdot128+128=16{,}512$ numbers.
+MATH: $S_t=\sum_{j\le t}\phi(k_j)v_j^\top$
+CONNECTS: Updated each step; read by the linear read-out.
+WHY: A fixed-size state means constant memory and constant time per generated token, like an RNN (the paper's title: Transformers are RNNs).
+---
+ID: linread
+TITLE: Linear read-out
+SHAPE: $\phi(q_t)^\top S_t\in\mathbb R^{M}$, divided by a scalar
+DOES: The query reads the state with one vector-matrix product and divides by $\phi(q_t)^\top z_t$ so the weights sum to one. Cost per token: $O(DM)$, independent of $t$. Example from our toy: $\phi(q)=(2,1)$, $S=\begin{pmatrix}1&0\\2&0\end{pmatrix}$, $z=(1,2)$ gives numerator $(4,0)$, denominator 4, output $(1,0)$.
+MATH: $o_t=\dfrac{\phi(q_t)^\top S_t}{\phi(q_t)^\top z_t}$ (paper eq. 12 and 20)
+CONNECTS: Takes $q_t$, $S_t$, $z_t$; gives $o_t$.
+WHY: Matrix multiplication is associative: $(\phi(Q)\phi(K)^\top)V=\phi(Q)(\phi(K)^\top V)$ (paper eq. 6), so the $N\times N$ table is never built.
+---
+ID: out
+TITLE: Output $o_t$
+SHAPE: $(1,M)$ - same for both designs
+DOES: Whichever path was used, the layer returns one output vector for the token. Example: with $\phi=\mathrm{elu}+1$ the linear version and the softmax version give different numbers (they are different attention functions), but have identical shapes.
+CONNECTS: Goes to the feed-forward part of the transformer layer (paper eq. 20 wraps it with a residual and $f_l$).
+WHY: Drop-in replacement: the rest of the network does not know which memory was used.
+---
+ID: costsoft
+TITLE: Memory price of softmax
+SHAPE: $O(t)$ per layer, grows
+DOES: The cache keeps growing: $2td$ numbers per layer. For long contexts, batch size and context length are limited by memory. Example: 131{,}072 tokens at the 32-layer, $d=4096$ size is about 68.7 GB of cache in 16-bit for one sequence.
+CONNECTS: Result of the cache.
+WHY: This growth is what limits serving many long conversations at once.
+---
+ID: costlin
+TITLE: Memory price of linear attention
+SHAPE: $O(1)$ in $t$
+DOES: A fixed state. Example (our arithmetic): 32 heads of $128\times128$ in 32 layers is 16.8 million numbers, 33.6 MB in 16-bit, at any context length. It is only smaller than the KV cache once the context exceeds $d_h/2=64$ tokens per head, which is why quality, not memory, is the real question.
+CONNECTS: Result of the state.
+WHY: The price is compression: all past tokens must be squeezed into $D\times M$ numbers, so exact recall of many different facts is limited.

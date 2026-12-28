@@ -1,0 +1,68 @@
+ID: input
+TITLE: Hidden states
+SHAPE: $(T,d)$ - $T$ tokens in the layer, each a vector of $d$ numbers
+DOES: This is the table of token vectors that enters one attention layer (after the layer's normalisation). Every token will produce one query per query head, but only a few keys and values. Example: in the OPT-13B model used in the vLLM paper, $d=5120$, so each token is a list of 5120 numbers.
+CONNECTS: Comes from the previous layer. Goes into $W_Q$ (left) and into $W_K, W_V$ (right).
+WHY: Everything in attention starts from the same token vectors; GQA only changes how many keys and values are made from them, not what they are made from.
+---
+ID: wq
+TITLE: Query projection $W_Q$ ($H$ query heads)
+SHAPE: $(T,d)\to(T,H,d_h)$ with $H$ query heads of size $d_h$ each (toy picture: $H=8$)
+DOES: Each query head $h$ has its own projection, so each head asks its own question. GQA keeps all $H$ query heads. Example: with $H=8$ and $d_h=128$ each token gets 8 query vectors, $8\times128=1024$ numbers.
+MATH: $q_h = x\,W_Q^{(h)},\qquad h=1,\dots,H$
+CONNECTS: Input from the hidden states; each query head goes to the group that owns it.
+WHY: Quality in attention comes largely from having many different queries. GQA keeps all of them and saves memory elsewhere.
+---
+ID: wkv
+TITLE: Key and value projections $W_K, W_V$ ($G$ heads only)
+SHAPE: $(T,d)\to(T,G,d_h)$ twice (keys and values), with $G\le H$ (toy picture: $G=2$)
+DOES: Instead of $H$ key heads and $H$ value heads, only $G$ of each are computed. Multi-head attention is $G=H$, multi-query attention is $G=1$ (paper: GQA-1 is MQA, GQA-$H$ is MHA). When converting a trained multi-head checkpoint, the paper builds each group's key and value projection by mean-pooling the original heads in that group. Example: heads with a weight entry 1 and 3 become one head with entry $(1+3)/2=2$.
+MATH: $K_g=x\,W_K^{(g)},\quad V_g=x\,W_V^{(g)},\quad g=1,\dots,G;\qquad W_K^{(g)}=\tfrac{1}{H/G}\sum_{h\in\text{group }g}W_K^{(h)}$
+CONNECTS: Input from the hidden states; output goes to the KV cache (and to the current token's attention).
+WHY: Keys and values are what get stored for every past token. Making fewer of them is the entire saving. In a 40-layer, 5120-wide model with $d_h=128$, going from 40 to 8 KV heads shrinks these two projections per layer from $2\cdot5120\cdot5120=52{,}428{,}800$ to $2\cdot5120\cdot8\cdot128=10{,}485{,}760$ weights (head count 40 is my assumption).
+---
+ID: cache
+TITLE: KV cache
+SHAPE: per layer, grows by $2\,G\,d_h$ numbers for every new token
+DOES: Keys and values of already-processed tokens are kept so they do not have to be recomputed at each new token. Its size, over all layers, is the quantity GQA shrinks by $H/G$. Example: 40 layers, 8 KV heads, $d_h=128$, 2 bytes: $2\cdot40\cdot8\cdot128\cdot2=163{,}840$ bytes $=160$ KiB per token, versus $800$ KiB with 40 KV heads.
+MATH: $\text{bytes per token}=2\times\text{layers}\times G\times d_h\times\text{bytes per number}$
+CONNECTS: Filled by $W_K,W_V$; read by every group at every decoding step.
+WHY: At decoding time the cache is read in full for every generated token, so its size sets both memory use and speed.
+---
+ID: group0
+TITLE: Group 0: four query heads, one KV head
+SHAPE: queries $(T,4,d_h)$, shared $K_0,V_0$ of shape $(T,d_h)$
+DOES: Query heads 0 to 3 each compute their own attention weights, but all four read the same keys $K_0$ and the same values $V_0$. Example: at 2048 tokens the cache holds 2048 key vectors for this group instead of 4 times as many.
+MATH: $o_h=\mathrm{softmax}\!\Big(\dfrac{q_hK_0^{\top}}{\sqrt{d_h}}\Big)V_0,\qquad h=0,1,2,3$
+CONNECTS: Queries from $W_Q$, keys and values from the cache; output goes to the concatenation.
+WHY: Different queries can still pick out different tokens even when they look at the same stored keys; only the "address book" is shared.
+---
+ID: group1
+TITLE: Group 1: four more query heads, the next KV head
+SHAPE: queries $(T,4,d_h)$, shared $K_1,V_1$ of shape $(T,d_h)$
+DOES: The same as group 0 with its own KV head. The head-to-group rule is simple: query head $h$ belongs to group $\lfloor h/(H/G)\rfloor$. Example: $H=8,G=2$ gives heads 4 to 7 the group index $\lfloor 4/4\rfloor=1$.
+MATH: $o_h=\mathrm{softmax}\!\Big(\dfrac{q_hK_1^{\top}}{\sqrt{d_h}}\Big)V_1,\qquad h=4,5,6,7$
+CONNECTS: Same wiring as group 0, using the second cached head.
+WHY: Using $G>1$ keeps some diversity of keys and values, which is why GQA recovers most of the quality lost by MQA.
+---
+ID: concat
+TITLE: Concatenate head outputs
+SHAPE: $H$ outputs of shape $(T,d_h)\to(T,H\,d_h)$
+DOES: The $H$ head outputs are laid side by side, exactly as in ordinary multi-head attention. Example: $8\times128=1024$ numbers per token in the toy picture.
+CONNECTS: Takes the outputs of all groups; feeds $W_O$.
+WHY: Downstream layers expect one vector per token, so the heads are glued back together.
+---
+ID: wo
+TITLE: Output projection $W_O$
+SHAPE: $(T,H\,d_h)\to(T,d)$
+DOES: Mixes the head outputs back to the model width. It is unchanged by GQA.
+MATH: $\text{out}=\mathrm{concat}(o_1,\dots,o_H)\,W_O$
+CONNECTS: Takes the concatenation; its result is added to the residual stream.
+WHY: Lets heads combine their findings; keeps the layer's input and output shapes identical so it can be stacked.
+---
+ID: out
+TITLE: Attention output
+SHAPE: $(T,d)$
+DOES: Same shape as the input; the rest of the transformer block does not notice that GQA was used. Example: 5120 numbers per token for OPT-13B.
+CONNECTS: Added back to the residual stream, then goes on to the feed-forward part of the block.
+WHY: GQA is a drop-in change inside attention: no other layer needs to be modified.

@@ -1,0 +1,95 @@
+Q: A DiT-XL/2 model processes a $32\times32\times4$ latent. How many tokens does patchify produce, and what happens if the patch size is changed to $p=4$?
+A) 256 tokens; $p=4$ gives 64 tokens (4 times fewer)
+B) 1024 tokens; $p=4$ gives 256 tokens
+C) 64 tokens; $p=4$ gives 16 tokens
+D) 256 tokens; $p=4$ gives 128 tokens (2 times fewer)
+ANSWER: A
+WHY: $T=(I/p)^2=(32/2)^2=256$ and $(32/4)^2=64$. Halving or doubling the patch size changes the token count by a factor of 4, because the patch grid has two dimensions.
+---
+Q: What does each DiT token contain before the linear embedding for a $32\times32\times4$ latent with $p=2$?
+A) $4$ numbers, one per channel
+B) $2\cdot2\cdot4=16$ numbers, the flattened $2\times2$ patch over all 4 channels
+C) $1152$ numbers, the hidden size
+D) $32\cdot32\cdot4=4096$ numbers, the whole latent
+ANSWER: B
+WHY: A patch covers $p\times p$ cells and all $C$ channels, so $p\cdot p\cdot C=16$ numbers; the shared linear layer then maps them to the hidden size $d$.
+---
+Q: Which statement about the four DiT block variants (in-context, cross-attention, adaLN, adaLN-Zero) matches the paper?
+A) Cross-attention is cheapest, in-context is most expensive
+B) All four have identical Gflops
+C) adaLN-Zero is among the cheapest and gives the lowest FID; cross-attention adds the most Gflops (about 15%)
+D) In-context conditioning gives the best FID because it adds extra tokens
+ANSWER: C
+WHY: For DiT-XL/2 the paper reports 118.6 Gflops for adaLN and adaLN-Zero, 119.4 for in-context and 137.6 for cross-attention, and adaLN-Zero achieved the lowest FID during training.
+---
+Q: In adaLN-Zero the conditioning MLP outputs the zero vector for all gates $\alpha$ at initialisation. What is the block's output $x'$ then?
+A) A random vector, because the attention weights are random
+B) Zero, because all gates are zero
+C) $x'=x$, the identity map
+D) $x'=\mathrm{LN}(x)$, the normalised input
+ANSWER: C
+WHY: Each branch is added as $x+\alpha\odot\text{branch}$. With $\alpha=0$ the branch contributes nothing, so the residual stream passes through unchanged, for the attention part and for the MLP part.
+---
+Q: At initialisation of an adaLN-Zero block, which parameters receive a nonzero gradient?
+A) None, which is why zero initialisation slows training
+B) The attention and MLP weights, but not the gate weights
+C) Only the final layer
+D) The weights that produce the gates, because the gradient to a gate equals the output gradient times the branch output
+ANSWER: D
+WHY: $\partial x'/\partial\alpha=$ branch output, which is nonzero. The branch's own weights have gradient proportional to $\alpha=0$, so they start to learn only after the gates have moved.
+---
+Q: The modulation layer maps the conditioning vector of width $d$ to $6d$ numbers. What are the six vectors?
+A) Query, key and value for attention and for MLP
+B) Mean and variance for three layer norms
+C) Six different timestep embeddings
+D) Shift, scale and gate for the attention branch and shift, scale and gate for the MLP branch
+ANSWER: D
+WHY: adaLN regresses a scale and a shift for each of the two layer norms, and adaLN-Zero adds a gate before each of the two residual connections: $3\times2=6$ vectors of width $d$.
+---
+Q: For DiT-XL ($d=1152$), how many weights (ignoring biases) does one block's modulation layer have?
+A) $1152^2=1{,}327{,}104$
+B) $6\cdot1152^2=7{,}962{,}624$
+C) $18\cdot1152^2=23{,}887{,}872$
+D) $6\cdot1152=6{,}912$
+ANSWER: B
+WHY: The layer maps $d\to6d$, so it has $d\cdot6d=6d^2=7{,}962{,}624$ weights, one third of the roughly $18d^2$ weights of the block.
+---
+Q: The final DiT layer decodes each token into $p\cdot p\cdot2C$ numbers. For $p=2$, $C=4$ and 256 tokens, what do the outputs form after rearranging?
+A) A $16\times16\times32$ map
+B) A $32\times32\times8$ map: 4 channels of noise prediction and 4 of covariance
+C) A $32\times32\times4$ map of noise only
+D) 256 separate scalars
+ANSWER: B
+WHY: $256\cdot32=8192=32\cdot32\cdot8$. The factor 2 in $2C$ is the learned diagonal covariance next to the noise prediction.
+---
+Q: The paper's Gflops for DiT-XL/4 and DiT-XL/2 are 29.1 and 118.6. What does the ratio of about 4.08 reflect?
+A) The patch size was halved, so the token count quadrupled and compute grew about 4 times, slightly more because attention scores grow with $T^2$
+B) The model got 4 times more parameters
+C) The number of sampling steps was quadrupled
+D) The number of layers was quadrupled
+ANSWER: A
+WHY: $T$ goes from 64 to 256. Projections and MLP scale linearly with $T$; only attention scores scale with $T^2$, which adds the small extra $0.08$.
+---
+Q: What does the paper identify as the better predictor of DiT sample quality?
+A) The parameter count only
+B) The number of sampling steps only
+C) The VAE decoder size
+D) The forward-pass Gflops, reached through depth, width or number of tokens
+ANSWER: D
+WHY: Models with almost the same parameters but different patch sizes differ strongly in FID, while models with similar Gflops (for example DiT-S/2 and DiT-B/4) reach similar FID.
+---
+Q: DiT-XL/2 samples with 128 steps at 118.6 Gflops per pass. How many Tflops per image is that, and what does the paper conclude from comparing it with DiT-L/2 at 1000 steps?
+A) 15.2 Tflops; the smaller model with 5.3 times more sampling compute is still worse, so sampling compute does not replace model compute
+B) 118.6 Tflops; more steps always help
+C) 15.2 Tflops; L/2 at 1000 steps is better because it uses more compute
+D) 0.15 Tflops; steps do not matter
+ANSWER: A
+WHY: $118.6\cdot128=15{,}180.8$ Gflops $=15.2$ Tflops. L/2 at 1000 steps uses $80.7$ Tflops ($5.3\times$ more) but has FID-10K 25.9 against 23.7 for XL/2.
+---
+Q: What is the role of classifier-free guidance with scale $s$ in the paper's sampling? With unconditional output $0.2$, conditional output $0.6$ and $s=1.5$, what is the guided output?
+A) It averages the two outputs; result $0.4$
+B) It extrapolates away from the unconditional output: $0.2+1.5\cdot0.4=0.8$
+C) It multiplies the conditional output: $0.9$
+D) It replaces noise by the class; result $0.6$
+ANSWER: B
+WHY: $\hat\epsilon=\epsilon_\theta(x_t,\emptyset)+s(\epsilon_\theta(x_t,c)-\epsilon_\theta(x_t,\emptyset))$. With $s=1$ it equals the conditional output; larger $s$ pushes further in the class direction at the cost of diversity.

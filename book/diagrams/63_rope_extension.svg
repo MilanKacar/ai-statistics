@@ -1,0 +1,28 @@
+<svg viewBox="0 0 360 562" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison of how extrapolation, position interpolation, NTK-aware and YaRN treat high, medium and low frequency RoPE pairs">
+  <g class="layer" data-layer="axis"><text class="tag" x="12" y="14">RoPE pairs, ordered by wavelength 2π / θ_i</text>
+    <rect class="blk blk-norm" x="10" y="20" width="108" height="42" rx="8"/><text class="lbl" x="64" y="38">high frequency</text><text class="sub" x="64" y="53">wavelength tiny</text>
+    <rect class="blk blk-norm" x="126" y="20" width="108" height="42" rx="8"/><text class="lbl" x="180" y="38">medium</text><text class="sub" x="180" y="53">wavelength ~ L</text>
+    <rect class="blk blk-norm" x="242" y="20" width="108" height="42" rx="8"/><text class="lbl" x="296" y="38">low frequency</text><text class="sub" x="296" y="53">wavelength over L</text></g>
+  <g class="layer" data-layer="extrap"><text class="tag" x="12" y="84">1. Direct extrapolation (just keep going past L)</text>
+    <rect class="blk blk-ffn" x="10" y="90" width="108" height="42" rx="8"/><text class="lbl" x="64" y="108">unchanged</text><text class="sub" x="64" y="123">fine</text>
+    <rect class="blk blk-ffn" x="126" y="90" width="108" height="42" rx="8"/><text class="lbl" x="180" y="108">unchanged</text><text class="sub" x="180" y="123">fine</text>
+    <rect class="blk blk-loss" x="242" y="90" width="108" height="42" rx="8"/><text class="lbl" x="296" y="108">angles unseen</text><text class="sub" x="296" y="123">beyond training</text></g>
+  <g class="layer" data-layer="pi"><text class="tag" x="12" y="154">2. Position Interpolation (divide every angle by s)</text>
+    <rect class="blk blk-moe" x="10" y="160" width="108" height="42" rx="8"/><text class="lbl" x="64" y="178">angle / s</text><text class="sub" x="64" y="193">detail squeezed</text>
+    <rect class="blk blk-moe" x="126" y="160" width="108" height="42" rx="8"/><text class="lbl" x="180" y="178">angle / s</text><text class="sub" x="180" y="193">squeezed</text>
+    <rect class="blk blk-moe" x="242" y="160" width="108" height="42" rx="8"/><text class="lbl" x="296" y="178">angle / s</text><text class="sub" x="296" y="193">back in range</text></g>
+  <g class="layer" data-layer="ntkaware"><text class="tag" x="12" y="224">3. NTK-aware (bigger base b')</text>
+    <rect class="blk blk-ffn" x="10" y="230" width="108" height="42" rx="8"/><text class="lbl" x="64" y="248">~ unchanged</text><text class="sub" x="64" y="263">fast clocks kept</text>
+    <rect class="blk blk-attn" x="126" y="230" width="108" height="42" rx="8"/><text class="lbl" x="180" y="248">partly slowed</text><text class="sub" x="180" y="263">smooth in i</text>
+    <rect class="blk blk-moe" x="242" y="230" width="108" height="42" rx="8"/><text class="lbl" x="296" y="248">angle / s</text><text class="sub" x="296" y="263">exactly 1/s</text></g>
+  <g class="layer" data-layer="ntkparts"><text class="tag" x="12" y="294">4. NTK-by-parts (in YaRN): ramp γ(r)</text>
+    <rect class="blk blk-ffn" x="10" y="300" width="108" height="42" rx="8"/><text class="lbl" x="64" y="318">keep: γ = 1</text><text class="sub" x="64" y="333">r above β</text>
+    <rect class="blk blk-attn" x="126" y="300" width="108" height="42" rx="8"/><text class="lbl" x="180" y="318">blend: ramp</text><text class="sub" x="180" y="333">α to β</text>
+    <rect class="blk blk-moe" x="242" y="300" width="108" height="42" rx="8"/><text class="lbl" x="296" y="318">angle / s</text><text class="sub" x="296" y="333">r below α</text></g>
+  <path class="arrow" d="M180 346 V372"/>
+  <g class="layer" data-layer="temp"><rect class="blk blk-ffn" x="20" y="372" width="320" height="50" rx="9"/><text class="lbl" x="180" y="391">attention temperature</text><text class="sub" x="180" y="407">q and k scaled by sqrt(1/t) = 0.1 ln(s) + 1</text></g>
+  <path class="arrow" d="M180 422 V446"/>
+  <g class="layer" data-layer="dynamic"><rect class="blk blk-norm" x="20" y="446" width="320" height="42" rx="9"/><text class="lbl" x="180" y="465">optional: dynamic scaling</text><text class="sub" x="180" y="480">s = max(1, current length / L) at inference</text></g>
+  <path class="arrow" d="M180 488 V510"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="40" y="510" width="280" height="42" rx="8"/><text class="lbl" x="180" y="528">YaRN model: longer window,</text><text class="sub" x="180" y="544">short fine-tune</text></g>
+</svg>

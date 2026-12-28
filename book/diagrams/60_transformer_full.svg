@@ -1,0 +1,44 @@
+<svg viewBox="0 0 360 890" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The original Transformer: encoder stack on top, decoder stack below, final linear and softmax">
+  <g class="layer" data-layer="src_in"><rect class="blk blk-io" x="70" y="8" width="220" height="32" rx="8"/><text class="lbl" x="180" y="24">Source tokens</text><text class="sub" x="180" y="36">n integer ids</text></g>
+  <path class="arrow" d="M180 40 V54"/>
+  <g class="layer" data-layer="src_emb"><rect class="blk blk-io" x="50" y="54" width="260" height="38" rx="8"/><text class="lbl" x="180" y="71">Embedding + positional encoding</text><text class="sub" x="180" y="85">(n, 512)</text></g>
+  <path class="arrow" d="M180 92 V112"/>
+  <rect class="group" x="12" y="104" width="310" height="212" rx="10"/>
+  <text class="tag" x="286" y="124">6 x</text>
+  <g class="layer" data-layer="enc_attn"><rect class="blk blk-attn" x="60" y="112" width="220" height="40" rx="9"/><text class="lbl" x="170" y="129">Multi-head self-attention</text><text class="sub" x="170" y="144">every source token sees all</text></g>
+  <path class="arrow" d="M170 152 V170"/>
+  <g class="layer" data-layer="enc_norm1"><rect class="blk blk-norm" x="60" y="170" width="220" height="26" rx="7"/><text class="lbl" x="170" y="188">Add and Norm</text></g>
+  <path class="arrow" d="M170 196 V214"/>
+  <g class="layer" data-layer="enc_ffn"><rect class="blk blk-ffn" x="60" y="214" width="220" height="38" rx="9"/><text class="lbl" x="170" y="231">Feed-forward (ReLU)</text><text class="sub" x="170" y="245">512 to 2048 to 512</text></g>
+  <path class="arrow" d="M170 252 V272"/>
+  <g class="layer" data-layer="enc_norm2"><rect class="blk blk-norm" x="60" y="272" width="220" height="26" rx="7"/><text class="lbl" x="170" y="290">Add and Norm</text></g>
+  <path class="skip" d="M170 102 H38 V183 H60"/>
+  <path class="skip" d="M170 204 H38 V285 H60"/>
+  <path class="arrow" d="M170 298 V332"/>
+  <g class="layer" data-layer="enc_out"><rect class="blk blk-mem" x="70" y="332" width="200" height="34" rx="8"/><text class="lbl" x="170" y="348">Encoder output z</text><text class="sub" x="170" y="361">(n, 512) memory for decoder</text></g>
+  <g class="layer" data-layer="tgt_in"><rect class="blk blk-io" x="50" y="392" width="260" height="32" rx="8"/><text class="lbl" x="180" y="408">Target tokens, shifted right</text><text class="sub" x="180" y="420">starts with a start symbol</text></g>
+  <path class="arrow" d="M180 424 V438"/>
+  <g class="layer" data-layer="tgt_emb"><rect class="blk blk-io" x="50" y="438" width="260" height="38" rx="8"/><text class="lbl" x="180" y="455">Embedding + positional encoding</text><text class="sub" x="180" y="469">(m, 512)</text></g>
+  <path class="arrow" d="M180 476 V496"/>
+  <rect class="group" x="12" y="488" width="310" height="296" rx="10"/>
+  <text class="tag" x="286" y="508">6 x</text>
+  <g class="layer" data-layer="dec_masked"><rect class="blk blk-attn" x="60" y="496" width="220" height="40" rx="9"/><text class="lbl" x="170" y="513">Masked multi-head attention</text><text class="sub" x="170" y="528">no peeking at later tokens</text></g>
+  <path class="arrow" d="M170 536 V554"/>
+  <g class="layer" data-layer="dec_norm1"><rect class="blk blk-norm" x="60" y="554" width="220" height="26" rx="7"/><text class="lbl" x="170" y="572">Add and Norm</text></g>
+  <path class="arrow" d="M170 580 V598"/>
+  <g class="layer" data-layer="dec_cross"><rect class="blk blk-attn" x="60" y="598" width="220" height="40" rx="9"/><text class="lbl" x="170" y="615">Multi-head cross-attention</text><text class="sub" x="170" y="630">Q: decoder, K and V: z</text></g>
+  <path class="arrow" d="M170 638 V656"/>
+  <g class="layer" data-layer="dec_norm2"><rect class="blk blk-norm" x="60" y="656" width="220" height="26" rx="7"/><text class="lbl" x="170" y="674">Add and Norm</text></g>
+  <path class="arrow" d="M170 682 V696"/>
+  <g class="layer" data-layer="dec_ffn"><rect class="blk blk-ffn" x="60" y="696" width="220" height="30" rx="9"/><text class="lbl" x="170" y="716">Feed-forward (ReLU)</text></g>
+  <path class="arrow" d="M170 726 V748"/>
+  <g class="layer" data-layer="dec_norm3"><rect class="blk blk-norm" x="60" y="748" width="220" height="26" rx="7"/><text class="lbl" x="170" y="766">Add and Norm</text></g>
+  <path class="skip" d="M170 486 H38 V567 H60"/>
+  <path class="skip" d="M170 588 H38 V669 H60"/>
+  <path class="skip" d="M170 688 H38 V761 H60"/>
+  <path class="skip" d="M270 349 H342 V618 H280"/>
+  <path class="arrow" d="M170 774 V800"/>
+  <g class="layer" data-layer="linear"><rect class="blk blk-io" x="70" y="800" width="200" height="30" rx="8"/><text class="lbl" x="170" y="819">Linear (shared weights)</text></g>
+  <path class="arrow" d="M170 830 V846"/>
+  <g class="layer" data-layer="softmax"><rect class="blk blk-loss" x="70" y="846" width="200" height="34" rx="8"/><text class="lbl" x="170" y="862">Softmax</text><text class="sub" x="170" y="875">next-token probabilities</text></g>
+</svg>

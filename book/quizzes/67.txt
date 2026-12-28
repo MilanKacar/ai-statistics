@@ -1,0 +1,95 @@
+Q: Which algebraic fact makes causal linear attention computable with a fixed-size state?
+A) The softmax of a sum equals the sum of softmaxes
+B) The exponential kernel has a finite feature map
+C) Keys and values are always orthogonal
+D) Matrix multiplication is associative, so $\phi(K)^\top V$ can be summed once and reused by every query, avoiding the $N\times N$ table
+ANSWER: D
+WHY: $(\phi(Q)\phi(K)^\top)V=\phi(Q)(\phi(K)^\top V)$. The right-hand side collects a $D\times M$ matrix $\sum_j\phi(K_j)V_j^\top$ that all queries share. The exponential kernel has an infinite-dimensional feature map, so exact softmax cannot be linearised this way.
+---
+Q: For $N=4096$ tokens and $D=M=64$, roughly how many times fewer multiply-adds does linear attention ($ND^2$) need than softmax attention ($N^2D$)?
+A) 4096 times
+B) 64 times
+C) 2 times
+D) 16 times
+ANSWER: B
+WHY: The ratio is $N^2D/(ND^2)=N/D=4096/64=64$. The advantage grows with the sequence length and disappears when $N\approx D$.
+---
+Q: The paper's feature map is $\phi(x)=\mathrm{elu}(x)+1$. What is $\phi(-1)$, and why is a map like this needed?
+A) $0$; it must be sparse
+B) $e^{-1}\approx0.368$; similarities must be non-negative so the weights are positive and the denominator cannot vanish
+C) $-1$; it must preserve sign
+D) $2$; it must be larger than 1
+ANSWER: B
+WHY: For $x\le0$, $\mathrm{elu}(x)=e^x-1$, so $\phi(x)=e^x$ and $\phi(-1)=0.368$. The generalised attention formula requires a non-negative similarity.
+---
+Q: A transformer with width $d=4096$ and $L=32$ layers caches $2dL$ numbers per token. How large is its KV cache for one sequence of 8192 tokens in 16-bit (2 bytes per number)?
+A) About 0.5 GB
+B) About 43 GB
+C) About 1.3 MB
+D) About 4.3 GB
+ANSWER: D
+WHY: $2\cdot4096\cdot32=262{,}144$ numbers per token; times 8192 gives $2.15\times10^9$ numbers, i.e. $4.3$ GB. A fixed-size state does not grow with the number of tokens.
+---
+Q: One RWKV channel has $k=0$ at every step, decay $w=\ln2$, bonus $u=0$ and values $(1,2,4)$. What is $wkv_3$?
+A) $2.333$
+B) $3.0$
+C) $2.6$
+D) $4.0$
+ANSWER: C
+WHY: Weights: previous token 2 gets $e^0=1$, token 1 gets $e^{-w}=0.5$, the current token gets $e^{u+k}=1$. $(0.5\cdot1+1\cdot2+1\cdot4)/(0.5+1+1)=6.5/2.5=2.6$.
+---
+Q: By the paper's rule, RWKV's state is five vectors of $D$ numbers per layer. For the 7B model ($D=4096$, $L=32$), how many numbers is that?
+A) $262{,}144$
+B) $655{,}360$
+C) $131{,}072$
+D) $16{,}777{,}216$
+ANSWER: B
+WHY: $5\cdot4096\cdot32=655{,}360$, about 1.3 MB in 16-bit, independent of the context length.
+---
+Q: In RWKV's WKV operator, what do the decay $w\ge0$ and the bonus $u$ do?
+A) $w$ makes the weight of a token shrink by $e^{-w}$ for each extra step into the past; $u$ gives the current token its own separate weight
+B) $w$ is the learning rate and $u$ the batch size
+C) $w$ makes the weight grow with distance; $u$ switches the gate off
+D) Both are fixed constants shared by all channels
+ANSWER: A
+WHY: The weight of token $i$ at time $t$ is $e^{-(t-1-i)w+k_i}$; the current token gets $e^{u+k_t}$. Both $w$ and $u$ are learned per channel.
+---
+Q: Delta rule with unit key $k=(1,0,0,0)$. The table stores $(1,0)$ under $k$. A new value $(0,1)$ arrives with $\beta=0.5$. What does the table return for $k$ afterwards?
+A) $(0.5,0.5)$
+B) $(1,1)$
+C) $(0,1)$
+D) $(1,0)$
+ANSWER: A
+WHY: $(1-\beta)Sk+\beta v=0.5\,(1,0)+0.5\,(0,1)=(0.5,0.5)$. Plain linear attention would give $(1,1)$, $\beta=1$ would give $(0,1)$.
+---
+Q: After a delta-rule update under key $k$, what happens to the value read with a key $k'$ perpendicular to $k$?
+A) It is erased
+B) It is unchanged
+C) It is replaced by $v$
+D) It is multiplied by $\beta$
+ANSWER: B
+WHY: $S'k'=Sk'-\beta(Sk)(k^\top k')+\beta v(k^\top k')$, and $k^\top k'=0$, so $S'k'=Sk'$. The update edits only the direction of $k$.
+---
+Q: In the gated delta rule $S_t=S_{t-1}\big(\alpha_t(I-\beta_tk_tk_t^\top)\big)+\beta_tv_tk_t^\top$, what does $\alpha_t\to0$ do, and what does $\alpha_t=1$ give?
+A) $\alpha_t\to0$ clears the whole table in one step; $\alpha_t=1$ gives the pure delta rule
+B) $\alpha_t\to0$ stops all writing; $\alpha_t=1$ gives plain linear attention
+C) $\alpha_t\to0$ doubles the writing strength; $\alpha_t=1$ gives Mamba2
+D) $\alpha_t$ only rescales the query
+ANSWER: A
+WHY: The old table is multiplied by $\alpha_t$ before the new association $\beta_tv_tk_t^\top$ is added, so $\alpha_t\to0$ wipes the past. With $\alpha_t=1$ the formula is exactly the delta rule.
+---
+Q: In the delta-rule diagram, which step happens first with the incoming key $k_t$?
+A) The new value is written
+B) The whole table is decayed
+C) The old state is read with the key to find the value currently stored there, $v^{\text{old}}=S_{t-1}k_t$
+D) The query reads the output
+ANSWER: C
+WHY: Reading before writing is the new ingredient: the erase step subtracts $\beta_tv^{\text{old}}k_t^\top$, then the gate fades the table, then the new value is written.
+---
+Q: A plain linear-attention state stores $n=16$ random unit-length key-value pairs with key dimension $d_k=16$. What relative retrieval error is expected from cross-talk, using $\sqrt{(n-1)/d_k}$?
+A) About $0.97$, i.e. the interference is as large as the stored value
+B) About $0.06$
+C) About $0.25$
+D) Exactly 0 for any $n$ up to $d_k$
+ANSWER: A
+WHY: $\sqrt{15/16}=0.968$. Random keys are only approximately orthogonal, so the other 15 stored values leak into the read-out; the script finds $0.981$ on average. This is why capacity is limited by the key dimension.

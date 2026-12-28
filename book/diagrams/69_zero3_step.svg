@@ -1,0 +1,31 @@
+<svg viewBox="0 0 360 666" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Data flow of one ZeRO-3 training step: all-gather weights, compute, discard, reduce-scatter gradients, update own shard">
+  <rect class="group" x="48" y="70" width="264" height="164" rx="12"/>
+  <text class="tag" x="316" y="84">each</text>
+  <text class="tag" x="316" y="97">layer</text>
+  <rect class="group" x="48" y="314" width="264" height="218" rx="12"/>
+  <text class="tag" x="316" y="328">each</text>
+  <text class="tag" x="316" y="341">layer</text>
+  <g class="layer" data-layer="shards"><rect class="blk blk-mem" x="60" y="10" width="240" height="40" rx="9"/><text class="lbl" x="180" y="27">My shard of everything</text><text class="sub" x="180" y="42">params, grads, optimizer: 1/Nd</text></g>
+  <path class="arrow" d="M180 50 V78"/>
+  <g class="layer" data-layer="fwd_gather"><rect class="blk blk-moe" x="60" y="78" width="240" height="40" rx="9"/><text class="lbl" x="180" y="95">All-gather layer l</text><text class="sub" x="180" y="110">collect weights from owners</text></g>
+  <path class="arrow" d="M180 118 V132"/>
+  <g class="layer" data-layer="fwd_compute"><rect class="blk blk-ffn" x="60" y="132" width="240" height="40" rx="9"/><text class="lbl" x="180" y="149">Forward layer l</text><text class="sub" x="180" y="164">local micro-batch</text></g>
+  <path class="arrow" d="M180 172 V186"/>
+  <g class="layer" data-layer="fwd_discard"><rect class="blk blk-norm" x="60" y="186" width="240" height="40" rx="9"/><text class="lbl" x="180" y="203">Discard layer l weights</text><text class="sub" x="180" y="218">keep only my shard</text></g>
+  <path class="arrow" d="M180 226 V254"/>
+  <g class="layer" data-layer="loss"><rect class="blk blk-loss" x="60" y="254" width="240" height="40" rx="9"/><text class="lbl" x="180" y="271">Loss</text><text class="sub" x="180" y="286">on local micro-batch</text></g>
+  <path class="arrow" d="M180 294 V322"/>
+  <g class="layer" data-layer="bwd_gather"><rect class="blk blk-moe" x="60" y="322" width="240" height="40" rx="9"/><text class="lbl" x="180" y="339">All-gather layer l again</text><text class="sub" x="180" y="354">weights needed for backward</text></g>
+  <path class="arrow" d="M180 362 V376"/>
+  <g class="layer" data-layer="bwd_compute"><rect class="blk blk-ffn" x="60" y="376" width="240" height="40" rx="9"/><text class="lbl" x="180" y="393">Backward layer l</text><text class="sub" x="180" y="408">grads of full layer l</text></g>
+  <path class="arrow" d="M180 416 V430"/>
+  <g class="layer" data-layer="grad_scatter"><rect class="blk blk-moe" x="60" y="430" width="240" height="40" rx="9"/><text class="lbl" x="180" y="447">Reduce-scatter grads</text><text class="sub" x="180" y="462">owner gets averaged shard</text></g>
+  <path class="arrow" d="M180 470 V484"/>
+  <g class="layer" data-layer="bwd_discard"><rect class="blk blk-norm" x="60" y="484" width="240" height="40" rx="9"/><text class="lbl" x="180" y="501">Discard weights, grads</text><text class="sub" x="180" y="516">free non-owned memory</text></g>
+  <path class="arrow" d="M180 524 V552"/>
+  <g class="layer" data-layer="opt_step"><rect class="blk blk-attn" x="60" y="552" width="240" height="40" rx="9"/><text class="lbl" x="180" y="569">Adam on my shard</text><text class="sub" x="180" y="584">fp32 master, m, v</text></g>
+  <path class="arrow" d="M180 592 V606"/>
+  <g class="layer" data-layer="new_shard"><rect class="blk blk-mem" x="60" y="606" width="240" height="40" rx="9"/><text class="lbl" x="180" y="623">Updated shard</text><text class="sub" x="180" y="638">next step starts here</text></g>
+  <path class="skip" d="M60 626 H20 V30 H58"/>
+  <path class="arrow" d="M30 30 H60"/>
+</svg>

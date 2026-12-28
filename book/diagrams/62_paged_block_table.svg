@@ -1,0 +1,23 @@
+<svg viewBox="0 0 360 392" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PagedAttention: block tables map each sequence's logical KV blocks to physical blocks, with a shared prompt block and copy-on-write">
+  <g class="layer" data-layer="seqA1"><rect class="blk blk-io" x="10" y="10" width="150" height="40" rx="9"/><text class="lbl" x="85" y="28">Sample A1</text><text class="sub" x="85" y="42">logical blocks 0, 1</text></g>
+  <g class="layer" data-layer="seqA2"><rect class="blk blk-io" x="200" y="10" width="150" height="40" rx="9"/><text class="lbl" x="275" y="28">Sample A2</text><text class="sub" x="275" y="42">logical blocks 0, 1</text></g>
+  <path class="arrow" d="M85 50 V72"/>
+  <path class="arrow" d="M275 50 V72"/>
+  <g class="layer" data-layer="tableA1"><rect class="blk blk-norm" x="10" y="72" width="150" height="60" rx="9"/><text class="lbl" x="85" y="88">Block table A1</text><text class="sub" x="85" y="106">logical 0 to block 7</text><text class="sub" x="85" y="122">logical 1 to block 3</text></g>
+  <g class="layer" data-layer="tableA2"><rect class="blk blk-norm" x="200" y="72" width="150" height="60" rx="9"/><text class="lbl" x="275" y="88">Block table A2</text><text class="sub" x="275" y="106">logical 0 to block 7</text><text class="sub" x="275" y="122">logical 1 to block 1</text></g>
+  <rect class="group" x="10" y="164" width="340" height="104" rx="12"/>
+  <path class="arrow" d="M160 106 H172 V196"/>
+  <path class="arrow" d="M200 106 H188 V196"/>
+  <path class="arrow" d="M50 132 V196"/>
+  <path class="arrow" d="M310 132 V196"/>
+  <g class="layer" data-layer="pool"><text class="tag" x="210" y="180">GPU block pool</text><text class="tag" x="188" y="256">free: 5, 0, 2</text></g>
+  <g class="layer" data-layer="p3"><rect class="blk blk-mem" x="18" y="196" width="84" height="40" rx="8"/><text class="lbl" x="60" y="213">Block 3</text><text class="sub" x="60" y="227">ref 1 (A1)</text></g>
+  <g class="layer" data-layer="p7"><rect class="blk blk-mem" x="130" y="196" width="100" height="40" rx="8"/><text class="lbl" x="180" y="213">Block 7</text><text class="sub" x="180" y="227">ref 2 (A1, A2)</text></g>
+  <g class="layer" data-layer="p1"><rect class="blk blk-mem" x="258" y="196" width="84" height="40" rx="8"/><text class="lbl" x="300" y="213">Block 1</text><text class="sub" x="300" y="227">ref 1 (A2)</text></g>
+  <path class="arrow" d="M60 236 V290"/>
+  <path class="arrow" d="M180 236 V290"/>
+  <path class="arrow" d="M300 236 V290"/>
+  <g class="layer" data-layer="kernel"><rect class="blk blk-attn" x="10" y="290" width="340" height="46" rx="9"/><text class="lbl" x="180" y="309">PagedAttention kernel</text><text class="sub" x="180" y="325">fetch K_j, V_j block by block via the table</text></g>
+  <path class="arrow" d="M180 336 V354"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="60" y="354" width="240" height="30" rx="8"/><text class="lbl" x="180" y="373">output o_i for the new token</text></g>
+</svg>

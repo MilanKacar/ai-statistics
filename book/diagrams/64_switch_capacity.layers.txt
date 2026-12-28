@@ -1,0 +1,66 @@
+ID: tokens
+TITLE: Tokens in the batch
+SHAPE: $(T,d)$ with $T$ = tokens in the batch (a whole batch, not one sequence)
+DOES: All tokens of the batch are routed together, because expert capacity is defined per batch. The example picture uses the sentence "the cat sat on the mat and purred": $T=8$.
+CONNECTS: Comes from the attention sub-block; goes to the router.
+WHY: TPUs need tensor shapes fixed at compile time, so the number of tokens each expert may process must be fixed in advance, which is what the capacity encodes.
+---
+ID: router
+TITLE: Switch router: softmax then argmax
+SHAPE: $(T,d)\to(T,N)$ probabilities, then one expert index per token
+DOES: Computes $p_i(x)=\mathrm{softmax}(W_r x)_i$ and sends each token to the single expert with the largest probability (top-1, "switch"). In the example, 5 of the 8 tokens prefer expert 0 (the, cat, sat, the, and): a skewed batch.
+MATH: $p_i(x)=\dfrac{e^{h(x)_i}}{\sum_j e^{h(x)_j}},\quad y=p_i(x)E_i(x)$ for $i=\arg\max p(x)$
+CONNECTS: Input is the batch of tokens; output is the assignment that fills the expert slots.
+WHY: Routing to one expert halves the expert batch size compared with top-2 and removes the second expert evaluation and its communication.
+---
+ID: capacity
+TITLE: Expert capacity
+SHAPE: scalar number of slots per expert
+DOES: Each expert gets room for a fixed number of tokens: tokens per batch divided by number of experts, times the capacity factor. Example: $T=8$, $N=4$, $CF=1.5$ gives $C=(8/4)\times1.5=3$ slots. Real-scale illustration (batch size is my own choice, 128 experts is Switch-Base): $65{,}536/128=512$ tokens per expert at $CF=1.0$ and $640$ at $CF=1.25$, i.e. $25\%$ extra slots.
+MATH: $\text{expert capacity}=\dfrac{\text{tokens per batch}}{\text{number of experts}}\times\text{capacity factor}$
+CONNECTS: Defines how many tokens in the next picture elements fit. The paper does not say how fractional capacities are rounded or which tokens win when an expert overflows; the script keeps the first arrivals.
+WHY: A larger factor wastes memory and compute on empty slots; a smaller one drops more tokens.
+---
+ID: filled
+TITLE: Filled slots
+SHAPE: $(N,C,d)$ dispatch tensor, partly occupied
+DOES: Tokens that arrived while their expert still had room occupy a slot and will be processed. In the example expert 0 keeps 3 tokens (the, cat, sat), experts 1, 2, 3 keep one token each: 6 of 8 tokens are processed.
+CONNECTS: Slots go to the expert feed-forward networks, then back to the original token positions.
+WHY: These are the tokens that actually receive extra computation in this layer.
+---
+ID: padding
+TITLE: Empty (padding) slots
+SHAPE: unused rows of the $(N,C,d)$ tensor
+DOES: Slots nobody filled are still computed, as zeros, because the tensor shape is fixed. In the example 6 of the 12 slots are empty, so half of the expert compute is wasted at $CF=1.5$.
+CONNECTS: Part of the fixed-shape batch sent to the experts.
+WHY: This is the price of a capacity factor above 1: each extra 0.25 of factor adds $25\%$ more slots to compute and communicate whether or not they are used.
+---
+ID: overflow
+TITLE: Overflow: dropped tokens
+SHAPE: tokens beyond capacity
+DOES: When an expert has more tokens than slots, the extra tokens are dropped from this layer: their expert computation is skipped. In the example expert 0 wanted 5 tokens but has 3 slots, so the second "the" and "and" overflow. At $CF=1.0$ (2 slots) three tokens would be dropped, at $CF=2.0$ one.
+CONNECTS: Dropped tokens take the dashed path straight to the residual connection.
+WHY: Dropping keeps the computation shape fixed. The paper says it wants low drop rates for good scaling and reports that dropped tokens were typically under $1\%$ in its experiments.
+---
+ID: gatemul
+TITLE: Gate-scaled expert output
+SHAPE: $(T,d)$
+DOES: For each kept token the expert output is multiplied by the router probability of the chosen expert. Example: if expert 0 returns $(2,-1)$ for "the" and the gate is $0.669$, the contribution is $(1.338,-0.669)$.
+MATH: $y=p_i(x)\,E_i(x)$
+CONNECTS: Expert outputs plus gate values come in, the combined tensor goes to the residual.
+WHY: The gate is the only path along which gradients reach the router.
+---
+ID: residual
+TITLE: Residual connection
+SHAPE: $(T,d)$
+DOES: Output equals input plus layer output for kept tokens, and equals the input unchanged for dropped tokens.
+CONNECTS: Receives the gate-scaled outputs and the dashed pass-through for dropped tokens.
+WHY: Makes token dropping a graceful degradation, not an error.
+---
+ID: auxloss
+TITLE: Auxiliary load-balancing loss
+SHAPE: scalar per Switch layer, added to the total loss
+DOES: Gives the router a gradient that moves probability mass away from overloaded experts, reducing overflow. Example (same 8 tokens): $N\sum f_iP_i=1.402$ versus $1.000$ at perfect balance. In a 16-expert toy router the script drops from $36.0\%$ dropped tokens at $CF=1$ to $1.8\%$ after training on this loss.
+MATH: $\text{loss}=\alpha\cdot N\cdot\sum_{i=1}^{N}f_iP_i$
+CONNECTS: Reads $f$ (a hard count, no gradient) and $P$ (differentiable) from the router.
+WHY: Fewer dropped tokens means a lower capacity factor suffices, which saves memory and communication.

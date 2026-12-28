@@ -1,0 +1,95 @@
+Q: What does rotary position embedding (RoPE) do to a query or key vector?
+A) Adds a learned position vector to the token embedding
+B) Cuts the vector into pairs of numbers and rotates each pair by an angle proportional to the token's position
+C) Multiplies the vector by the position number
+D) Replaces the vector with a one-hot position code
+ANSWER: B
+WHY: RoPE is multiplicative: pair $j$ of the query or key at position $m$ is rotated by $m\theta_j$. Nothing is added to the embedding, and values are not rotated.
+---
+Q: Why does the RoPE score $\mathbf q_m^{\top}\mathbf k_n$ depend on positions only through $n-m$?
+A) Because positions are removed by the softmax
+B) Because the keys are normalised
+C) Because $R(m\theta)^{\top}R(n\theta)=R((n-m)\theta)$, so the two rotations combine into one rotation by the gap
+D) Because the value vectors are also rotated
+ANSWER: C
+WHY: A rotation's transpose is the rotation by the negative angle, and rotations add their angles. So $R(-m\theta)R(n\theta)=R((n-m)\theta)$: only the difference survives.
+---
+Q: For head dimension $d=128$ and base 10000, what is the frequency $\theta_{32}=10000^{-2\cdot32/128}$ in radians per token?
+A) 0.1
+B) 0.001
+C) 0.5
+D) 0.01
+ANSWER: D
+WHY: The exponent is $-2\cdot32/128=-0.5$, and $10000^{-0.5}=1/100=0.01$.
+---
+Q: A RoPE pair has $\theta=0.01$ rad per token. How many tokens does it need for one full turn?
+A) About 628
+B) About 100
+C) About 6.28
+D) About 6283
+ANSWER: A
+WHY: The wavelength is $\lambda=2\pi/\theta=6.2832/0.01=628.3$ tokens.
+---
+Q: What is the main reason direct extrapolation of RoPE beyond the training length fails, according to the PI and YaRN papers?
+A) Softmax cannot handle long rows
+B) Low-frequency pairs, which never complete a lap during training, reach angles never seen, and the attention score can take huge values there
+C) The vocabulary is too small
+D) RoPE only works for sequences below 512 tokens
+ANSWER: B
+WHY: The score is a sum of sines and cosines of the offset. Within the trained range it is pinned by data, but beyond it nothing constrains it; slow pairs in particular carry nearly absolute position. The PI paper reports perplexity above $10^3$.
+---
+Q: Position Interpolation extends a model from $L=2048$ to $L'=4096$. Which position is fed to RoPE for token 3000?
+A) 3000
+B) 6000
+C) 1500
+D) 2048
+ANSWER: C
+WHY: PI uses $m\,L/L'=3000\cdot2048/4096=1500$, which lies inside the trained range.
+---
+Q: What is the main drawback of Position Interpolation that YaRN's NTK-by-parts addresses?
+A) It uses more parameters
+B) It cannot be fine-tuned
+C) It changes the vocabulary
+D) It stretches all frequencies equally, squeezing the high-frequency pairs that separate neighbouring tokens
+ANSWER: D
+WHY: Dividing every angle by $s$ makes adjacent tokens differ by $s$ times less in every pair, including the fast pairs that resolve local order. YaRN leaves such pairs unchanged.
+---
+Q: In the NTK-aware method the base becomes $b'=b\,s^{d/(d-2)}$. What does this achieve?
+A) The fastest pair is unchanged and the slowest pair is divided by exactly $s$
+B) Every pair is divided by $s$
+C) Every pair is multiplied by $s$
+D) Only the middle pair changes
+ANSWER: A
+WHY: For $i=0$ the angle factor $b'^{0}=1$ is unchanged, and for the last pair $b'^{-(d-2)/d}=b^{-(d-2)/d}/s$. Pairs in between change smoothly.
+---
+Q: In NTK-by-parts a pair makes $r=L/\lambda=50$ laps inside the trained window, with $\alpha=1,\beta=32$. What happens to it?
+A) It is divided by $s$
+B) It is blended halfway
+C) It is left unchanged
+D) It is removed
+ANSWER: C
+WHY: $r>\beta$ gives $\gamma=1$, and $h(\theta)=\theta$. Pairs that make many laps only encode relative position and should not be interpolated.
+---
+Q: For $s=16$, what is the YaRN scaling $\sqrt{1/t}=0.1\ln s+1$?
+A) 1.2773
+B) 1.1000
+C) 2.6000
+D) 0.7829
+ANSWER: A
+WHY: $\ln16=2.7726$, so $0.1\cdot2.7726+1=1.2773$. The logits are multiplied by $1/t=1.2773^2=1.6314$.
+---
+Q: In the RoPE rotation diagram, to which tensors is the rotation applied, and what stays untouched?
+A) Queries and keys are rotated; values and the softmax are not changed
+B) Values and queries are rotated; keys are not
+C) The token embeddings before the first layer only
+D) The softmax output
+ANSWER: A
+WHY: RoPE is applied to queries and keys in every layer, so that $\mathbf q^\top\mathbf k$ contains relative position. The values are averaged unchanged and the softmax is the usual one.
+---
+Q: With dynamic scaling, a model trained with $L=2048$ is run on a text that currently has 3000 tokens. What scale factor $s=\max(1,l'/L)$ is used, and what must be done when caching keys?
+A) $s=1$; cache keys after rotation
+B) $s=3000$; cache values only
+C) $s=2.0$; recompute everything
+D) $s=1.46$; cache the keys before applying RoPE, because every token's rotation changes whenever $s$ changes
+ANSWER: D
+WHY: $3000/2048=1.465$. Since $s$ grows with the length, rotations stored in the cache would become stale. The YaRN paper says the kv-embeddings should be cached before RoPE is applied.

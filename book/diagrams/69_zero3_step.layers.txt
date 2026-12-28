@@ -1,0 +1,82 @@
+ID: shards
+TITLE: Each GPU holds one shard of everything
+SHAPE: $\Psi/N_d$ parameters, $\Psi/N_d$ gradients, $K\Psi/N_d$ optimizer bytes per GPU
+DOES: At the start of a step GPU $i$ owns the $i$-th equal slice of the flat parameter vector: its fp16 weights, its slot for gradients, and the fp32 master weights, momentum and variance for that slice. No other GPU stores them.
+MATH: shard size $=\Psi/N_d$. Example: $\Psi=7.5\text{e}9$, $N_d=64$ gives $1.17\text{e}8$ parameters per GPU, and $16\Psi/N_d=1.875$ GB of model states.
+CONNECTS: Source of the weights that the all-gathers collect; target of the last optimizer update.
+WHY: This is the whole memory saving: nothing is replicated.
+---
+ID: fwd_gather
+TITLE: All-gather layer $l$
+SHAPE: shards $(\Psi_l/N_d)\times N_d\to$ full weights $(\Psi_l)$ on every GPU
+DOES: Just before layer $l$ runs, the GPUs that own its slices send them to everyone, so every GPU briefly holds the complete weights of this one layer. The paper describes it as the owner broadcasting; the total over the forward pass is $\Psi$ elements per GPU.
+MATH: forward traffic $\approx \Psi\,\tfrac{N_d-1}{N_d}$ elements per GPU. Example: for 4 GPUs, each GPU receives 3/4 of $\Psi$.
+CONNECTS: Takes shards from the owners; hands the full layer to the forward computation. Can be started early to overlap with the previous layer's compute.
+WHY: Layer $l$ cannot run on a slice of its weights; it needs all of them, but only for as long as it runs.
+---
+ID: fwd_compute
+TITLE: Forward layer $l$
+SHAPE: $(B,d_{in})\to(B,d_{out})$ on this GPU's micro-batch
+DOES: Ordinary forward computation on this GPU's own data (data parallelism: different GPUs see different examples). The activations are kept for backward.
+CONNECTS: Input: full weights of layer $l$ and the previous layer's activations. Output goes to layer $l+1$ and is stored for backward.
+WHY: Compute is unchanged; ZeRO only changes where the weights live.
+---
+ID: fwd_discard
+TITLE: Discard the borrowed weights
+SHAPE: frees $\Psi_l(1-1/N_d)$ elements
+DOES: As soon as layer $l$ has run, every GPU deletes the slices it does not own. Only the largest layer is ever fully present at one time, which keeps the temporary memory small.
+CONNECTS: Frees memory for the next layer's all-gather.
+WHY: Without the discard, the weights would accumulate and you would be back to holding the whole model.
+---
+ID: loss
+TITLE: Loss
+SHAPE: scalar per GPU
+DOES: The forward pass ends in a loss on this GPU's micro-batch. Backward begins.
+CONNECTS: Starts the backward pass from the last layer to the first.
+WHY: Provides the signal for gradients.
+---
+ID: bwd_gather
+TITLE: All-gather layer $l$ again
+SHAPE: shards $\to$ full weights of layer $l$
+DOES: Backward needs the weights again (to push the error to the previous layer), but they were discarded in forward, so they are gathered a second time, in reverse layer order.
+MATH: backward gather volume $\approx\Psi\,\tfrac{N_d-1}{N_d}$. Together with the forward gather and the reduce-scatter this makes the paper's $3\Psi$.
+CONNECTS: Same collective as in forward.
+WHY: This second gather is the whole extra 50 percent of communication compared to plain data parallelism ($3\Psi$ vs $2\Psi$).
+---
+ID: bwd_compute
+TITLE: Backward layer $l$
+SHAPE: $(B,d_{out})\to(B,d_{in})$ plus a full gradient of layer $l$
+DOES: Compute the gradient of the loss with respect to layer $l$'s weights (using the stored activations) and the error signal passed to layer $l-1$. Right now this GPU holds a full-size gradient for layer $l$ made from its own micro-batch only.
+MATH: $\nabla W_l=a_{l-1}^\top\delta_l$
+CONNECTS: Produces the gradient that is immediately sent to the layer's owner(s).
+WHY: Each GPU has seen different data, so its gradient is only one term of the average that data parallelism needs.
+---
+ID: grad_scatter
+TITLE: Reduce-scatter the gradients
+SHAPE: $N_d$ full gradients of layer $l$ $\to$ each GPU gets the averaged gradient of its own slice
+DOES: Gradients are summed across GPUs, but each slice of the sum is delivered only to the GPU that owns that slice. Compared with an all-reduce, nobody receives gradients they do not need.
+MATH: $\bar g_{(i)}=\tfrac1{N_d}\sum_{j=1}^{N_d}g^{(j)}_{(i)}$ for the slice $(i)$ owned by GPU $i$. Example: with 4 GPUs and slice values 0.4, 0.2, 0.6, 0.0 the owner receives $1.2/4=0.3$.
+CONNECTS: Takes the local full-layer gradient; delivers an averaged shard to the owner.
+WHY: Averaging is required for correct data-parallel training; scattering instead of broadcasting is what lets gradients be partitioned.
+---
+ID: bwd_discard
+TITLE: Discard weights and non-owned gradients
+SHAPE: frees the full layer
+DOES: After the reduce-scatter, each GPU frees the borrowed weights and its local full-size gradient, keeping only the averaged gradient for its own slice.
+CONNECTS: Frees memory before the next (earlier) layer is gathered.
+WHY: Keeps peak temporary memory at about one layer's worth.
+---
+ID: opt_step
+TITLE: Adam update on my shard
+SHAPE: operates on $\Psi/N_d$ elements
+DOES: Each GPU updates only the shard it owns, using its stored fp32 master weights, momentum and variance. The result is bit-identical to what a replicated optimizer would compute on those elements, because Adam acts element-by-element.
+MATH: $m\leftarrow\beta_1m+(1-\beta_1)g,\ \ v\leftarrow\beta_2v+(1-\beta_2)g^2,\ \ \theta\leftarrow\theta-\eta\,\hat m/(\sqrt{\hat v}+\epsilon)$ applied to the shard only.
+CONNECTS: Takes the averaged gradient shard from the reduce-scatter; writes new fp32 master weights.
+WHY: It is the reason partitioning the optimizer states costs no accuracy: no GPU needs another GPU's states.
+---
+ID: new_shard
+TITLE: Updated shard
+SHAPE: $\Psi/N_d$ fp16 values
+DOES: The fp32 master shard is converted back to the fp16 working shard, which is all this GPU stores of the parameters. The next step's forward pass gathers it again.
+CONNECTS: Dashed loop back to the start.
+WHY: With stages 1 and 2 there would be an extra all-gather of the updated weights here; in stage 3 that work is absorbed into the next step's forward all-gathers.

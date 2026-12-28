@@ -1,0 +1,17 @@
+<svg viewBox="0 0 360 478" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RoPE: a query at position m and a key at position n are rotated pair by pair with different frequencies, and the score depends only on n minus m">
+  <g class="layer" data-layer="inputs"><rect class="blk blk-io" x="10" y="10" width="160" height="42" rx="9"/><text class="lbl" x="90" y="29">query q (position m)</text><text class="sub" x="90" y="44">d numbers = d/2 pairs</text><rect class="blk blk-io" x="190" y="10" width="160" height="42" rx="9"/><text class="lbl" x="270" y="29">key k (position n)</text><text class="sub" x="270" y="44">d numbers = d/2 pairs</text></g>
+  <path class="arrow" d="M180 52 V72"/>
+  <g class="layer" data-layer="freqs"><rect class="blk blk-norm" x="30" y="72" width="300" height="42" rx="9"/><text class="lbl" x="180" y="91">frequencies θ_i = 10000^(-2i/d)</text><text class="sub" x="180" y="106">fixed, not learned: fast clocks first, slow last</text></g>
+  <path class="arrow" d="M180 114 V134"/>
+  <rect class="group" x="10" y="134" width="340" height="170" rx="12"/>
+  <text class="tag" x="18" y="150">all d/2 pairs rotate in parallel</text>
+  <g class="layer" data-layer="pair0"><rect class="blk blk-attn" x="18" y="158" width="150" height="40" rx="8"/><text class="lbl" x="93" y="175">q pair 0: m x θ_0</text><text class="sub" x="93" y="190">fast clock</text><rect class="blk blk-attn" x="192" y="158" width="150" height="40" rx="8"/><text class="lbl" x="267" y="175">k pair 0: n x θ_0</text><text class="sub" x="267" y="190">fast clock</text></g>
+  <g class="layer" data-layer="pairmid"><rect class="blk blk-attn" x="18" y="206" width="150" height="40" rx="8"/><text class="lbl" x="93" y="223">q pair i: m x θ_i</text><text class="sub" x="93" y="238">medium clock</text><rect class="blk blk-attn" x="192" y="206" width="150" height="40" rx="8"/><text class="lbl" x="267" y="223">k pair i: n x θ_i</text><text class="sub" x="267" y="238">medium clock</text></g>
+  <g class="layer" data-layer="pairlast"><rect class="blk blk-attn" x="18" y="254" width="150" height="40" rx="8"/><text class="lbl" x="93" y="271">q last: m x θ_last</text><text class="sub" x="93" y="286">very slow clock</text><rect class="blk blk-attn" x="192" y="254" width="150" height="40" rx="8"/><text class="lbl" x="267" y="271">k last: n x θ_last</text><text class="sub" x="267" y="286">very slow clock</text></g>
+  <path class="arrow" d="M180 304 V326"/>
+  <g class="layer" data-layer="pairdot"><rect class="blk blk-ffn" x="30" y="326" width="300" height="44" rx="9"/><text class="lbl" x="180" y="345">dot product inside each pair</text><text class="sub" x="180" y="361">depends on the angle gap (n-m) θ_i only</text></g>
+  <path class="arrow" d="M180 370 V390"/>
+  <g class="layer" data-layer="sum"><rect class="blk blk-ffn" x="30" y="390" width="300" height="36" rx="9"/><text class="lbl" x="180" y="408">sum over all d/2 pairs = q_m . k_n</text><text class="sub" x="180" y="421">a function of x, x and (n-m) only</text></g>
+  <path class="arrow" d="M180 426 V442"/>
+  <g class="layer" data-layer="softmax"><rect class="blk blk-attn" x="60" y="442" width="240" height="26" rx="8"/><text class="lbl" x="180" y="460">softmax(score / sqrt(d)) as usual</text></g>
+</svg>

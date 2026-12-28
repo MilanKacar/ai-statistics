@@ -1,0 +1,69 @@
+ID: input
+TITLE: Token vector x
+SHAPE: $(d,)$ for one token; the whole layer sees $(T,d)$ and treats each of the $T$ rows independently
+DOES: This is the residual-stream vector of one token arriving at the position where a dense transformer would put its feed-forward block. In a sparse MoE transformer the feed-forward sub-block is replaced by the layer drawn here. Example: in Mixtral (paper config) $d=4096$, so one token is 4096 numbers.
+CONNECTS: Comes from the attention sub-block. Goes both into the router and along the dashed skip path to the residual add at the bottom.
+WHY: Experts work on each token separately, so the layer can be applied row by row. The skip path means a token that gets poor expert help is still not destroyed.
+---
+ID: router
+TITLE: Router (gating network) W_g
+SHAPE: $(d,)\to(n,)$ with $n$ = number of experts
+DOES: A single linear layer turns the token into one score (logit) per expert. A high score means "this expert looks like the right one for this token". Example: Mixtral has $n=8$ and $d=4096$, so $W_g$ has $4096\times 8=32{,}768$ numbers per layer, a tiny fraction of the layer.
+MATH: $\ell = x\cdot W_g\in\mathbb R^{n}$
+CONNECTS: Reads the token vector. Output goes to Top-K. In Switch training the router probabilities also feed the load-balancing loss (dashed path on the left).
+WHY: Without a learned router every token would use the same experts and the layer would be an expensive dense block. The router is what makes experts specialise.
+---
+ID: topk
+TITLE: Top-K selection
+SHAPE: $(n,)\to(n,)$, $K$ entries kept, the other $n-K$ set to $-\infty$
+DOES: Keeps the $K$ largest logits and replaces all others by minus infinity, so those experts will get weight exactly zero and will never be run. Mixtral uses $K=2$, Switch uses $K=1$. Example logits $(2.1,-0.3,0.4,3.0,0.0,-1.0,1.2,0.1)$ with $K=2$ keep experts 3 (3.0) and 0 (2.1).
+MATH: $(\mathrm{TopK}(\ell))_i=\ell_i$ if $\ell_i$ is among the top $K$ coordinates, else $-\infty$
+CONNECTS: Input from the router, output to the softmax. The indices of the survivors also tell the dispatcher which expert to send the token to.
+WHY: This is where the compute saving happens. With $n$ fixed and $K$ small, the cost per token depends on $K$ only, while the parameter count grows with $n$.
+---
+ID: gates
+TITLE: Softmax over the kept logits
+SHAPE: $(n,)\to(n,)$, nonzero only at the $K$ chosen experts, sums to 1
+DOES: A softmax turns the surviving logits into weights. Because the other entries are minus infinity they get probability 0, so this equals a softmax over just the $K$ numbers. Example: logits 3.0 and 2.1 give weights $1/(1+e^{-0.9})=0.711$ and $0.289$.
+MATH: $G(x)=\mathrm{Softmax}(\mathrm{TopK}(x\cdot W_g))$
+CONNECTS: Input from Top-K; the two gate values scale the expert outputs in the weighted sum. For $K=1$ (Switch) the softmax is taken over all $n$ logits first and the single gate $p_i(x)$ is the top probability, not 1.
+WHY: Gate values make the router differentiable: the loss reaches $W_g$ through the gates even though the choice of experts is a hard decision.
+---
+ID: experts
+TITLE: The experts E_0 ... E_{n-1}
+SHAPE: each expert maps $(d,)\to(d,)$; only the $K$ chosen ones are evaluated
+DOES: Each expert is an ordinary feed-forward block with its own weights (in Mixtral a SwiGLU block). Only experts with a nonzero gate are computed. Example (Mixtral): one SwiGLU expert has $3\times4096\times14336=176{,}160{,}768$ parameters; 8 of them are $1{,}409{,}286{,}144$ per layer, but a token touches only 2 of them, $352{,}321{,}536$.
+MATH: $E_i(x)=\mathrm{SwiGLU}_i(x)$ (Mixtral); $E_i$ = a feed-forward block (Switch)
+CONNECTS: Receives the token only if its index survived Top-K; outputs go to the weighted sum.
+WHY: Many small specialists store far more knowledge than one dense block of equal cost per token, and the idle experts cost no compute.
+---
+ID: combine
+TITLE: Weighted sum
+SHAPE: $K$ vectors of shape $(d,)\to(d,)$
+DOES: Multiplies each chosen expert's output by its gate and adds them. Example in two numbers: $E_3(x)=(1,-2)$, $E_0(x)=(3,0)$ with gates $0.711,0.289$ give $0.711\cdot(1,-2)+0.289\cdot(3,0)=(1.578,-1.422)$.
+MATH: $y=\sum_{i=0}^{n-1}G(x)_i\,E_i(x)$
+CONNECTS: Gets expert outputs and gates. Result goes to the residual add.
+WHY: Blending two experts lets the model hedge between specialists and gives each a gradient signal proportional to its weight.
+---
+ID: residual
+TITLE: Residual add
+SHAPE: $(d,)+(d,)\to(d,)$
+DOES: Adds the layer output to the token vector that came in on the dashed skip path. Example: input $(0.5,0.5)$ plus $y=(1.578,-1.422)$ gives $(2.078,-0.922)$. In Switch a token that was dropped (its expert was full) skips the experts and effectively gets $y=0$, so the output is just $x$.
+MATH: $h' = x + y$
+CONNECTS: Takes the skip path from the input and the weighted-sum output; passes on to the next block.
+WHY: Keeps gradients flowing and makes dropping a token a soft failure instead of a lost token.
+---
+ID: output
+TITLE: Output to next block
+SHAPE: $(d,)$ per token
+DOES: The updated token vector continues to the next transformer block (attention, then another MoE layer).
+CONNECTS: Comes from the residual add.
+WHY: Stacking many such layers lets different layers specialise their experts differently.
+---
+ID: auxloss
+TITLE: Load-balancing auxiliary loss (training only)
+SHAPE: scalar added to the language-model loss
+DOES: Punishes routers that send most tokens to a few experts. $f_i$ is the share of tokens dispatched to expert $i$, $P_i$ is the average router probability for expert $i$. Example: 8 tokens, 4 experts with $f=(0.625,0.125,0.125,0.125)$, $P=(0.451,0.193,0.171,0.185)$ give $N\sum f_iP_i=4\times0.3506=1.402$, against 1.000 for perfectly even routing; with $\alpha=0.01$ the added loss is $0.014$. Mixtral's paper describes routing but no balancing loss, so this block belongs to the Switch recipe.
+MATH: $\text{loss}=\alpha\,N\sum_{i=1}^{N}f_iP_i$
+CONNECTS: Reads the router probabilities (dashed path on the left) and adds a term to the total loss.
+WHY: Without it, the router tends to favour a few experts, the others never train, and the busiest expert becomes the bottleneck on parallel hardware.

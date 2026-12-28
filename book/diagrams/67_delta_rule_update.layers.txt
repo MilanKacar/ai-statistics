@@ -1,0 +1,68 @@
+ID: inputs
+TITLE: Per-token inputs
+SHAPE: $k_t\in\mathbb R^{d_k}$ (unit length), $v_t\in\mathbb R^{d_v}$, $\alpha_t,\beta_t\in(0,1)$
+DOES: From the current token the layer computes a key and a value (short convolution and SiLU, paper's Figure 1) plus two scalars: the forgetting gate $\alpha_t$ and the writing strength $\beta_t$ (each from a linear projection). Keys and queries are L2-normalised for stability. Example: $k=(1,0,0,0)$, $v=(0,1)$, $\alpha=0.9$, $\beta=1$.
+CONNECTS: Dashed lines feed the read, erase, decay and write boxes.
+WHY: Because $\alpha_t$ and $\beta_t$ depend on the token, the model chooses what to forget and how hard to overwrite depending on content.
+---
+ID: sprev
+TITLE: Old state $S_{t-1}$
+SHAPE: $S\in\mathbb R^{d_v\times d_k}$
+DOES: A table in which each key direction stores the value associated with it: reading with a key $k$ returns $Sk$. Example: if $S=v_{\text{old}}k^\top$ with $k=(1,0,0,0)$ and $v_{\text{old}}=(1,0)$, then $Sk=(1,0)$. The paper views $S$ as a "fast weight" matrix that is trained at test time.
+CONNECTS: The previous step's output (or zeros at the start).
+WHY: This is the whole memory: size $d_vd_k$ per head, no matter how many tokens were read.
+---
+ID: read
+TITLE: Read the old value
+SHAPE: $S_{t-1}k_t\in\mathbb R^{d_v}$
+DOES: Look up what the memory currently stores under the incoming key. If this key was written before, you get the old value back; if not, you get roughly nothing. Example: $S k_t=(1,0)$.
+MATH: $v_t^{\text{old}}=S_{t-1}k_t$
+CONNECTS: Uses $S_{t-1}$ and $k_t$; the result is used by the erase step.
+WHY: Plain linear attention never looks at what is already stored, so conflicting writes pile up. Reading first is what makes correction possible.
+---
+ID: erase
+TITLE: Erase with strength beta
+SHAPE: $(d_v,d_k)\to(d_v,d_k)$
+DOES: Subtract $\beta_t$ times the old association for this key. With $\beta=1$ and unit-length $k$ the key's slot becomes empty; with $\beta=0.5$ half of it is removed; with $\beta=0$ nothing changes. Other keys that are perpendicular to $k$ are untouched. Example: $S=\begin{pmatrix}1&0&0&0\\0&0&0&0\end{pmatrix}$, $\beta=1$ gives $S=0$.
+MATH: $S\left(I-\beta_tk_tk_t^\top\right)=S-\beta_t\,(Sk_t)\,k_t^\top$
+CONNECTS: Takes $S_{t-1}$ and $v^{\text{old}}$; passes to the decay gate.
+WHY: Targeted forgetting: remove exactly the conflicting memory, nothing else (this is what the plain decay of Mamba2 cannot do).
+---
+ID: decay
+TITLE: Decay gate $\alpha_t$
+SHAPE: elementwise on $(d_v,d_k)$
+DOES: Multiplies the whole table by $\alpha_t\in(0,1)$. Close to 1 keeps everything; close to 0 clears it quickly, useful when the topic changes. Example: $\alpha=0.5$ halves every stored number.
+MATH: $\alpha_t\,S\left(I-\beta_tk_tk_t^\top\right)$
+CONNECTS: Takes the erased table; passes to the write step. The new write is added after the decay, so it is not shrunk.
+WHY: The delta rule alone cannot wipe a whole outdated context at once; the gate can, in one step (paper, Section 1 and 3.2).
+---
+ID: write
+TITLE: Write the new value
+SHAPE: outer product $(d_v,d_k)$
+DOES: Add $\beta_t\,v_t k_t^\top$: the new value stored under the key. Together with the erase step this means: the old content of this slot is replaced by (mostly) the new content. Example: $v=(0,1)$, $\beta=1$ leaves $Sk=(0,1)$.
+MATH: $S_t=\alpha_t S_{t-1}\left(I-\beta_tk_tk_t^\top\right)+\beta_tv_tk_t^\top$ (paper eq. 10)
+CONNECTS: Takes the decayed table and $v_t$; produces $S_t$.
+WHY: Without this step the layer would only ever forget.
+---
+ID: snew
+TITLE: New state $S_t$
+SHAPE: $(d_v,d_k)$, unchanged size
+DOES: The updated memory. Written as gradient descent this is one SGD step with learning rate $\beta_t$ on the loss $\tfrac12\|Sk_t-v_t\|^2$, plus weight decay $\alpha_t$. Example: one head with $d_k=d_v=128$ keeps $16{,}384$ numbers whether it saw 10 or 10 million tokens.
+MATH: $S_t=S_{t-1}-\beta_t(S_{t-1}k_t-v_t)k_t^\top$ when $\alpha_t=1$
+CONNECTS: Goes to the next step as $S_{t-1}$ and to the read-out now.
+WHY: The "correct toward the new value" view explains why the rule works: each step shrinks the error of recalling the pair $(k_t,v_t)$.
+---
+ID: query
+TITLE: Query $q_t$
+SHAPE: $q_t\in\mathbb R^{d_k}$
+DOES: The question asked of the memory. It is produced from the token like the key and is also L2-normalised.
+CONNECTS: Dashed line into the read-out.
+WHY: Using the same key space for writing and asking is what lets a later query find an earlier write.
+---
+ID: out
+TITLE: Read-out
+SHAPE: $S_tq_t\in\mathbb R^{d_v}$
+DOES: Multiply the state with the query. If $q$ matches a stored key, the stored value comes out. In the full layer the output then goes through normalisation, an output gate and a linear layer.
+MATH: $o_t=S_tq_t$
+CONNECTS: Takes $S_t$ and $q_t$; output to the rest of the block (norm, gate, projection, then the MLP layer).
+WHY: This is the only place the memory affects the model's output; cost per token is $O(d_vd_k)$.

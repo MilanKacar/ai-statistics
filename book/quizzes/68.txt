@@ -1,0 +1,95 @@
+Q: A model solves a question correctly with probability $p=0.2$ per independent sample. With a perfect verifier, what is the probability that best-of-16 returns a correct answer?
+A) 0.20
+B) 0.64
+C) 0.97
+D) 1.00
+ANSWER: C
+WHY: Best-of-$N$ with a perfect verifier is pass@$N$: $1-(1-p)^N=1-0.8^{16}=0.9719$. A is a single sample; the other options are not what the formula gives.
+---
+Q: Four samples get verifier scores: answer A $0.8$ and $0.7$, answer B $0.9$, answer C $0.3$. Which answer does "best-of-$N$ weighted" (sum the scores of samples with the same final answer) return?
+A) A
+B) B
+C) C
+D) A and B tie
+ANSWER: A
+WHY: Totals are A $=1.5$, B $=0.9$, C $=0.3$. Plain best-of-$N$ would return B (largest single score $0.9$), which is exactly the difference between the two rules.
+---
+Q: A verifier scores $r=q+\varepsilon$ with $q\sim N(0,1)$ and independent noise $\varepsilon\sim N(0,s^2)$. For a candidate selected because it has the highest score, which formula gives the expected true quality of the winner?
+A) $\mathbb E[r_{(N)}]$, since the verifier is unbiased
+B) $\mathbb E[r_{(N)}]/(1+s^2)$
+C) $\mathbb E[r_{(N)}]\,(1+s^2)$
+D) $\mathbb E[r_{(N)}]-s$
+ANSWER: B
+WHY: For jointly Normal variables $\mathbb E[q\mid r]=\operatorname{Cov}(q,r)\,r/\operatorname{Var}(r)=r/(1+s^2)$, so conditioning on the largest score shrinks it by $1+s^2$. Option A ignores the winner's curse.
+---
+Q: With $s=1$ and $N=64$ the expected maximum of 64 standard Normals is about $2.34$. What are the winner's expected verifier score and expected true quality?
+A) score $3.31$, true quality $1.66$
+B) score $2.34$, true quality $2.34$
+C) score $1.66$, true quality $3.31$
+D) score $4.68$, true quality $2.34$
+ANSWER: A
+WHY: Each score is $N(0,1+s^2)=N(0,2)$ so the expected maximum score is $\sqrt2\times2.34=3.31$; the true quality is that divided by $1+s^2=2$, i.e. $1.66$. The verifier overstates the winner by a factor of 2.
+---
+Q: In the paper by Snell et al., how is the PRM trained without human step labels?
+A) Crowd-workers mark each step right or wrong
+B) For each step, run Monte Carlo rollouts and use the fraction that reach the correct final answer as a soft target (binary cross-entropy loss)
+C) Train it to imitate majority-vote answers
+D) Use the model's own log-probabilities as the score
+ANSWER: B
+WHY: Following Wang et al., each step's label is the empirical success rate of rollouts from that step (16 rollouts per step in the paper's Appendix D), which estimates reward-to-go. Human labels (PRM800k) were found ineffective for their model.
+---
+Q: A beam-search setting with $N=16$ beams and lookahead of $k=3$ steps costs, in the paper's accounting of generations,
+A) 16
+B) 19
+C) 48
+D) 64
+ANSWER: D
+WHY: Lookahead search costs $N(k+1)=16\times4=64$ generations; beam search ($k=0$) costs $N$.
+---
+Q: Which statement best matches Snell et al.'s findings on search against a PRM?
+A) Beam search always beats best-of-$N$
+B) Best-of-$N$ always beats beam search
+C) Beam search is better at small budgets and on harder questions, but on easy questions it can degrade as the budget grows (it over-exploits the PRM)
+D) Lookahead search is the best method at equal generation budget
+ANSWER: C
+WHY: The paper reports beam search outperforming best-of-$N$ at low budgets, the advantage shrinking at high budgets, degradation on the easiest bins and consistent gains on medium-hard bins. Lookahead generally underperformed at equal budget.
+---
+Q: A model with $M=14$ times more parameters is compared with a small model; deployment has $R=D_{\text{inf}}/D_{\text{pre}}=0.79$. By what factor can the small model scale its inference compute to match the large model's total (pretraining plus inference) FLOPs, using $k=M+3(M-1)/R$?
+A) 14
+B) 28.1
+C) 63.4
+D) 257.8
+ANSWER: C
+WHY: $k=14+3\times13/0.79=14+49.37=63.37$. (257.8 is the value for $R=0.16$ and 15.8 for $R=22$.)
+---
+Q: In s1's budget forcing, what happens when the model emits its end-of-thinking delimiter while the thinking length is still below the chosen minimum?
+A) Generation stops and the model answers
+B) The delimiter is suppressed and the string "Wait" is appended so the model keeps thinking
+C) The prompt is restarted
+D) The model is fine-tuned on the trace
+ANSWER: B
+WHY: The minimum is enforced by suppressing the end-of-thinking delimiter and optionally appending "Wait". The maximum is enforced the other way round: append the delimiter (and optionally "Final Answer:") to cut thinking.
+---
+Q: Three runs of a method have accuracy $40\%,48\%,56\%$ at $2000,4000,8000$ thinking tokens. Using the paper's Scaling metric (mean of pairwise slopes), what is it in percentage points per 1000 tokens (approximately)?
+A) 1.0
+B) 2.0
+C) 2.9
+D) 4.0
+ANSWER: C
+WHY: Pairwise slopes are $8/2000=0.004$, $16/6000=0.00267$, $8/4000=0.002$ points per token; the mean is $0.00289$, i.e. $2.89$ points per 1000 tokens.
+---
+Q: In s1's ablation, "rejection sampling" (resample until the generation is shorter than a cap) showed inverse scaling: accuracy fell as the cap was loosened. What is the paper's hypothesised reason?
+A) Short samples use fewer tokens so the verifier is less noisy
+B) Shorter generations tend to be those where the model was on the right track from the start, while long ones tend to contain mistakes and backtracking
+C) The cap was cutting off the answer
+D) Short samples were memorised
+ANSWER: B
+WHY: Conditioning on short length selects the lucky, direct solutions; the longer samples allowed by a looser cap are more often wrong, so accuracy among accepted samples falls. This is a selection effect, not extra thinking helping.
+---
+Q: In the taxonomy diagram, which lane can NOT be spread over many GPUs at the same time because each step depends on the previous one?
+A) Parallel sampling of $N$ answers
+B) Sequential revisions (the revision model reading its previous attempts)
+C) Majority vote over finished answers
+D) Estimating question difficulty from 2048 independent samples
+ANSWER: B
+WHY: A revision is conditioned on the earlier attempts, so they must be produced one after another (a serial chain); independent samples, votes and difficulty estimates from independent samples are parallel.

@@ -1,0 +1,26 @@
+<svg viewBox="0 0 360 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Softmax attention keeps a growing KV cache; linear attention keeps a fixed-size state matrix">
+  <g class="layer" data-layer="token"><rect class="blk blk-io" x="100" y="8" width="160" height="28" rx="8"/><text class="lbl" x="180" y="26">New token x_t</text></g>
+  <path class="arrow" d="M180 36 V50"/>
+  <g class="layer" data-layer="proj"><rect class="blk blk-attn" x="60" y="50" width="240" height="34" rx="9"/><text class="lbl" x="180" y="66">Projections</text><text class="sub" x="180" y="79">q_t, k_t, v_t from x_t</text></g>
+  <text class="tag" x="12" y="104">Softmax</text>
+  <text class="tag" x="196" y="104">Linear</text>
+  <path class="arrow" d="M92 84 V112"/>
+  <path class="arrow" d="M268 84 V112"/>
+  <g class="layer" data-layer="append"><rect class="blk blk-mem" x="10" y="112" width="164" height="40" rx="9"/><text class="lbl" x="92" y="130">Append k_t, v_t</text><text class="sub" x="92" y="145">one new row per token</text></g>
+  <path class="arrow" d="M92 152 V168"/>
+  <g class="layer" data-layer="cache"><rect class="blk blk-mem" x="10" y="168" width="164" height="56" rx="9"/><text class="lbl" x="92" y="187">KV cache</text><text class="sub" x="92" y="202">t rows of k and v</text><text class="sub" x="92" y="216">grows with t</text></g>
+  <path class="arrow" d="M92 224 V240"/>
+  <g class="layer" data-layer="softread"><rect class="blk blk-attn" x="10" y="240" width="164" height="56" rx="9"/><text class="lbl" x="92" y="259">softmax(q K^T) V</text><text class="sub" x="92" y="274">touches all t rows</text><text class="sub" x="92" y="288">cost grows with t</text></g>
+  <g class="layer" data-layer="update"><rect class="blk blk-ffn" x="186" y="112" width="164" height="40" rx="9"/><text class="lbl" x="268" y="130">S = S + phi(k) v^T</text><text class="sub" x="268" y="145">add one outer product</text></g>
+  <path class="arrow" d="M268 152 V168"/>
+  <g class="layer" data-layer="state"><rect class="blk blk-mem" x="186" y="168" width="164" height="56" rx="9"/><text class="lbl" x="268" y="187">State S and z</text><text class="sub" x="268" y="202">D x M matrix + D vector</text><text class="sub" x="268" y="216">never grows</text></g>
+  <path class="arrow" d="M268 224 V240"/>
+  <g class="layer" data-layer="linread"><rect class="blk blk-attn" x="186" y="240" width="164" height="56" rx="9"/><text class="lbl" x="268" y="259">Read: phi(q)^T S</text><text class="sub" x="268" y="274">divide by phi(q)^T z</text><text class="sub" x="268" y="288">same cost at any t</text></g>
+  <path class="arrow" d="M92 296 V332"/>
+  <path class="arrow" d="M268 296 V332"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="60" y="332" width="240" height="30" rx="8"/><text class="lbl" x="180" y="351">Output o_t, same shape</text></g>
+  <path class="arrow" d="M92 362 V390"/>
+  <path class="arrow" d="M268 362 V390"/>
+  <g class="layer" data-layer="costsoft"><rect class="blk blk-loss" x="10" y="390" width="164" height="50" rx="9"/><text class="lbl" x="92" y="409">Memory per layer</text><text class="sub" x="92" y="424">2 t d numbers</text><text class="sub" x="92" y="435">(multi-head: summed)</text></g>
+  <g class="layer" data-layer="costlin"><rect class="blk blk-ffn" x="186" y="390" width="164" height="50" rx="9"/><text class="lbl" x="268" y="409">Memory per layer</text><text class="sub" x="268" y="424">D M + D numbers</text><text class="sub" x="268" y="435">(per head, fixed)</text></g>
+</svg>

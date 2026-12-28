@@ -1,0 +1,95 @@
+Q: In Longformer, a model with 12 layers uses a sliding window of $w=512$ and no dilation. How far can information travel from the bottom to the top layer?
+A) 512 tokens
+B) $12\times512=6144$ tokens
+C) $512^{12}$ tokens
+D) Only the 512 tokens of the window, regardless of depth
+ANSWER: B
+WHY: Each layer extends the reach by about one window, so the receptive field of $\ell$ stacked layers is $\ell\times w=12\times512=6144$. With dilation $d$ it would be $\ell\times d\times w$.
+---
+Q: What are the three branches of Native Sparse Attention?
+A) Local, global and random attention
+B) Query, key and value attention
+C) Compressed tokens, selected tokens and a sliding window
+D) Dense, MoE and recurrent attention
+ANSWER: C
+WHY: The paper defines $\mathcal C=\{\mathrm{cmp},\mathrm{slc},\mathrm{win}\}$: compression, selection and sliding window for keys and values, each with its own attention and combined by learned gates.
+---
+Q: The NSA gates $g^c_t$ are computed with an MLP followed by a sigmoid. What follows from this?
+A) The three gates must sum to 1
+B) The gates are always exactly 0 or 1
+C) Only one branch can be active per token
+D) Each gate is in $[0,1]$ independently, so they need not sum to 1
+ANSWER: D
+WHY: A separate sigmoid per branch gives values in $[0,1]$ that are independent of each other. With gates $(0.2,0.5,0.9)$ and outputs $(1,2,3)$ the result is $0.2+1.0+2.7=3.9$.
+---
+Q: With NSA's paper configuration ($l=32$, $d=16$, $n=16$ blocks of $l'=64$, $w=512$) and a 16,384-token cache, how many keys are read per decoding step?
+A) About 2,558
+B) 16,384
+C) 1,536
+D) About 1,022
+ANSWER: A
+WHY: Compressed: $\lfloor(16384-32)/16\rfloor=1022$; selected $16\times64=1024$; window $512$; total $1022+1024+512=2558$ (the paper's table rounds to 2,560), a $6.4\times$ reduction.
+---
+Q: Why does NSA sum the block-importance scores over all query heads of a GQA group before choosing blocks?
+A) So that every head picks different blocks and covers more of the sequence
+B) Because softmax requires a sum over heads
+C) So that all heads in the group select the same blocks, keeping the amount of shared KV cache that must be loaded small
+D) To make the gates sum to 1
+ANSWER: C
+WHY: Heads in a group share keys and values. If each head chose its own blocks, the union of choices would have to be read from memory, and the memory saving would shrink. Shared selection avoids that.
+---
+Q: Why does NSA give the sliding window its own branch with its own keys and values?
+A) Local patterns are learned fastest and could dominate training, starving the compression and selection branches of useful gradient
+B) To save memory by sharing keys
+C) Because the window needs a different softmax temperature
+D) So that the window can attend to the future
+ANSWER: A
+WHY: The paper argues that local patterns adapt faster and can dominate the learning process; separating the sources and using independent keys and values prevents shortcut learning and gradient interference between local and long-range pattern recognition.
+---
+Q: As the context length $s\to\infty$ with the paper's compression stride $d=16$, what does the expected decoding speedup of NSA over full attention approach (counting keys read)?
+A) 64
+B) It grows without bound
+C) It stays at 4
+D) 16
+ANSWER: D
+WHY: Keys read are $\lfloor(s-l)/d\rfloor+n l'+w$. The constant part (1,536) becomes negligible and the compressed term is about $s/d$, so the ratio tends to $d=16$. At 64k it is already $11.6\times$.
+---
+Q: In Longformer a classification task puts global attention on the [CLS] token only. Which statement is correct?
+A) Only the [CLS] token attends to the whole sequence
+B) [CLS] attends to every token and every token attends to [CLS]
+C) Every token attends to every other token
+D) [CLS] attends only inside its window
+ANSWER: B
+WHY: The paper makes global attention symmetric: a global token attends to all tokens and all tokens attend to it. Because the number of global tokens is small and independent of $n$, the cost stays $O(n)$.
+---
+Q: In the NSA architecture diagram, where do the block importance scores come from?
+A) A separate learned scoring network
+B) The query's softmax attention weights over the compressed keys
+C) A random sample of blocks
+D) The sliding window's output
+ANSWER: B
+WHY: $\mathbf p^{\mathrm{cmp}}_t=\mathrm{Softmax}(\mathbf q_t^{\top}\tilde K^{\mathrm{cmp}}_t)$ is computed for the compressed branch anyway and is reused (summed onto selection blocks) as the importance score. This is why the scoring costs almost nothing extra.
+---
+Q: In the mask picture, a sliding window of $w=4$ over 16 causal tokens reads 58 pairs and full attention reads 136. What do the two numbers equal?
+A) $4\cdot16-6$ and $16\cdot17/2$
+B) $16\cdot4$ and $16\cdot16$
+C) $4\cdot15$ and $16^2/2$
+D) $58$ and $136$ are not computable by formula
+ANSWER: A
+WHY: Full causal: $16\cdot17/2=136$. Window: the first four rows have $1+2+3+4=10$ pairs and the remaining twelve rows have 4 each: $10+48=58=4\cdot16-6$.
+---
+Q: A key difference between NSA and DeepSeek Sparse Attention (Chapter 59) is that NSA...
+A) selects individual tokens with a separate ReLU indexer trained by a KL loss
+B) is only applied after pretraining
+C) uses no gates
+D) selects blocks using scores from compressed keys and combines three branches with learned gates
+ANSWER: D
+WHY: DSA (as summarised in Chapter 59) uses a separate indexer and top-$k$ token selection added by continued training. NSA scores blocks via its compressed branch, mixes compression, selection and window with gates, and is trained sparse from pretraining.
+---
+Q: A query's attention weights over three compressed keys are $(0.6,0.3,0.1)$. Each compressed key stands for exactly one non-overlapping selection block ($l'=l=d$) and $n=1$. Which block is selected, and why does $l'=l=d$ matter?
+A) Block 3, because the last block is always selected
+B) Block 1; with $l'=l=d$ the block scores simply equal $\mathbf p^{\mathrm{cmp}}$
+C) Block 2; the scores must be re-sorted first
+D) All three blocks, because attention weights are summed
+ANSWER: B
+WHY: When the blocking schemes coincide the paper sets $\mathbf p^{\mathrm{slc}}_t=\mathbf p^{\mathrm{cmp}}_t$, so the best block is the one with weight $0.6$ (block 1). Different block sizes need the overlap-summing rule of equation 9.

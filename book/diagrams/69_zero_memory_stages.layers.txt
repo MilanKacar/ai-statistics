@@ -1,0 +1,61 @@
+ID: base_opt
+TITLE: Optimizer states (baseline)
+SHAPE: $K\Psi$ bytes with $K=12$; for $\Psi=7.5\times10^9$ that is $90$ GB per GPU
+DOES: Adam keeps three fp32 arrays for every parameter: a master copy of the weights (4 bytes), the momentum (4 bytes) and the variance (4 bytes). In plain data parallelism every GPU keeps all of it, identical on every GPU. Example: 4 + 4 + 4 = 12 bytes per parameter, so 7.5B parameters need $12\times7.5\text{e}9=90$ GB.
+MATH: $K = 4+4+4 = 12$
+CONNECTS: Used only in the optimizer step at the end of each training step; the forward and backward passes never read it. That is exactly why ZeRO can split it first.
+WHY: It is the biggest of the three blocks (75 percent of the 120 GB), so partitioning it first gives the biggest saving for no extra communication.
+---
+ID: base_grads
+TITLE: Gradients (baseline)
+SHAPE: $2\Psi$ bytes (fp16), $15$ GB for 7.5B parameters
+DOES: One fp16 gradient per parameter, produced by the backward pass. After the all-reduce every GPU holds the same averaged gradient.
+CONNECTS: Written by backward, averaged across GPUs, then read once by the optimizer.
+WHY: A GPU only needs the gradient of the parameters it will update. Once ZeRO gives each GPU a slice of the parameters to update, the rest of the gradient is dead weight.
+---
+ID: base_params
+TITLE: Parameters (baseline)
+SHAPE: $2\Psi$ bytes (fp16), $15$ GB for 7.5B parameters
+DOES: The fp16 working copy of the weights used in forward and backward. Replicated on every GPU. The three blocks together give the paper's total: $2\Psi+2\Psi+K\Psi=16\Psi=120$ GB.
+MATH: $2\Psi+2\Psi+K\Psi=16\Psi$. Example: $16\times7.5\text{e}9\ \text{bytes}=120$ GB, far above a 32 GB V100.
+CONNECTS: Read by every layer in forward and backward; replaced by the updated copy after each optimizer step.
+WHY: Parameters are needed at every layer, but only one layer at a time, which is what ZeRO-3 exploits.
+---
+ID: zero1
+TITLE: ZeRO-1 (partition optimizer states, Pos)
+SHAPE: $4\Psi+K\Psi/N_d$ bytes
+DOES: The optimizer states are cut into $N_d$ equal shards; GPU $i$ stores and updates shard $i$ only. Parameters and gradients stay replicated. The paper's figure: 31.4 GB per GPU for 7.5B parameters and $N_d=64$.
+MATH: $4\Psi+\dfrac{K\Psi}{N_d}$. Example: $30+90/64=31.41$ GB. The limit for large $N_d$ is $4\Psi$, a 4x saving.
+CONNECTS: After the usual gradient averaging each GPU updates only its own shard of the weights and then all-gathers the new weights from the others.
+WHY: Same communication as ordinary data parallelism, because an all-reduce is already "reduce-scatter then all-gather".
+---
+ID: zero2
+TITLE: ZeRO-2 (also partition gradients, Pos+g)
+SHAPE: $2\Psi+(2+K)\Psi/N_d$ bytes
+DOES: Each gradient is reduced only onto the GPU that owns that slice and is freed everywhere else. Parameters are still replicated. The paper's figure: 16.6 GB per GPU for 7.5B parameters and $N_d=64$.
+MATH: $2\Psi+\dfrac{14\Psi}{N_d}$. Example: $15+105/64=16.64$ GB. The limit for large $N_d$ is $2\Psi$, an 8x saving.
+CONNECTS: Gradients are produced layer by layer during backward and sent to their owners as soon as they exist (reduce-scatter), so they never pile up.
+WHY: A full gradient copy on every GPU is wasted: only the owner uses it.
+---
+ID: zero3
+TITLE: ZeRO-3 (also partition parameters, Pos+g+p)
+SHAPE: $16\Psi/N_d$ bytes
+DOES: The parameters themselves are sharded. A GPU keeps only its own slice permanently and fetches the others when a layer needs them. The paper's figure: 1.9 GB per GPU for 7.5B parameters and $N_d=64$, a 64x reduction.
+MATH: $\dfrac{(2+2+K)\Psi}{N_d}=\dfrac{16\Psi}{N_d}$. Example: $120/64=1.875$ GB. Memory now falls linearly with the number of GPUs.
+CONNECTS: See the second diagram for the fetch-compute-discard rhythm.
+WHY: Removes the last replicated block, so total model size is limited only by the total memory of the whole cluster (the paper's 1 trillion parameters on 1024 GPUs claim).
+---
+ID: comm
+TITLE: Communication volume
+SHAPE: elements moved per GPU per step, in units of $\Psi$
+DOES: Baseline data parallelism all-reduces the gradients: $2\Psi$ (a reduce-scatter of $\Psi$ plus an all-gather of $\Psi$). ZeRO-1 and ZeRO-2 do the same two collectives in a different order, so the volume is still $2\Psi$. ZeRO-3 adds one more all-gather of the parameters for the backward pass on top of the forward one, giving $3\Psi$, which is 1.5x.
+MATH: $2\Psi\ \to\ 2\Psi\ \to\ 3\Psi$. Example: at 2 bytes per element and $\Psi=7.5\text{e}9$, that is 30 GB versus 45 GB per GPU per step, about 2.4 s versus 3.6 s at 12.5 GB/s if nothing overlapped (my arithmetic; in practice communication overlaps with compute).
+CONNECTS: The extra traffic of ZeRO-3 happens during forward and backward, where it can be overlapped with computation.
+WHY: The paper's main systems claim: you pay at most 50 percent more traffic to get a memory reduction proportional to $N_d$.
+---
+ID: residual
+TITLE: Residual memory (ZeRO-R)
+SHAPE: activations, temporary buffers, fragmented free space
+DOES: Everything that is not parameters, gradients or optimizer states. The paper treats it separately with ZeRO-R: partition activation checkpoints across model-parallel GPUs, use constant-size buffers, and defragment memory. Example: the paper quotes about 60 GB of activations for a 1.5B GPT-2 at sequence length 1K and batch 32, reduced to about 8 GB with activation checkpointing.
+CONNECTS: Independent of the ZeRO-DP stages; it becomes the next bottleneck once model states are partitioned.
+WHY: A model whose states fit can still run out of memory on activations, so both halves are needed.

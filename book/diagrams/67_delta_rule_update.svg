@@ -1,0 +1,22 @@
+<svg viewBox="0 0 360 392" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gated delta rule: read the old value stored under a key, erase it, decay, then write the new value">
+  <g class="layer" data-layer="sprev"><rect class="blk blk-mem" x="40" y="8" width="180" height="36" rx="9"/><text class="lbl" x="130" y="25">State S(t-1)</text><text class="sub" x="130" y="38">d_v x d_k memory table</text></g>
+  <path class="arrow" d="M130 44 V60"/>
+  <g class="layer" data-layer="read"><rect class="blk blk-attn" x="40" y="60" width="180" height="40" rx="9"/><text class="lbl" x="130" y="78">Read old value</text><text class="sub" x="130" y="93">v_old = S k_t</text></g>
+  <path class="arrow" d="M130 100 V116"/>
+  <g class="layer" data-layer="erase"><rect class="blk blk-loss" x="40" y="116" width="180" height="40" rx="9"/><text class="lbl" x="130" y="134">Erase it (strength beta)</text><text class="sub" x="130" y="149">S - beta v_old k^T</text></g>
+  <path class="arrow" d="M130 156 V172"/>
+  <g class="layer" data-layer="decay"><rect class="blk blk-mem" x="40" y="172" width="180" height="40" rx="9"/><text class="lbl" x="130" y="190">Decay gate alpha</text><text class="sub" x="130" y="205">shrink the whole table</text></g>
+  <path class="arrow" d="M130 212 V228"/>
+  <g class="layer" data-layer="write"><rect class="blk blk-ffn" x="40" y="228" width="180" height="40" rx="9"/><text class="lbl" x="130" y="246">Write new value</text><text class="sub" x="130" y="261">+ beta v_t k^T</text></g>
+  <path class="arrow" d="M130 268 V284"/>
+  <g class="layer" data-layer="snew"><rect class="blk blk-mem" x="40" y="284" width="180" height="36" rx="9"/><text class="lbl" x="130" y="301">State S(t)</text><text class="sub" x="130" y="314">same size as before</text></g>
+  <path class="arrow" d="M130 320 V336"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="40" y="336" width="180" height="40" rx="9"/><text class="lbl" x="130" y="354">Read-out</text><text class="sub" x="130" y="369">o_t = S(t) q_t</text></g>
+  <g class="layer" data-layer="inputs"><rect class="blk blk-io" x="240" y="56" width="110" height="216" rx="9"/><text class="lbl" x="295" y="72">Inputs at t</text><text class="sub" x="295" y="88">key k_t</text><text class="sub" x="295" y="142">beta_t, k_t</text><text class="sub" x="295" y="196">alpha_t</text><text class="sub" x="295" y="250">beta_t, v_t, k_t</text></g>
+  <path class="skip" d="M240 80 H220"/>
+  <path class="skip" d="M240 136 H220"/>
+  <path class="skip" d="M240 192 H220"/>
+  <path class="skip" d="M240 248 H220"/>
+  <g class="layer" data-layer="query"><rect class="blk blk-io" x="240" y="336" width="110" height="40" rx="9"/><text class="lbl" x="295" y="354">Query q_t</text><text class="sub" x="295" y="369">unit length</text></g>
+  <path class="skip" d="M240 356 H220"/>
+</svg>

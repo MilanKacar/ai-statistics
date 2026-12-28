@@ -1,0 +1,95 @@
+Q: According to the Llama 3 paper, what mainly drives its performance gains over Llama 2?
+A) A new attention mechanism
+B) Improvements in data quality and diversity and increased training scale
+C) A mixture-of-experts architecture
+D) A switch from decoder-only to encoder-decoder
+ANSWER: B
+WHY: The paper says Llama 3 uses a standard dense Transformer that does not deviate significantly from Llama 2; gains come mainly from data and scale.
+---
+Q: Which edit lists the Llama 3 paper as a change relative to Llama 2?
+A) Grouped-query attention with 8 key-value heads
+B) Replacing RMSNorm by LayerNorm
+C) Adding an encoder
+D) Using ReLU in the FFN
+ANSWER: A
+WHY: The listed changes are GQA with 8 KV heads, a document-boundary attention mask, a 128K vocabulary and a RoPE base of 500,000.
+---
+Q: In a pre-norm block, which expression describes the first residual step?
+A) $h=\mathrm{RMSNorm}(x+\mathrm{Attn}(x))$
+B) $h=x+\mathrm{Attn}(\mathrm{RMSNorm}(x))$
+C) $h=\mathrm{Attn}(x)$
+D) $h=\mathrm{RMSNorm}(x)+\mathrm{Attn}(x)$
+ANSWER: B
+WHY: Only the sub-layer's input is normalized; the stream $x$ is added back unchanged. Option A is the post-norm form of Chapter 60.
+---
+Q: $x=(3,4)$ goes through RMSNorm with gain 1 and $\epsilon=0$. The output is approximately
+A) $(0.6,0.8)$
+B) $(0.849,1.131)$
+C) $(-1,1)$
+D) $(1.5,2)$
+ANSWER: B
+WHY: Mean square $=12.5$, RMS $=3.536$; $3/3.536=0.849$ and $4/3.536=1.131$. Option C is LayerNorm (it subtracts the mean 3.5).
+---
+Q: RoPE is applied to
+A) the token embeddings only, once at the input
+B) queries and keys at every layer
+C) queries, keys and values at every layer
+D) the output logits
+ANSWER: B
+WHY: Rotating $Q$ and $K$ makes the dot product depend on the position difference; values are not rotated and nothing is added at the input.
+---
+Q: A query at position 9 and a key at position 4 use one RoPE pair with $\omega=0.5$ and both start as $(1,0)$. The score is
+A) $\cos 2.5\approx-0.80$
+B) $\cos 4.5\approx-0.21$
+C) $\cos 6.5\approx0.98$
+D) $0$
+ANSWER: A
+WHY: Only the gap counts: $(9-4)\cdot0.5=2.5$ rad.
+---
+Q: For Llama 3 8B (32 layers, 8 KV heads, head width 128, bf16), the KV cache per token is
+A) 16 KiB
+B) 64 KiB
+C) 128 KiB
+D) 512 KiB
+ANSWER: C
+WHY: $2\cdot32\cdot8\cdot128\cdot2=131{,}072$ bytes $=128$ KiB. Full multi-head attention with 32 KV heads would be 512 KiB.
+---
+Q: For one 128K-token sequence on Llama 3 8B (GQA), the KV cache is about
+A) 1 GiB
+B) 4 GiB
+C) 16 GiB
+D) 64 GiB
+ANSWER: C
+WHY: $131072\text{ bytes}\cdot131072\text{ tokens}=16$ GiB. Without GQA it would be 64 GiB.
+---
+Q: In the inference diagram, why is the decode phase memory-bound while prefill is not?
+A) Decode uses a different network
+B) Decode processes one token per step, so every step must read all the weights and the whole cache for very little arithmetic
+C) Decode has no softmax
+D) Prefill uses the KV cache and decode does not
+ANSWER: B
+WHY: Prefill multiplies large matrices by many token rows at once (compute-bound). A decode step multiplies the same weights by a single row, so memory traffic dominates.
+---
+Q: Which sentence about the SwiGLU FFN is correct?
+A) It has two weight matrices and a ReLU
+B) It has three weight matrices; one branch passes through SiLU and gates the other elementwise
+C) It is used only in the 405B model
+D) It replaces attention
+ANSWER: B
+WHY: $\mathrm{FFN}(x)=(\mathrm{SiLU}(xW_1)\odot xW_3)W_2$; the paper lists SwiGLU as the activation for all three sizes.
+---
+Q: For the 8B model, one block's attention weights ($W_Q,W_K,W_V,W_O$) number
+A) 16,777,216
+B) 41,943,040
+C) 67,108,864
+D) 176,160,768
+ANSWER: B
+WHY: $16{,}777{,}216+4{,}194{,}304+4{,}194{,}304+16{,}777{,}216=41{,}943{,}040$. Option C would be four full $4096\times4096$ matrices (no GQA); option D is the FFN.
+---
+Q: Using the Table 3 configuration and an untied LM head, the formula-based parameter count of the 8B model is about
+A) 6.0 B
+B) 7.5 B
+C) 8.03 B
+D) 9.5 B
+ANSWER: C
+WHY: Blocks $32\cdot218.1\text{M}=6.98$ B plus embedding and head $2\cdot0.524$ B gives 8.03 B. A tied head would give about 7.5 B.
