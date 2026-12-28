@@ -212,7 +212,7 @@ $$\sum_a \pi(a)\,\nabla\log\pi(a) = \sum_a \pi(a)\cdot\frac{1}{\pi(a)}\cdot(\pm 
 
 So with a constant baseline $b$,
 
-$$\mathbb{E}[\nabla\log\pi \cdot b] = b\sum_a \pi(a)\nabla\log\pi(a) = b \times 0 = 0.$$
+$$\begin{aligned}\mathbb{E}[\nabla\log\pi \cdot b] &= b\sum_a \pi(a)\nabla\log\pi(a)\\ &= b \times 0 = 0.\end{aligned}$$
 
 Numerically: $0.7 \times (1/0.7) - 0.3\times(1/0.3) = 1 - 1 = 0$, and multiplying by $b=5$ still gives $0$. Therefore subtracting any constant baseline shifts the gradient estimate sample-by-sample but leaves its *expectation* identical - the estimator stays unbiased while its variance drops.
 

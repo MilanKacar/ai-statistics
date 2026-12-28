@@ -26,7 +26,7 @@ When do these two coincide? Precisely when the units taking $X=x$ are not otherw
 
 A **DAG** is a graph with nodes (variables) and directed arrows (direct causal effects), with no cycles (nothing causes itself, even indirectly). Its power is that it encodes **conditional independence** assumptions in a form you can reason about and that a computer can check. Recall Chapter 3's chain rule and independence: a DAG is essentially a *factorization statement* - it says the joint distribution factorizes over each node's parents:
 
-$$P(x_1,\dots,x_n) = \prod_i P\big(x_i \mid \text{parents}(x_i)\big)$$
+$$\begin{aligned}P(x_1,\dots,x_n) &= \prod_i P\big(x_i \mid \\ &\qquad \text{parents}(x_i)\big)\end{aligned}$$
 
 **Reading it piece by piece:**
 - **$P(x_1,\dots,x_n)$** - the full joint distribution over all $n$ variables, the thing the DAG claims to encode.

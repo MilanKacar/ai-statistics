@@ -375,3 +375,11 @@ mark.hl-blue{background:var(--hl-blue);}
 ::-webkit-scrollbar-track{background:transparent;}
 ::-webkit-scrollbar-thumb{background:var(--border); border-radius:999px; border:2px solid transparent; background-clip:padding-box;}
 ::-webkit-scrollbar-thumb:hover{background:var(--ink-muted); background-clip:padding-box;}
+/* ---------- formulas: never scroll sideways; long ones wrap onto several lines ---------- */
+html,body{overflow-x:hidden; max-width:100%;}
+.article mjx-container{max-width:100%;}
+.article mjx-container[display="true"]{margin:1.1em 0 !important; overflow-x:visible; overflow-y:visible;}
+.article{overflow-wrap:anywhere;}
+.article table{display:block; max-width:100%;}
+.article pre{white-space:pre-wrap; word-break:break-word;}
+.article img{max-width:100%; height:auto;}

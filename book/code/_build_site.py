@@ -84,9 +84,13 @@ PAGE_SHELL = """<!doctype html>
 <title>{title}</title>
 <link rel="stylesheet" href="{root}assets/app.css">
 <script>
-window.MathJax = {{ tex: {{ inlineMath: [['$','$']], displayMath: [['$$','$$']], processEscapes: true }} }};
+window.MathJax = {{
+  tex: {{ inlineMath: [['$','$']], displayMath: [['$$','$$']], processEscapes: true }},
+  chtml: {{ displayOverflow: 'linebreak', linebreaks: {{ inline: true, width: 'container', lineleading: 0.2 }} }},
+  options: {{ enableMenu: false }}
+}};
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
 </head>
 <body data-chapter="{chapter_id}">
 <div class="topbar">
