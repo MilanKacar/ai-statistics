@@ -18,13 +18,24 @@ and open:  http://localhost:8000/
 import os
 import re
 import shutil
+import json
+import sys
 import markdown
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _content
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # book/
 CHAPTERS_DIR = os.path.join(BASE, "chapters")
 IMAGES_DIR = os.path.join(BASE, "images")
 ASSETS_DIR = os.path.join(BASE, "site_assets")
 SITE_DIR = os.path.join(BASE, "site")
+QUIZ_DIR = os.path.join(BASE, "quizzes")
+PROB_DIR = os.path.join(BASE, "problems")
+
+
+def json_for_script(obj):
+    return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+
 
 BLOCK_TAGS = ("p", "li", "blockquote", "h2", "h3")
 
@@ -160,6 +171,9 @@ window.MathJax = {{
 </div>
 
 <script src="{root}assets/app.js"></script>
+<script src="{root}assets/quiz.js"></script>
+<script src="{root}assets/problems.js"></script>
+<script src="{root}assets/labs.js"></script>
 </body>
 </html>
 """
@@ -229,6 +243,9 @@ def build_sidebar(titles, md_files, current_fname, chapter_href_prefix):
                 )
             )
         out.append("</ul></details>")
+    pb_href = "../problems.html" if chapter_href_prefix == "" else "problems.html"
+    out.append('<details open><summary>Practice</summary><ul><li class="{0}" data-title="probability problem bank quant interview"><a href="{1}">Probability Problem Bank (quant interviews)</a></li></ul></details>'.format(
+        "current" if current_fname == "__problems__" else "", pb_href))
     return "\n".join(out)
 
 
@@ -268,6 +285,11 @@ def build():
         html_body = mark_figures_for_rail(html_body)
         html_body = inject_block_ids(html_body)
 
+        quiz_path = os.path.join(QUIZ_DIR, fname[:2] + ".txt")
+        if os.path.exists(quiz_path):
+            qs = _content.parse_quiz(quiz_path)
+            html_body += '\n<section class="quiz" id="quiz"></section>\n<script type="application/json" id="quizdata">' + json_for_script(qs) + '</script>\n'
+
         title = titles[fname]
         chapter_id = fname[:-3]
 
@@ -302,6 +324,23 @@ browser) - click the 📒 My Notes button any time to review everything you've m
     with open(os.path.join(SITE_DIR, "index.html"), "w", encoding="utf-8") as f:
         f.write(index_page)
     print("built index.html")
+
+    problems = _content.load_all_problems(PROB_DIR) if os.path.isdir(PROB_DIR) else []
+    pb_body = (
+        '<h1>Probability Problem Bank - quant-interview style</h1>'
+        '<p>{n} problems with progressive hints, full solutions and progress tracking. They are original write-ups of the classic '
+        'question types used in quantitative-trading and quant-research interviews (market making, expectation games, dice/cards/coins, '
+        'random walks, Bayes, order statistics, betting). The <b>style</b> label tells you the flavor, not the origin. '
+        'Try each one for a few minutes, open a hint only when stuck, and tick the problem when you solved it - progress is saved in this browser.</p>'
+        '<div id="pbank"></div>'
+        '<script type="application/json" id="pbtopics">{topics}</script>'
+        '<script type="application/json" id="pbdata">{data}</script>'
+    ).format(n=len(problems), topics=json_for_script(_content.TOPICS), data=json_for_script(problems))
+    sb = build_sidebar(titles, md_files, current_fname="__problems__", chapter_href_prefix="chapters/")
+    with open(os.path.join(SITE_DIR, "problems.html"), "w", encoding="utf-8") as f:
+        f.write(PAGE_SHELL.format(title="Probability Problem Bank", body=pb_body, root="", chapter_id="__problems__",
+                                  sidebar_parts=sb, prev_link="", next_link=""))
+    print("built problems.html with", len(problems), "problems")
 
     print(f"\nSite built at {SITE_DIR}")
     print("Serve it with:  python3 -m http.server 8000 --directory \"%s\"" % SITE_DIR)

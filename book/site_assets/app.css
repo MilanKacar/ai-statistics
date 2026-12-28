@@ -383,3 +383,48 @@ html,body{overflow-x:hidden; max-width:100%;}
 .article table{display:block; max-width:100%;}
 .article pre{white-space:pre-wrap; word-break:break-word;}
 .article img{max-width:100%; height:auto;}
+
+/* ---------- chapter quizzes ---------- */
+.quiz{margin-top:56px; padding-top:8px; border-top:2px solid var(--accent);}
+.quizintro{color:var(--ink-soft); font-size:14px;}
+.quizscore{position:sticky; top:56px; z-index:5; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 14px; font-size:13px; margin:12px 0; box-shadow:var(--shadow-sm);}
+.quizq{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px 18px; margin:16px 0; box-shadow:var(--shadow-sm);}
+.quizqtext{display:flex; gap:12px; font-weight:600; margin-bottom:10px;}
+.quizqtext p{margin:0;}
+.quizn{flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:var(--accent); color:var(--accent-text); display:inline-flex; align-items:center; justify-content:center; font-size:13px;}
+.quizopts{display:grid; gap:8px;}
+.quizopt{display:flex; gap:10px; align-items:flex-start; text-align:left; width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--code-bg); color:var(--ink); cursor:pointer; font:inherit; font-size:14.5px; transition:border-color .12s, background-color .12s;}
+.quizopt:hover:not(:disabled){border-color:var(--accent);}
+.quizopt:disabled{cursor:default;}
+.quizlet{flex:0 0 auto; font-weight:800; color:var(--ink-muted);}
+.quizotext{min-width:0; overflow-wrap:anywhere;}
+.quizopt.right{border-color:#22a35a; background:color-mix(in srgb,#22a35a 16%,transparent);}
+.quizopt.wrong{border-color:#dc2626; background:color-mix(in srgb,#dc2626 14%,transparent);}
+.quizexp{margin-top:12px; padding:10px 14px; border-left:3px solid var(--accent); background:color-mix(in srgb,var(--accent) 7%,transparent); border-radius:0 10px 10px 0; font-size:14.5px;}
+
+/* ---------- problem bank ---------- */
+.pbbar{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:16px 0;}
+.pbbar input,.pbbar select{padding:9px 10px; border-radius:10px; border:1px solid var(--border); background:var(--code-bg); color:var(--ink); font:inherit; font-size:13.5px; min-width:0;}
+.pbbar input{grid-column:1/-1;}
+.pbbar button{grid-column:1/-1;}
+.pbstat{font-size:13px; color:var(--ink-soft); margin:6px 0 12px;}
+.pbcard{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin:14px 0; box-shadow:var(--shadow-sm);}
+.pbcard.solved{border-color:#22a35a; background:color-mix(in srgb,#22a35a 5%,var(--panel));}
+.pbhead{display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; margin-bottom:8px;}
+.pbid{font-family:"JetBrains Mono",Menlo,Consolas,monospace; font-size:11px; color:var(--ink-muted);}
+.pbtag{font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--border); color:var(--ink-soft);}
+.pbtag.alt{border-style:dashed;}
+.pbtag.lvl1,.pbtag.lvl2{border-color:#22a35a; color:#22a35a;}
+.pbtag.lvl3{border-color:#d9a400; color:#d9a400;}
+.pbtag.lvl4,.pbtag.lvl5{border-color:#dc2626; color:#dc2626;}
+.pbq p{margin:.4em 0;}
+.pbhint{margin:8px 0; padding:8px 12px; border-left:3px solid #d9a400; background:color-mix(in srgb,#d9a400 8%,transparent); border-radius:0 8px 8px 0; font-size:14.5px;}
+.pbhint p,.pbfull p,.pbfinal p{margin:.3em 0; display:inline;}
+.pbsol{margin-top:10px; padding:10px 14px; border-left:3px solid var(--accent); background:color-mix(in srgb,var(--accent) 7%,transparent); border-radius:0 10px 10px 0; font-size:14.5px;}
+.pbfinal{margin-bottom:8px;}
+.pbcard .labbtn{background:transparent; color:var(--ink); border:1.5px solid var(--btn2-border); padding:7px 12px; border-radius:999px; font-size:12.5px; cursor:pointer; font-family:inherit;}
+.pbcard .labbtn:hover{border-color:var(--accent); color:var(--accent);}
+#pbMore,.pbbar .labbtn{cursor:pointer;}
+.pbbar .labbtn,#pbMore{background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--btn-bg); padding:9px 16px; border-radius:999px; font-size:13px; font-weight:600; font-family:inherit;}
+.pbbar .labbtn.secondary{background:transparent; color:var(--ink); border:1.5px solid var(--btn2-border);}
+#quizReset{background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--btn-bg); padding:9px 16px; border-radius:999px; font-weight:600; cursor:pointer; font-family:inherit;}

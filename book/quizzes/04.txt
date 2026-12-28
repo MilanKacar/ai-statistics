@@ -1,0 +1,15 @@
+Q: A test has $P(+\mid D)=0.9$ and false-positive rate $0.1$; prevalence is $1\%$. What is $P(D\mid +)$ approximately?
+A) 90%
+B) 8.3%
+C) 50%
+D) 1%
+ANSWER: B
+WHY: $P(D\mid+)=\frac{0.9\cdot0.01}{0.9\cdot0.01+0.1\cdot0.99}\approx 0.083$.
+---
+Q: Two fair dice are rolled. Probability of sum 7?
+A) 1/12
+B) 1/6
+C) 1/36
+D) 1/9
+ANSWER: B
+WHY: 6 of 36 outcomes.
