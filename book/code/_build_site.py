@@ -117,6 +117,7 @@ window.MathJax = {{
     <a href="{root}index.html">Statistics for AI</a>
   </div>
   <div class="right">
+    <a class="iconbtn" href="{root}progress.html" aria-label="My progress"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="txt">Progress</span></a>
     <button class="iconbtn" id="btnNotesPanel" aria-label="My notes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg><span class="txt">Notes</span></button>
     <button class="iconbtn sq" id="btnTheme" title="Light or dark"><svg class="ico themeicon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ico themeicon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
   </div>
@@ -382,6 +383,26 @@ def build():
         f.write(PAGE_SHELL.format(title="Probability Problem Bank", body=pb_body, root="", chapter_id="__problems__",
                                   sidebar_parts=sb, prev_link="", next_link=""))
     print("built problems.html with", len(problems), "problems")
+
+    # progress page: filled in by persist.js from what the reader has allowed us to remember
+    rows = []
+    for part_title, num_range in PARTS:
+        for fname in md_files:
+            if int(fname[:2]) in num_range:
+                qp = os.path.join(QUIZ_DIR, fname[:2] + ".txt")
+                nq = len(_content.parse_quiz(qp)) if os.path.exists(qp) else 0
+                rows.append({"id": fname[:-3], "title": titles[fname], "part": part_title, "q": nq})
+    pg_body = (
+        '<h1>Your progress</h1>'
+        '<p>What you have opened, which chapters you read to the end, and how your quizzes went. This lives only in this browser, and only for the things you allowed it to remember.</p>'
+        '<div id="progressPage"></div>'
+        '<script type="application/json" id="pgdata">' + json_for_script({"chapters": rows, "problems": len(problems)}) + '</script>'
+    )
+    sb = build_sidebar(titles, md_files, current_fname="__progress__", chapter_href_prefix="chapters/")
+    with open(os.path.join(SITE_DIR, "progress.html"), "w", encoding="utf-8") as f:
+        f.write(PAGE_SHELL.format(title="Your progress", body=pg_body, root="", chapter_id="__progress__",
+                                  sidebar_parts=sb, prev_link="", next_link=""))
+    print("built progress.html")
 
     print(f"\nSite built at {SITE_DIR}")
     print("Serve it with:  python3 -m http.server 8000 --directory \"%s\"" % SITE_DIR)

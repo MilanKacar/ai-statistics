@@ -7,6 +7,9 @@
   var chap = document.body.getAttribute("data-chapter");
   var KEY = "quiz:" + chap;
   var state = { answers: {}, best: 0 };
+  var AKEY = "quizans:" + chap;
+  var restored = {};
+  try { restored = JSON.parse(SAStore.get(AKEY) || "{}") || {}; } catch (e) { restored = {}; }
   try { var s = JSON.parse(SAStore.get(KEY) || "null"); if (s) state.best = s.best || 0; } catch (e) {}
   var letters = ["A", "B", "C", "D", "E"];
 
@@ -24,7 +27,7 @@
   function esc(t) { return t; } // content is trusted, may contain $math$ and <code>
   function render() {
     var h = '<h2 id="quiz-title">Check your understanding - ' + Q.length + '-question quiz</h2>' +
-      '<p class="quizintro">Tap an answer for instant feedback and a worked explanation. Your best score is saved in this browser.</p>' +
+      '<p class="quizintro">Tap an answer for instant feedback and a worked explanation. If you let the book remember your quiz answers, they and your best score are still here next time.</p>' +
       '<div class="quizscore" id="quizscore"></div>';
     Q.forEach(function (q, i) {
       h += '<div class="quizq" data-i="' + i + '"><div class="quizqtext"><span class="quizn">' + (i + 1) + '</span><div>' + esc(q.q) + '</div></div><div class="quizopts">';
@@ -40,7 +43,12 @@
     holder.querySelectorAll(".quizopt").forEach(function (b) { b.addEventListener("click", onPick); });
     holder.querySelectorAll(".quizCheck").forEach(function (b) { b.addEventListener("click", onTyped); });
     holder.querySelectorAll(".quizInput").forEach(function (inp) { inp.addEventListener("keydown", function (e) { if (e.key === "Enter") onTyped({ currentTarget: inp }); }); });
-    document.getElementById("quizReset").addEventListener("click", function () { state.answers = {}; render(); updScore(); });
+    document.getElementById("quizReset").addEventListener("click", function () { state.answers = {}; SAStore.remove(AKEY); render(); updScore(); });
+    Object.keys(restored).forEach(function (i) {
+      var qe = holder.querySelector('.quizq[data-i="' + i + '"]'), jb = qe && qe.querySelector('.quizopt[data-j="' + restored[i] + '"]');
+      if (jb) jb.click();
+    });
+    restored = {};
     updScore();
     if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([holder]);
   }
@@ -60,6 +68,7 @@
     var b = ev.currentTarget, qEl = b.closest(".quizq"), i = +qEl.getAttribute("data-i"), j = +b.getAttribute("data-j");
     if (state.answers[i] !== undefined) return;
     state.answers[i] = j;
+    try { SAStore.set(AKEY, JSON.stringify(state.answers)); } catch (e) {}
     var q = Q[i];
     qEl.querySelectorAll(".quizopt").forEach(function (ob, k) {
       ob.disabled = true; var ti = qEl.querySelector(".quizInput"); if (ti) { ti.disabled = true; qEl.querySelector(".quizCheck").disabled = true; }
