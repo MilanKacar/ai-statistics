@@ -464,3 +464,12 @@ figure.arch .archpanel:empty::before{content:"Tap any block in the diagram (or p
 .arch svg g.layer{cursor:pointer; transition:opacity .2s;}
 .arch svg g.layer:hover .blk{stroke-width:2.6;}
 .arch svg g.layer.active .blk{stroke:var(--accent); stroke-width:3.4; filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 60%,transparent));}
+
+/* typed-answer checking */
+.pbtry,.quiztype{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0;}
+.pbInput,.quizInput{flex:1 1 200px; min-width:0; padding:9px 12px; border-radius:10px; border:1.5px solid var(--border); background:var(--code-bg); color:var(--ink); font:inherit; font-size:14px;}
+.pbInput:focus,.quizInput:focus{outline:none; border-color:var(--accent);}
+.quizCheck{background:transparent; color:var(--ink); border:1.5px solid var(--btn2-border); border-radius:999px; padding:7px 14px; font:600 12.5px inherit; cursor:pointer;}
+.pbfb,.quizfb{font-size:13px; flex:1 1 100%;}
+.pbfb.good{color:#16a34a; font-weight:600;} .pbfb.bad,.quizfb{color:#dc2626;}
+.pbnote{font-size:12.5px; color:var(--ink-muted); margin:8px 0;}

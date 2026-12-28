@@ -10,6 +10,17 @@
   try { var s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) state.best = s.best || 0; } catch (e) {}
   var letters = ["A", "B", "C", "D", "E"];
 
+  function numOptions(q) {
+    if (!window.NumCheck || q._no !== undefined) return q._no;
+    var vals = [];
+    q.options.forEach(function (o) {
+      var c = NumCheck.pureNumeric(o) ? NumCheck.candidates(o) : [];
+      vals.push(c.length === 1 ? c : null);
+    });
+    var ok = vals.filter(function (v) { return v; }).length;
+    q._no = ok >= 3 && ok === q.options.length ? vals : null;
+    return q._no;
+  }
   function esc(t) { return t; } // content is trusted, may contain $math$ and <code>
   function render() {
     var h = '<h2 id="quiz-title">Check your understanding - ' + Q.length + '-question quiz</h2>' +
@@ -20,14 +31,30 @@
       q.options.forEach(function (o, j) {
         h += '<button class="quizopt" data-j="' + j + '"><span class="quizlet">' + letters[j] + '</span><span class="quizotext">' + esc(o) + '</span></button>';
       });
-      h += '</div><div class="quizexp" hidden></div></div>';
+      h += '</div>';
+      if (numOptions(q)) h += '<div class="quiztype"><input class="quizInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Or type your answer (1/6, 0.1667, 16.7% ...)"><button class="quizCheck">Check</button><span class="quizfb" aria-live="polite"></span></div>';
+      h += '<div class="quizexp" hidden></div></div>';
     });
     h += '<div class="labrow"><button class="labbtn" id="quizReset">Retry quiz</button></div>';
     holder.innerHTML = h;
     holder.querySelectorAll(".quizopt").forEach(function (b) { b.addEventListener("click", onPick); });
+    holder.querySelectorAll(".quizCheck").forEach(function (b) { b.addEventListener("click", onTyped); });
+    holder.querySelectorAll(".quizInput").forEach(function (inp) { inp.addEventListener("keydown", function (e) { if (e.key === "Enter") onTyped({ currentTarget: inp }); }); });
     document.getElementById("quizReset").addEventListener("click", function () { state.answers = {}; render(); updScore(); });
     updScore();
     if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([holder]);
+  }
+  function onTyped(ev) {
+    var qEl = ev.currentTarget.closest(".quizq"), i = +qEl.getAttribute("data-i"), q = Q[i];
+    if (state.answers[i] !== undefined) return;
+    var inp = qEl.querySelector(".quizInput"), fb = qEl.querySelector(".quizfb"), vals = numOptions(q), t = inp.value.trim();
+    if (!t) return;
+    var parsed = NumCheck.parseTyped(t);
+    if (!parsed.length) { fb.textContent = "I could not read that as a number."; return; }
+    for (var k = 0; k < vals.length; k++) {
+      if (NumCheck.check(t, vals[k]).ok) { qEl.querySelector('.quizopt[data-j="' + k + '"]').click(); return; }
+    }
+    fb.textContent = "None of the options equals " + NumCheck.pretty(parsed[0].v) + ". Re-check your calculation, or just pick an option.";
   }
   function onPick(ev) {
     var b = ev.currentTarget, qEl = b.closest(".quizq"), i = +qEl.getAttribute("data-i"), j = +b.getAttribute("data-j");
@@ -35,7 +62,7 @@
     state.answers[i] = j;
     var q = Q[i];
     qEl.querySelectorAll(".quizopt").forEach(function (ob, k) {
-      ob.disabled = true;
+      ob.disabled = true; var ti = qEl.querySelector(".quizInput"); if (ti) { ti.disabled = true; qEl.querySelector(".quizCheck").disabled = true; }
       if (k === q.answer) ob.classList.add("right");
       else if (k === j) ob.classList.add("wrong");
     });

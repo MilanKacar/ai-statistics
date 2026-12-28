@@ -176,6 +176,7 @@ window.MathJax = {{
 </div>
 
 <script src="{root}assets/app.js"></script>
+<script src="{root}assets/numcheck.js"></script>
 <script src="{root}assets/quiz.js"></script>
 <script src="{root}assets/problems.js"></script>
 <script src="{root}assets/labs.js"></script>

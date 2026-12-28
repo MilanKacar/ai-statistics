@@ -33,12 +33,27 @@
       return true;
     });
   }
+  function cands(p) { if (!p._c) p._c = window.NumCheck ? NumCheck.candidates(p.answer) : []; return p._c; }
+  function checkTyped(c, p) {
+    var inp = c.querySelector(".pbInput"), fb = c.querySelector(".pbfb"), v = inp.value.trim();
+    if (!v) { fb.className = "pbfb"; fb.textContent = ""; return; }
+    var r = NumCheck.check(v, cands(p));
+    if (!r.parsed) { fb.className = "pbfb bad"; fb.textContent = "I could not read that as a number. Try 1/6, 0.1667, 16.7%, 2^-3 or sqrt(2)/2."; return; }
+    if (r.ok) {
+      fb.className = "pbfb good";
+      fb.textContent = "Correct! Your answer = " + NumCheck.pretty(r.parsed.v) + (cands(p).length > 1 ? " (it matches one value in the official answer - reveal to see the full answer)." : ".");
+      var cb = c.querySelector(".pbDone"); if (cb && !cb.checked) { cb.checked = true; solved[p.id] = 1; try { localStorage.setItem(KEY, JSON.stringify(solved)); } catch (x) {} c.classList.add("solved"); }
+    } else {
+      fb.className = "pbfb bad"; fb.textContent = "Not equal to the answer (I read yours as " + NumCheck.pretty(r.parsed.v) + "). Check the arithmetic, open a hint, or reveal the answer.";
+    }
+  }
   function card(p) {
     var h = '<div class="pbcard' + (solved[p.id] ? ' solved' : '') + '" id="' + p.id + '">' +
       '<div class="pbhead"><span class="pbid">' + p.id.replace(/^\d+_/, "") + '</span><b>' + p.title + '</b>' +
       '<span class="pbtag lvl' + p.level + '">Level ' + p.level + '</span><span class="pbtag">' + p.topic + '</span><span class="pbtag alt">' + p.style + '</span></div>' +
       '<div class="pbq">' + p.q + '</div>' +
       '<div class="pbhints"></div>' +
+      (cands(p).length ? '<div class="pbtry"><input class="pbInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer: 1/6, 0.1667, 16.7% ..."><button class="labbtn secondary pbCheck">Check answer</button><span class="pbfb" aria-live="polite"></span></div>' : '<div class="pbnote">This one has a non-numeric answer - think it through, then reveal it to compare.</div>') +
       '<div class="labrow"><button class="labbtn secondary pbHint" data-n="0">Show hint 1 of ' + p.hints.length + '</button>' +
       '<button class="labbtn secondary pbAns">Reveal answer</button>' +
       '<label class="labcheck"><input type="checkbox" class="pbDone"' + (solved[p.id] ? ' checked' : '') + '> solved</label></div>' +
@@ -67,9 +82,13 @@
     document.getElementById("pbList").innerHTML = card(p); typeset(document.getElementById("pbList"));
     document.getElementById("pbMore").style.display = "none";
   });
+  root.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.classList.contains("pbInput")) { var c = e.target.closest(".pbcard"); checkTyped(c, P.filter(function (x) { return x.id === c.id; })[0]); }
+  });
   root.addEventListener("click", function (e) {
     var c = e.target.closest(".pbcard"); if (!c) return;
     var p = P.filter(function (x) { return x.id === c.id; })[0];
+    if (e.target.classList.contains("pbCheck")) { checkTyped(c, p); return; }
     if (e.target.classList.contains("pbHint")) {
       var n = +e.target.getAttribute("data-n");
       var d = document.createElement("div"); d.className = "pbhint"; d.innerHTML = "<b>Hint " + (n + 1) + ":</b> " + p.hints[n];
