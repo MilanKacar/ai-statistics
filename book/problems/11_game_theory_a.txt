@@ -1,0 +1,729 @@
+TITLE: Underline the best responses
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Warm-up
+Q: Two players choose simultaneously. Payoffs are listed as (row player, column player). Row U: L (3, 2), C (1, 1), R (0, 0). Row M: L (2, 1), C (2, 3), R (1, 2). Row D: L (0, 0), C (3, 2), R (4, 3). Find every pure-strategy Nash equilibrium.
+HINT1: For each column, find the row player's best payoff and mark it.
+HINT2: Do the same for each row from the column player's viewpoint; an equilibrium is a cell marked twice.
+ANSWER: Pure equilibria: (U, L) with payoffs (3,2) and (D, R) with payoffs (4,3).
+SOLUTION: Row best responses: against L the best is U (3); against C it is D (3); against R it is D (4). Column best responses: against U the best is L (2); against M it is C (3); against D it is R (3). Cells marked by both players: (U, L) and (D, R). Check (M, C): the row player would switch to D against C, so it is not an equilibrium.
+---
+TITLE: Two dealers, tight or wide
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Market making
+Q: Two competing dealers each choose to quote a TIGHT or a WIDE spread. Daily profits in thousands of dollars: if both quote wide each earns 3; if you quote tight and the rival quotes wide you earn 5 and the rival 0; if you quote wide and the rival tight you earn 0 and the rival 5; if both quote tight each earns 1. What is the equilibrium, and is it efficient?
+HINT1: Compare your payoff from TIGHT with your payoff from WIDE for each rival action.
+HINT2: TIGHT is better against both rival actions.
+ANSWER: Both quote TIGHT (a dominant strategy), each earning 1, although both WIDE would give each 3: a prisoner's dilemma.
+SOLUTION: Against a WIDE rival, tight gives 5 versus 3. Against a TIGHT rival, tight gives 1 versus 0. Tight strictly dominates wide, so the unique equilibrium is (tight, tight) with payoffs (1,1). Both would prefer (wide, wide) with (3,3), but it is unstable because each dealer gains 2 by undercutting.
+---
+TITLE: Peeling a 3x3 game
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Payoffs are (row, column). Row U: L (3, 4), C (2, 3), R (0, 1). Row M: L (2, 1), C (1, 2), R (5, 0). Row D: L (1, 5), C (0, 7), R (6, 6). Use iterated elimination of strictly dominated strategies. In what order do strategies disappear, and what is the outcome?
+HINT1: Start with the column player: is any column worse than another column for every row?
+HINT2: Once a column is gone, the row player's comparisons change.
+HINT3: Column R is beaten by column C. Then compare the rows restricted to L and C.
+ANSWER: R goes first, then D and M (both beaten by U), then C. The outcome is (U, L) with payoffs (3,4).
+SOLUTION: Column R (column payoffs 1,0,6 in rows U,M,D) is strictly worse than C (3,2,7) in every row, and no other column is dominated at the start, so R is deleted. With only L and C left, U gives the row player (3,2), M gives (2,1) and D gives (1,0), so U strictly dominates both M and D. Against U the column player earns 4 from L but only 3 from C, so C is deleted. The result (U, L) is also the unique Nash equilibrium. No row strategy was dominated in the original game, so the order of deletion matters for the argument.
+---
+TITLE: Dominated only by a mixture
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: The row player has three strategies A, B, C and the column player has two strategies X, Y. Row payoffs: A pays 4 against X and 0 against Y; B pays 0 against X and 4 against Y; C pays 1.5 against both. Column payoffs: against A, X pays 1 and Y pays 0; against B, X pays 0 and Y pays 1; against C, X pays 1 and Y pays 0. Is any row strategy dominated by a pure strategy? By a mixed strategy? Find all Nash equilibria.
+HINT1: Compare C with A and with B separately first.
+HINT2: Try mixing A and B with equal probability and compute the payoff against X and against Y.
+HINT3: Delete C, then look at the remaining 2x2 game: both players want to match.
+ANSWER: C is not dominated by a pure strategy but is strictly dominated by the 50-50 mix of A and B. Equilibria: (A,X), (B,Y), and the mixed one in which both players use their two strategies with probability 1/2 (C is never used).
+SOLUTION: Against X the payoffs of A, B, C are 4, 0, 1.5; against Y they are 0, 4, 1.5. Neither A nor B alone beats C in both columns. The mix of 1/2 A and 1/2 B pays 2 against X and 2 against Y, so it strictly dominates C and C is never played in equilibrium. The remaining game has column payoff 1 for matching (A with X, B with Y) and the row player earns 4 for the same match, so (A,X) and (B,Y) are equilibria. In the mixed equilibrium the column player plays X with probability $q$ making the row player indifferent, $4q=4(1-q)$, so $q=1/2$; the row player plays A with probability $p=1/2$ making the column player indifferent.
+---
+TITLE: Stag hunt with a safe option
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two hunters each choose STAG or HARE. If both choose stag each gets 4. A lone stag hunter gets 0. A hare hunter gets 3 regardless of what the other does. Find all Nash equilibria, and say which pure equilibrium is risk dominant.
+HINT1: Pure equilibria first: check the two diagonal cells.
+HINT2: For the mixed one, find the probability of the opponent playing stag that makes you indifferent.
+HINT3: Indifference: $4q=3$.
+ANSWER: Pure equilibria (Stag, Stag) with payoffs (4,4) and (Hare, Hare) with payoffs (3,3); mixed equilibrium where each plays Stag with probability 3/4, giving each expected payoff 3. Hare, Hare is risk dominant.
+SOLUTION: A stag hunter earns $4q$ if the opponent hunts stag with probability $q$; a hare hunter earns 3. Indifference gives $q=3/4$, and both players using this gives each a payoff of 3. The pure profile (Stag, Stag) is payoff dominant, but stag is only a best response when the opponent plays stag with probability at least 3/4, so hare is the safer choice and has the larger basin of attraction: (Hare, Hare) is risk dominant.
+---
+TITLE: Battle of the venues
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: Two traders want to meet for lunch at either the OPERA or the FOOTBALL. Trader 1 earns 3 at the opera together, 2 at football together; trader 2 earns 2 at the opera together, 3 at football together; if they end up at different places each earns 0. Find all Nash equilibria and the expected payoffs in the mixed one.
+HINT1: Two equilibria are pure coordination cells.
+HINT2: In the mixed one each player randomizes to make the OTHER indifferent.
+HINT3: Trader 2 plays Opera with probability $q$ with $3q=2(1-q)$.
+ANSWER: Pure: (Opera, Opera) with payoffs (3,2) and (Football, Football) with (2,3). Mixed: trader 1 plays Opera w.p. 3/5, trader 2 plays Opera w.p. 2/5; each earns 6/5.
+SOLUTION: Trader 1 gets $3q$ from Opera and $2(1-q)$ from Football when trader 2 plays Opera with probability $q$; equality gives $q=2/5$. Trader 2 gets $2p$ from Opera and $3(1-p)$ from Football, so $p=3/5$. Each therefore earns $3\cdot\frac25=\frac65$ (trader 1) and $2\cdot\frac35=\frac65$ (trader 2), below either coordinated outcome. They meet with probability $\frac35\cdot\frac25+\frac25\cdot\frac35=\frac{12}{25}$.
+---
+TITLE: Chicken at the opening auction
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two funds must decide simultaneously whether to YIELD or HOLD a contested block of shares. If both yield each earns 3; if one holds and the other yields, the holder earns 5 and the yielder 1; if both hold they collide and each earns 0. Find all Nash equilibria and the expected payoff in the symmetric mixed equilibrium.
+HINT1: There are two asymmetric pure equilibria; the mixed one is symmetric.
+HINT2: If the rival holds with probability $q$, yielding pays $3(1-q)+q$ and holding pays $5(1-q)$.
+HINT3: Solve $3-2q=5-5q$.
+ANSWER: Pure: (Hold, Yield) with payoffs (5,1) and (Yield, Hold) with (1,5). Mixed: each holds with probability 2/3, expected payoff 5/3 each.
+SOLUTION: Yielding earns $3(1-q)+1\cdot q=3-2q$ and holding earns $5(1-q)+0\cdot q=5-5q$. Equating, $3q=2$, $q=2/3$. Each player then earns $3-\frac43=\frac53$. The two players collide with probability $(2/3)^2=\frac49$, which is why the mixed equilibrium is worse than either pure one for the player who would have held.
+---
+TITLE: Matching pennies with a bonus
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: You and an opponent each show a coin, Heads or Tails, simultaneously. If both show Heads you win 3 from the opponent; if both show Tails you win 1; if the coins differ you pay the opponent 1. What are the optimal mixed strategies and the value of the game to you?
+HINT1: No pure strategy pair is an equilibrium, so make the opponent indifferent.
+HINT2: If you show Heads with probability $p$, the opponent's two columns give you $4p-1$ and $1-2p$.
+ANSWER: Value $+1/3$ to you. You show Heads with probability 1/3; the opponent also shows Heads with probability 1/3.
+SOLUTION: Against an opponent who shows Heads your expected gain is $3p-(1-p)=4p-1$; against Tails it is $-p+(1-p)=1-2p$. Equating gives $p=\frac13$ and value $\frac13$. The opponent's mixture $q$ must equalize your two rows: $3q-(1-q)=-q+(1-q)$, so $4q-1=1-2q$ and $q=\frac13$. Your guaranteed payoff is positive because the 3 for Heads-Heads outweighs the 1 that you give up on a mismatch.
+---
+TITLE: Tracing the indifference conditions
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Row chooses Top or Bottom and Column chooses Left or Right. Payoffs (Row, Column): (Top, Left) is (2,1); (Top, Right) is (0,3); (Bottom, Left) is (1,2); (Bottom, Right) is (3,0). Find every Nash equilibrium and each player's expected payoff.
+HINT1: Check the four cells for profitable deviations first.
+HINT2: In a mixed equilibrium, Column's probability of Left makes ROW indifferent, and Row's probability of Top makes COLUMN indifferent.
+ANSWER: Unique equilibrium, mixed: Row plays Top with probability 1/2, Column plays Left with probability 3/4; each earns 3/2.
+SOLUTION: No cell is stable: from (Top, Left) Column prefers Right, from (Top, Right) Row prefers Bottom, from (Bottom, Right) Column prefers Left, and from (Bottom, Left) Row prefers Top. Let Column play Left with probability $q$. Row's payoffs are $2q$ for Top and $q+3(1-q)=3-2q$ for Bottom, so $q=\frac34$. Let Row play Top with probability $p$. Column earns $p+2(1-p)=2-p$ from Left and $3p$ from Right, so $p=\frac12$. Each player's payoff is $\frac32$.
+---
+TITLE: A fully mixed 3x3 equilibrium
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: Payoffs (Row, Column): Row U: L (4, 3), C (1, 6), R (5, 2). Row M: L (4, 5), C (3, 0), R (1, 4). Row D: L (5, 3), C (1, 1), R (4, 5). The game has no pure equilibrium and exactly one Nash equilibrium, in which every strategy is used. Find it and the expected payoffs.
+HINT1: Row's mixture must make Column indifferent among L, C, R; Column's mixture must make Row indifferent among U, M, D.
+HINT2: Solve two $3\times3$ linear systems with the normalization that probabilities sum to 1.
+HINT3: Row mixture $(x_U,x_M,x_D)$: Column's three payoffs are $3x_U+5x_M+3x_D$, $6x_U+x_D$ and $2x_U+4x_M+5x_D$.
+ANSWER: Row plays (U, M, D) with probabilities (1/2, 1/6, 1/3); Column plays (L, C, R) with probabilities (1/4, 1/2, 1/4). Expected payoffs: Row 11/4, Column 10/3.
+SOLUTION: Column's payoffs from L, C, R are $3x_U+5x_M+3x_D$, $6x_U+x_D$ and $2x_U+4x_M+5x_D$. Setting all three equal and using $x_U+x_M+x_D=1$ gives $x=(\frac12,\frac16,\frac13)$ and a common value of $\frac{10}{3}$; for example L gives $\frac32+\frac56+1=\frac{10}{3}$ and C gives $3+\frac13=\frac{10}{3}$. Row's payoffs from U, M, D against $y=(y_L,y_C,y_R)$ are $4y_L+y_C+5y_R$, $4y_L+3y_C+y_R$ and $5y_L+y_C+4y_R$; equalizing gives $y=(\frac14,\frac12,\frac14)$ and the common value $\frac{11}{4}$. Because every strategy is a best response, no deviation is profitable.
+---
+TITLE: Undercutting the quote width
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Market making
+Q: Two market makers each post a quote half-width of 1, 2 or 3 ticks. Ten units of customer flow arrive; all of it goes to the dealer with the strictly narrower quote, and it is split equally if the widths are equal. A dealer earns the half-width minus a cost of 0.5 ticks per unit traded. Find all pure Nash equilibria and the symmetric mixed equilibrium that uses only the two narrowest widths.
+HINT1: Build the 3x3 payoff table first: a dealer quoting width $w$ earns $(w-0.5)$ per unit.
+HINT2: Width 3 is never a best response against width 3 (compare with width 2). Check each diagonal cell.
+HINT3: For the mixed equilibrium let the rival quote width 1 with probability $q$ and width 2 with probability $1-q$.
+ANSWER: Pure equilibria: (1,1) with profit 2.5 each, and (2,2) with profit 7.5 each. Mixed: each dealer quotes width 1 or 2 with probability 1/2 each, earning 3.75.
+SOLUTION: Profits per dealer: width 1 earns $2.5$ against 1 and $5$ against 2 or 3; width 2 earns $0$ against 1, $7.5$ against 2, $15$ against 3; width 3 earns $0$, $0$, $12.5$. At (2,2) a deviation to 1 gives 5 and to 3 gives 0, so it is stable; at (1,1) deviations to 2 or 3 give 0, so it is stable; at (3,3) a deviation to 2 gives 15 against 12.5. For the mixed equilibrium, $2.5q+5(1-q)=0\cdot q+7.5(1-q)$ gives $q=\frac12$, and the payoff is $3.75$ (width 3 would earn $0$ against that mix). The (2,2) outcome Pareto-dominates the narrow-quote outcome (1,1).
+---
+TITLE: A little altruism in the dilemma
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: In a prisoner's dilemma both cooperating pays each 3, both defecting pays each 1, and a lone defector earns 5 while the cooperator earns 0. Each player maximizes own payoff plus $\lambda$ times the other player's payoff, with $\lambda$ between 0 and 1. For which $\lambda$ is cooperation a dominant strategy?
+HINT1: Write the transformed payoff of cooperating minus defecting against a cooperator and against a defector.
+HINT2: Against a cooperator: $3+3\lambda$ versus $5+0\cdot\lambda$. Against a defector: $0+5\lambda$ versus $1+\lambda$.
+ANSWER: Cooperation is (weakly) dominant exactly when $\lambda\ge 2/3$, and strictly dominant when $\lambda$ exceeds 2/3.
+SOLUTION: Transformed payoffs: against a cooperator, cooperating gives $3+3\lambda$ and defecting gives $5+0\cdot\lambda=5$; cooperating is at least as good iff $\lambda\ge\frac23$. Against a defector, cooperating gives $0+5\lambda$ and defecting gives $1+\lambda$; cooperating is at least as good iff $\lambda\ge\frac14$. Cooperation is dominant only if both conditions hold, so the binding one is $\lambda\ge\frac23$. For $\lambda$ strictly between $\frac14$ and $\frac23$ the game turns into a chicken-like game with two asymmetric pure equilibria, and for $\lambda$ below $\frac14$ defection is still dominant.
+---
+TITLE: Four colleagues and a shared pot
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Game theory
+Q: Four colleagues each hold 20 units and may put any amount into a common pot. The pot is multiplied by 1.6 and split equally among the four (whether or not they contributed). What is each player's dominant strategy, what does each end up with in equilibrium, and what would each end up with if all contributed everything?
+HINT1: How much of each contributed unit comes back to the contributor?
+HINT2: The marginal return is $1.6/4$.
+ANSWER: Dominant strategy: contribute nothing. Equilibrium payoff 20 each; full contribution would give 32 each.
+SOLUTION: Each unit contributed returns $\frac{1.6}{4}=0.4$ to the contributor and $0.4$ to each of the others. Since $0.4$ is below 1, every unit contributed lowers the contributor's own payoff by 0.6, whatever the others do, so contributing nothing is dominant. The unique equilibrium keeps 20 each. If all contribute 20, the pot is $80\cdot1.6=128$ and each receives 32. The social return per unit is $4\cdot0.4=1.6$, which exceeds 1: a prisoner's dilemma with four players.
+---
+TITLE: Who calls the engineer?
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Four colleagues notice that a server is down. Everyone benefits by 1 unit if at least one of them reports it, but reporting costs the reporter 1/8 unit. They decide simultaneously and cannot talk. Find the symmetric mixed equilibrium report probability and the probability that nobody reports. What would the equilibrium probability that nobody reports be with many more colleagues, and why is that striking?
+HINT1: A reporter always nets $1-\frac18$. A non-reporter nets 1 only if someone else reports.
+HINT2: Indifference: $1-c=1-(1-p)^{3}$.
+ANSWER: Report probability $p=1/2$; probability nobody reports $=1/16$. As the group grows, $P(\text{nobody})$ rises toward the cost $1/8$.
+SOLUTION: Reporting yields $1-c=\frac78$. Staying silent yields $1-(1-p)^{3}$ (somebody else must report). Equal payoffs require $(1-p)^3=c=\frac18$, so $p=\frac12$. The probability that nobody reports is $(1-p)^4=\frac1{16}$. For $n$ players the condition is $(1-p)^{n-1}=c$, so $P(\text{nobody})=(1-p)^n=c^{n/(n-1)}$, which increases toward $c=\frac18$ as $n\to\infty$: a bigger group is individually less likely to act, and the problem never disappears (bystander effect).
+---
+TITLE: The crowded bar
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Three friends each decide independently whether to go to a small bar. Going pays +3 if you are the only one there and -1 if at least one other person also goes; staying home pays 0. Find the symmetric mixed equilibrium, the expected number of visitors, and the probability that the bar is crowded (two or more attend). Are there pure equilibria?
+HINT1: In a mixed equilibrium, going must pay exactly 0.
+HINT2: You are alone with probability $(1-p)^2$.
+ANSWER: Each goes with probability 1/2. Expected visitors 3/2; the bar is crowded with probability 1/2. Pure equilibria: any profile in which exactly one friend goes (three of them).
+SOLUTION: Going pays $3(1-p)^2-1\cdot[1-(1-p)^2]=4(1-p)^2-1$, which is 0 when $(1-p)^2=\frac14$, i.e. $p=\frac12$. The expected number of visitors is $3p=\frac32$. The bar is crowded if at least two go: $P=1-(\frac12)^3-3\cdot(\frac12)^3=\frac12$. Pure equilibria: with exactly one visitor, he earns 3 and a stay-at-home who switched would earn $-1$; with zero visitors, a deviator would earn $+3$, and with two or more visitors the visitors lose 1 and would rather stay home.
+---
+TITLE: Divide ten units by demanding
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two players simultaneously demand integer amounts between 0 and 10 units of a prize worth 10. If the demands sum to at most 10 each gets what he demanded; otherwise both get nothing. How many pure Nash equilibria are there, and what are they?
+HINT1: Consider first demand pairs summing to exactly 10, then pairs summing to less than 10.
+HINT2: When the demands exceed 10 in total, could a player gain by lowering his demand?
+HINT3: Special case: what if the opponent demands 10?
+ANSWER: 12 equilibria: all 11 pairs $(x,10-x)$ for $x=0,\dots,10$, plus the pair $(10,10)$.
+SOLUTION: If $x+y=10$, neither can raise his demand profitably (he would push the sum above 10 and get 0) and lowering only reduces his take, so all 11 such pairs are equilibria. If $x+y$ is below 10, either player can raise his demand and gain. If $x+y$ exceeds 10 and the opponent demands $y\le 9$, then a player can gain by cutting to $10-y\ge1$; so the only possibility is that both are shut out because the opponent demands 10: against a demand of 10 the best you can do is 0 (demand anything and get 0, or demand 0 and get 0), so $(10,10)$ is an equilibrium in weakly dominated strategies. Total $11+1=12$.
+---
+TITLE: The traveler's dilemma
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Two travelers lose identical bags and an airline asks each to claim a value, simultaneously and privately, from the integers 2, 3, 4, 5, 6. If the claims are equal, each is paid that amount. Otherwise both are paid the LOWER claim, with a bonus of 2 for the lower claimant and a penalty of 2 for the higher claimant. Find the Nash equilibrium. Why is the equilibrium so different from what people usually claim?
+HINT1: Is claiming 6 ever strictly better than claiming 5?
+HINT2: Compare claim 5 with claim 6 against each possible opponent claim, then repeat the argument one level down.
+HINT3: If the opponent claims $c$, claiming $c-1$ earns $c+1$, beating the payoff $c$ from matching.
+ANSWER: Unique Nash equilibrium: both claim 2 (each paid 2), reached by iterated deletion of weakly dominated claims 6, 5, 4, 3.
+SOLUTION: Against an opponent claiming $c\ge 3$, undercutting to $c-1$ pays $(c-1)+2=c+1$, while matching pays $c$, so the best reply to any $c\ge3$ is exactly $c-1$; the only claim that is a best reply to itself is 2. Computing all 25 payoffs confirms (2,2) is the only pure equilibrium, and the mixed-equilibrium search finds no other. Claim 6 is weakly dominated by 5 and so on down the chain. Real players claim near the top because the penalty of 2 is small relative to the stakes, so the backward-induction logic is not behaviourally compelling.
+---
+TITLE: Rock-paper-scissors, played properly
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Warm-up
+Q: You play rock-paper-scissors for 1 unit per round (win +1, lose -1, tie 0). Your opponent has played Rock in 5 of the last 8 rounds. What is the game value, what is your optimal strategy, and what is your expected gain if you exploit the opponent by assuming they play Rock with probability 5/8 and split the rest evenly?
+HINT1: What mixture makes the opponent indifferent among his three moves?
+HINT2: To exploit: compute your expected payoff for each of your pure moves against the opponent's assumed mixture.
+ANSWER: Value 0, optimal strategy uniform (1/3 each). Exploiting the assumed mixture, play Paper always for an expected gain of $5/8-3/16=7/16$.
+SOLUTION: The game is symmetric and zero-sum, so its value is 0; the uniform mixture gives every opponent move an expected payoff of 0 and is optimal. Against the assumed opponent mixture $(\frac58,\frac3{16},\frac3{16})$ for (Rock, Paper, Scissors): Paper earns $\frac58\cdot1+\frac3{16}\cdot0+\frac3{16}\cdot(-1)=\frac7{16}$; Rock earns $0-\frac3{16}+\frac3{16}=0$; Scissors earns $-\frac58+\frac3{16}+0=-\frac7{16}$. So Paper earns $\frac7{16}$. But if the opponent adapts, the exploit can be punished by Scissors, which is why the uniform strategy is the safe choice.
+---
+TITLE: Rock-paper-scissors with a heavy rock
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Rock-paper-scissors is modified: when Rock beats Scissors the winner gets 2 units, otherwise a win is worth 1. Ties pay 0. Find the optimal mixed strategy and the value of the game. Which move is played most often, and why?
+HINT1: The payoff matrix is skew-symmetric, so what is the value?
+HINT2: Find the mixture that makes the opponent indifferent among his three moves.
+HINT3: Solve for $(r,p,s)$ with: payoff vs Rock $=p-2s=0$, vs Paper $=-r+s=0$, vs Scissors $=2r-p=0$.
+ANSWER: Value 0. Optimal strategy: Rock 1/4, Paper 1/2, Scissors 1/4 (the same for both players).
+SOLUTION: Rows (you) and columns (opponent) in order Rock, Paper, Scissors: Rock: 0, -1, 2; Paper: 1, 0, -1; Scissors: -2, 1, 0. The matrix is skew-symmetric, so the value is 0. Your payoff against the opponent's Rock is $p-2s$, against Paper $-r+s$, against Scissors $2r-p$. Setting all three to 0 gives $s=r$, $p=2r$, so $(r,p,s)=(\frac14,\frac12,\frac14)$. Paper is played most often because Rock and Scissors are the two moves exposed to the 2-unit swing (Rock wins 2 from Scissors and Scissors loses 2 to Rock), so each is used less; Paper only ever risks and wins single units and absorbs the remaining probability mass.
+---
+TITLE: Rock-paper-scissors-lizard-Spock
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Brainteaser
+Q: Five moves are arranged in a circle so that each move beats the two moves that follow it and loses to the two that precede it (win +1, lose -1, tie 0). What are the value and an optimal strategy? Is it the only optimal strategy?
+HINT1: Every move has exactly the same record: it beats 2, loses to 2, ties 1.
+HINT2: Show that the uniform mixture gives every opponent pure move expected payoff exactly 0.
+HINT3: Uniqueness: a circulant matrix with this structure has a one-dimensional kernel.
+ANSWER: Value 0; play each move with probability 1/5. This is the unique optimal strategy.
+SOLUTION: The game is symmetric, so its value is 0. Against any fixed opponent move, the uniform mixture wins with probability $\frac25$, loses with probability $\frac25$ and ties with probability $\frac15$, for expected payoff 0, so it guarantees the value. Uniqueness: the payoff matrix is circulant with eigenvalues $\omega+\omega^2-\omega^3-\omega^4$ for the fifth roots of unity $\omega$. Only $\omega=1$ gives 0 (its eigenvector is the all-ones vector), so the only solution of $x^TA=0$ with $\sum x_i=1$ is the uniform one.
+---
+TITLE: Maximin meets minimax
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Warm-up
+Q: A zero-sum game pays the row player the entry shown. Row 1: C1 4, C2 2, C3 5. Row 2: C1 3, C2 1, C3 0. Row 3: C1 6, C2 2, C3 3. Compute the row player's maximin, the column player's minimax and say whether the game has a saddle point. What is its value?
+HINT1: Take the minimum of each row, then the maximum of those.
+HINT2: Take the maximum of each column, then the minimum of those.
+ANSWER: Maximin 2 = minimax 2, so there is a saddle point and the value is 2 (for example Row 1 against C2).
+SOLUTION: Row minima are $2, 0, 2$, so the maximin is 2. Column maxima are $6, 2, 5$, so the minimax is 2. They agree, so pure strategies are optimal: the row player picks Row 1 (or Row 3) and the column player picks C2. The value is 2.
+---
+TITLE: Two-by-two without a saddle
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: A zero-sum game pays the row player 6 for (Top, Left), 2 for (Top, Right), 1 for (Bottom, Left) and 4 for (Bottom, Right). Find the optimal mixed strategies and the value.
+HINT1: Check for a saddle point first (maximin versus minimax).
+HINT2: Row's Top probability $p$ makes Column indifferent: $6p+1(1-p)=2p+4(1-p)$.
+ANSWER: Value $22/7\approx 3.143$. Row plays Top w.p. 3/7; Column plays Left w.p. 2/7.
+SOLUTION: Row minima are 2 and 1 (maximin 2); column maxima are 6 and 4 (minimax 4), so there is no saddle. Row: $6p+(1-p)=2p+4(1-p)$ gives $5p+1=4-2p$, $p=\frac37$, and the value is $5\cdot\frac37+1=\frac{22}7$. Column: $6q+2(1-q)=q+4(1-q)$ gives $4q+2=4-3q$, $q=\frac27$, value $\frac{22}7$ again.
+---
+TITLE: Penalty kick: the kicker's mixture
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: A kicker aims Left or Right; the goalkeeper dives Left or Right. The probability of a goal is 60% for (aim Left, dive Left), 95% for (aim Left, dive Right), 90% for (aim Right, dive Left), and 70% for (aim Right, dive Right). Both choose simultaneously. Find the optimal mixtures and the scoring probability.
+HINT1: Treat it as a zero-sum game in which the kicker maximizes the goal probability.
+HINT2: Let the kicker aim Left with probability $p$; make the goalkeeper indifferent between diving Left and Right.
+ANSWER: The kicker aims Left w.p. 4/11, the keeper dives Left w.p. 5/11; the goal probability is $87/110\approx 79.1\%$.
+SOLUTION: Goal probability if the keeper dives Left: $0.6p+0.9(1-p)=0.9-0.3p$; if the keeper dives Right: $0.95p+0.7(1-p)=0.7+0.25p$. Equality: $0.2=0.55p$, so $p=\frac4{11}$ and the value is $0.9-\frac{1.2}{11}=\frac{87}{110}\approx0.791$. The keeper dives Left with probability $q$: $0.6q+0.95(1-q)=0.9q+0.7(1-q)$ gives $0.95-0.35q=0.7+0.2q$, $q=\frac5{11}$. Both mixtures yield the same $\frac{87}{110}$.
+---
+TITLE: Penalty kick with a goalkeeper who waits
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: A kicker aims Left, Centre or Right. The goalkeeper commits simultaneously to lean Left, Centre or Right. The probability of a goal, in percent, is: aim Left: 10 if the keeper leans Left, 40 Centre, 70 Right; aim Centre: 80, 20, 40; aim Right: 30, 50, 30. Find the optimal strategies for both players and the scoring probability under optimal play.
+HINT1: There is no dominated row or column, so all three strategies of each player should appear.
+HINT2: Make the kicker's mixture give the same goal probability against each keeper strategy; or make the keeper's mixture hold each kicker target to the same probability.
+HINT3: Keeper's side: with $y=(y_L,y_C,y_R)$, aim-Left gives $10y_L+40y_C+70y_R$, aim-Centre gives $80y_L+20y_C+40y_R$, aim-Right gives $30y_L+50y_C+30y_R$.
+ANSWER: Kicker: Left 2/11, Centre 3/11, Right 6/11. Keeper: lean Left 1/4, Centre 1/2, Right 1/4. Goal probability 40%.
+SOLUTION: Against the keeper mixture $(\frac14,\frac12,\frac14)$ the three kicker options score $2.5+20+17.5=40$, $20+10+10=40$ and $7.5+25+7.5=40$ percent, so the keeper can hold the kicker to 40% whatever he aims at. Against the kicker mixture $(\frac2{11},\frac3{11},\frac6{11})$ the three keeper options concede $\frac{20+240+180}{11}=40$, $\frac{80+60+300}{11}=40$ and $\frac{140+120+180}{11}=40$ percent. Since each side guarantees 40%, the value is 40% and both strategies are optimal.
+---
+TITLE: Reduce, then solve
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: A zero-sum game pays the row player: R1: C1 5, C2 1, C3 4. R2: C1 2, C2 4, C3 4. R3: C1 1, C2 0, C3 2. Simplify using dominance (including dominance by a mixture), then find the value and optimal strategies.
+HINT1: Compare R3 with R1.
+HINT2: After deleting R3, compare C3 with the 50-50 mix of C1 and C2.
+ANSWER: Value 3. Row plays R1 w.p. 1/3 and R2 w.p. 2/3 (never R3); Column plays C1 and C2 with probability 1/2 each (never C3).
+SOLUTION: R1 pays $(5,1,4)$ against $(1,0,2)$ in R3, so R3 is dominated. Among R1, R2 the column C3 pays the row $(4,4)$, while the 50-50 mix of C1, C2 pays $(3,3)$; the column player (minimizer) prefers the mix, so C3 is dominated by a mixture. The remaining game is $\begin{pmatrix}5&1\\2&4\end{pmatrix}$ with no saddle. Row: $5p+2(1-p)=p+4(1-p)$ gives $p=\frac13$, value 3. Column: $5q+(1-q)=2q+4(1-q)$ gives $q=\frac12$. Check in the original game: row mixture $(\frac13,\frac23,0)$ yields $3,3,4$ against C1, C2, C3 (at least 3), and column mixture $(\frac12,\frac12,0)$ yields $3,3,0.5$ against R1, R2, R3 (at most 3).
+---
+TITLE: A genuine 3x3 zero-sum game
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: A zero-sum game pays the row player: R1: C1 -1, C2 -1, C3 2. R2: C1 -3, C2 0, C3 4. R3: C1 1, C2 0, C3 -4. There is no saddle point and no dominance. Find the value and both optimal strategies.
+HINT1: Guess that every strategy is used; then the opponent's three payoffs against each of your mixtures must be equal.
+HINT2: Solve $x^TA=(v,v,v)$ with $\sum x_i=1$, a 4-equation linear system in $(x_1,x_2,x_3,v)$.
+HINT3: Equations for the row mixture: $-x_1-3x_2+x_3=v$, $-x_1=v$, $2x_1+4x_2-4x_3=v$.
+ANSWER: Value $-2/5$. Row: $(2/5, 3/20, 9/20)$. Column: $(2/5, 2/5, 1/5)$.
+SOLUTION: Row mixture $x$: column payoffs are $-x_1-3x_2+x_3$, $-x_1$ and $2x_1+4x_2-4x_3$. The second equals $v$, so $v=-x_1$. With $x_1+x_2+x_3=1$ the first and third equations give $x_1=\frac25$, $x_2=\frac3{20}$, $x_3=\frac9{20}$, $v=-\frac25$; all entries are positive. Column mixture $y$: row payoffs are $-y_1-y_2+2y_3$, $-3y_1+4y_3$ and $y_1-4y_3$, all equal to $-\frac25$ for $y=(\frac25,\frac25,\frac15)$ (for example $-\frac45+\frac25=-\frac25$). Both sides guarantee $-\frac25$, so that is the value: the game favours the column player.
+---
+TITLE: Odds and evens with fingers
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Classic
+Q: You and a friend simultaneously show 1 or 2 fingers. If the total is even you win that total in dollars from your friend; if it is odd your friend wins the total from you. Find the optimal mixtures and the value of the game. Who has the edge?
+HINT1: The payoffs to you are: both show 1 gives +2; both show 2 gives +4; mismatch gives -3.
+HINT2: Make the friend indifferent between showing 1 and 2.
+ANSWER: Value $-1/12$ dollars per round (the friend has the edge). Each of you shows 1 finger with probability $7/12$.
+SOLUTION: Payoffs to you: $(1,1)\to2$, $(2,2)\to4$, $(1,2)$ or $(2,1)\to-3$. If you show 1 finger with probability $p$: against a friend's 1 you get $2p-3(1-p)=5p-3$; against 2 you get $-3p+4(1-p)=4-7p$. Equal when $p=\frac7{12}$, value $5\cdot\frac7{12}-3=-\frac1{12}$. The friend's mixture follows from the same indifference argument: if the friend shows 1 finger with probability $q$, your two choices pay $5q-3$ and $4-7q$, so $q=\frac7{12}$ as well. The friend wins $\frac1{12}$ dollar per round on average.
+---
+TITLE: The inspector and the shirker
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: An inspector chooses to audit or skip a worker for the day; the worker chooses to work honestly or to cheat. Auditing costs the inspector 1 unit. Catching a cheater earns the inspector a fine of 4. A cheater who is not audited costs the inspector 6 (lost output). All other outcomes cost nothing. Treat it as a zero-sum game with payoffs to the inspector and find the audit probability, the cheating probability and the value.
+HINT1: Payoffs to the inspector: (audit, work) = -1; (audit, cheat) = -1+4 = 3; (skip, work) = 0; (skip, cheat) = -6.
+HINT2: Make the worker indifferent between working and cheating.
+ANSWER: The inspector audits with probability 3/5; the worker cheats with probability 1/10; value $-3/5$ per day to the inspector.
+SOLUTION: Audit with probability $p$: if the worker works, the inspector gets $-p$; if the worker cheats, $3p-6(1-p)=9p-6$. Equating gives $p=\frac35$. For the worker's cheating probability $q$: auditing yields $-(1-q)+3q=4q-1$; skipping yields $-6q$, so $q=\frac1{10}$. The value is $-6q=-\frac35$. In general, with fine $f$, audit cost $c$ and loss $L$, the audit probability is $\frac{L}{f+L}$ and the cheating probability is $\frac{c}{f+L}$, so a larger fine lowers both.
+---
+TITLE: Three hiding places with different detection rates
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: A smuggler hides a package in one of three lockers; a customs officer inspects exactly one locker. If the officer inspects the right locker, the package is detected with probability 1/2, 1/3 or 1/6 respectively for lockers 1, 2, 3 (locker 1 is the easiest to search). Both choose simultaneously. What are the optimal strategies and the detection probability? Give the general formula for detection probabilities $p_1,\dots,p_n$.
+HINT1: The payoff matrix is diagonal with entries $p_i$.
+HINT2: In equilibrium each player's mixture makes the other indifferent between all lockers: $x_ip_i=v$ for all $i$.
+ANSWER: Both players choose locker $i$ with probability proportional to $1/p_i$: $(2/11, 3/11, 6/11)$. Detection probability $1/11$. In general $v=1/\sum_i (1/p_i)$.
+SOLUTION: The officer inspecting locker $i$ detects with probability $x_ip_i$ when the smuggler uses locker $i$ with probability $x_i$. Equal detection chances require $x_i=v/p_i$; since $\sum x_i=1$, $v=\left(\sum 1/p_i\right)^{-1}=\frac1{2+3+6}=\frac1{11}$ and $x=(\frac2{11},\frac3{11},\frac6{11})$. The matrix is diagonal, so the officer's problem is identical and her optimal mixture is the same. The hard-to-search lockers are used most often, but the smuggler still never makes detection less likely than $v$.
+---
+TITLE: Blotto: three soldiers against two
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Two generals fight over two hills. General A has 3 soldiers and general B has 2; each splits his soldiers between the hills, simultaneously and secretly. On each hill the larger force wins it (a tie gives nothing to either side). A's payoff is the number of hills he wins minus the number he loses. Find the value and an optimal strategy for each side.
+HINT1: List the strategies: A has (0,3), (1,2), (2,1), (3,0); B has (0,2), (1,1), (2,0).
+HINT2: Try B mixing (0,2) and (2,0) equally. What is A's best reply to that?
+HINT3: Try A mixing (1,2) and (3,0) equally. Check against each of B's three strategies.
+ANSWER: Value $+1/2$ for A. One optimal strategy for A: (1,2) or (3,0) with probability 1/2 each; for B: (0,2) or (2,0) with probability 1/2 each.
+SOLUTION: The payoff to A against B's strategies (0,2), (1,1), (2,0) is: for (0,3): 1, 0, 0; for (1,2): 1, 1, 0; for (2,1): 0, 1, 1; for (3,0): 0, 0, 1. If B mixes (0,2) and (2,0) equally, A earns at most $\frac12$ with any strategy (for example (1,2) earns $\frac12(1+0)$, and (0,3) earns $\frac12(1+0)$), so B can hold A to $\frac12$. If A mixes (1,2) and (3,0) equally, he earns $\frac12(1+0)=\frac12$ against (0,2), $\frac12(1+0)=\frac12$ against (1,1) and $\frac12(0+1)=\frac12$ against (2,0). Hence the value is $\frac12$. The extra soldier is worth half a hill.
+---
+TITLE: Blotto: three soldiers, three hills
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: Two generals each have 3 identical soldiers to distribute over 3 hills, simultaneously and secretly. On each hill the larger force wins it and a tie gives nothing. The payoff to a general is hills won minus hills lost. Show the game has value 0 and find an optimal strategy that uses only three pure strategies. Verify it against the opponent's strategy (1,1,1) and against (3,0,0).
+HINT1: There are 10 pure strategies: 3 of type (3,0,0), 6 of type (2,1,0) and 1 of type (1,1,1).
+HINT2: The game is symmetric, so the value is 0; you must find a mixture that earns at least 0 against every one of the 10 opposing strategies.
+HINT3: Try the three cyclic placements (0,2,1), (1,0,2), (2,1,0), each with probability 1/3.
+ANSWER: Value 0. Optimal: play (0,2,1), (1,0,2), (2,1,0) with probability 1/3 each.
+SOLUTION: A symmetric zero-sum game has value 0, so it suffices to find a mixture that earns at least 0 against all 10 opposing strategies. Against (3,0,0): (0,2,1) earns $-1+1+1=1$, (1,0,2) earns $-1+0+1=0$ and (2,1,0) earns $-1+1+0=0$, so the mixture earns $\frac13$; by symmetry the same holds against (0,3,0) and (0,0,3). Against (1,1,1): (0,2,1) loses hill 1, wins hill 2, ties hill 3, earning 0, and the two other cyclic strategies likewise earn 0. Against each of the six permutations of (2,1,0), a short enumeration gives an average payoff of exactly 0 (for example against (0,1,2) the three cyclic strategies earn 0, 0 and 0). The mixture therefore guarantees at least 0, which is the value.
+---
+TITLE: Blotto: one extra soldier
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: General A has 4 soldiers and general B has 3; they distribute them over 3 hills simultaneously and secretly. Larger force wins a hill, ties give nothing, and A's payoff is hills won minus hills lost. Prove that the value is $+2/3$ by exhibiting a strategy for B that holds A to $2/3$ and a strategy for A that guarantees $2/3$.
+HINT1: B's optimal strategy uses a cyclic pattern of (0,1,2).
+HINT2: Compute A's payoff against B's pattern (0,1,2) for each type of A strategy: (4,0,0), (3,1,0), (2,2,0), (2,1,1) and their permutations.
+HINT3: A's strategy: mix uniformly over the six placements of type (2,2,0) and type (2,1,1).
+ANSWER: Value $+2/3$. B plays (0,1,2), (1,2,0), (2,0,1) with probability 1/3 each. A plays each of (0,2,2), (2,0,2), (2,2,0), (1,1,2), (1,2,1), (2,1,1) with probability 1/6.
+SOLUTION: Against B's cyclic mixture the payoff of an A strategy depends only on its sorted pattern, and a direct count over all 15 pure strategies of A gives: a (4,0,0)-type earns $-\frac13$, a (3,1,0)-type earns $+\frac13$, and both (2,2,0)-types and (2,1,1)-types earn $+\frac23$. So A cannot get more than $\frac23$. Against A's six-strategy mixture (the three (2,2,0)-types and the three (2,1,1)-types, each with probability 1/6) the payoff to A is, for each of B's 10 pure strategies: $+\frac23$ against the three (3,0,0)-types, $+\frac23$ against the six (2,1,0)-types, and $+1$ against (1,1,1). So A guarantees at least $\frac23$. The two bounds meet, so the value is exactly $\frac23$.
+---
+TITLE: Pick a number: one higher wins, two higher loses
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: Two players simultaneously pick an integer from 1 to 5. If the numbers are equal nothing happens. If one number is exactly one larger than the other, the player with the larger number wins 1. If one number is at least two larger than the other, the player with the larger number LOSES 2. Show that the value is 0 and find an optimal strategy. Which numbers are worth picking?
+HINT1: The game is symmetric, so the value is 0. The only question is which mixture guarantees at least 0.
+HINT2: Guess that only small numbers matter: solve the game restricted to {1,2,3}, then check the resulting mixture against an opposing 4 and 5.
+HINT3: On {1,2,3} the payoffs to you are: pick 1: (0,-1,2); pick 2: (1,0,-1); pick 3: (-2,1,0) against the opponent's 1,2,3. Make the opponent indifferent.
+ANSWER: Value 0. Pick 1, 2, 3 with probabilities 1/4, 1/2, 1/4 (never 4 or 5).
+SOLUTION: On {1,2,3} the matrix of payoffs to you is the weighted rock-paper-scissors matrix with rows (0,-1,2), (1,0,-1), (-2,1,0); it is skew-symmetric, so its value is 0, and solving $x^TA=0$ gives $x=(\frac14,\frac12,\frac14)$. Check against all five opposing picks: against 1 the mixture earns $\frac12-\frac24=0$; against 2 it earns $-\frac14+\frac14=0$; against 3 it earns $\frac24-\frac12=0$; against 4 it earns $\frac14\cdot2+\frac12\cdot2-\frac14=\frac54$; against 5 it earns 2. So the mixture earns at least 0 against everything, which equals the value of a symmetric game, so it is optimal. Numbers 4 and 5 are never needed because a high number is punished by any opponent who picks two lower.
+---
+TITLE: Rock-paper-scissors without a rock
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Brainteaser
+Q: In standard rock-paper-scissors (win +1, lose -1), you are forbidden from ever playing Rock, but your opponent may play anything. What is the value to you, and how should each side play? Does the opponent ever use all three moves?
+HINT1: You choose between Paper and Scissors with probability $q$ on Paper.
+HINT2: Compute your payoff against each opposing move as a function of $q$, and maximize the minimum.
+HINT3: Against Rock: $2q-1$. Against Paper: $1-q$. Against Scissors: $-q$.
+ANSWER: Value $-1/3$. You play Paper w.p. 1/3 and Scissors w.p. 2/3. The opponent plays Rock w.p. 1/3 and Scissors w.p. 2/3 and never Paper.
+SOLUTION: Against Rock Paper wins and Scissors loses: payoff $q-(1-q)=2q-1$. Against Paper: Paper ties, Scissors win: $1-q$. Against Scissors: Paper loses, Scissors tie: $-q$. The opponent minimizes: $\min(2q-1,1-q,-q)$. This is largest where $2q-1=-q$, at $q=\frac13$, giving $-\frac13$ (and $1-q=\frac23$ is never the minimum). The opponent's optimal mixture puts weight $r$ on Rock, $0$ on Paper, $1-r$ on Scissors with Paper-payoff $r-(1-r)=2r-1$ equal to Scissors-payoff $-r$, giving $r=\frac13$ and the same value. In this solution the opponent never uses Paper, so only two of his three moves are active.
+---
+TITLE: Serving to the forehand or the backhand
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: A server aims the serve at the returner's Forehand or Backhand; the returner simultaneously anticipates Forehand or Backhand. The probability that the server wins the point is 0.4 (serve F, anticipate F), 0.8 (serve F, anticipate B), 0.7 (serve B, anticipate F) and 0.3 (serve B, anticipate B). Find the optimal mixtures and the point-win probability for the server.
+HINT1: Make the returner indifferent between anticipating F and B.
+HINT2: If the server serves F with probability $p$, the returner's choices give $0.4p+0.7(1-p)$ and $0.8p+0.3(1-p)$.
+ANSWER: The server serves F with probability 1/2; the returner anticipates F with probability 5/8; the server wins the point with probability $11/20=55\%$.
+SOLUTION: The server's win probability if the returner anticipates F is $0.4p+0.7(1-p)=0.7-0.3p$; if he anticipates B it is $0.8p+0.3(1-p)=0.3+0.5p$. Equating: $0.4=0.8p$, so $p=\frac12$ and the value is $0.55$. For the returner anticipating F with probability $q$: serving F gives the server $0.4q+0.8(1-q)=0.8-0.4q$, serving B gives $0.7q+0.3(1-q)=0.3+0.4q$; equating gives $q=\frac58$, again $0.55$.
+---
+TITLE: Certify the optimal strategies
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: In the zero-sum game with row payoffs R1: C1 -2, C2 0, C3 0. R2: C1 1, C2 -1, C3 0. R3: C1 -2, C2 4, C3 -2. someone claims that the value is $-1/5$, that the row player should use $(3/10,\,3/5,\,1/10)$ and that the column player should use $(1/10,\,3/10,\,3/5)$. Verify the claim, and explain why these two checks suffice to prove optimality.
+HINT1: Compute the row player's expected payoff against each of the three columns.
+HINT2: Compute the column player's expected loss against each of the three rows.
+ANSWER: Both checks hold: the row mixture earns at least $-1/5$ against every column (it earns exactly $-1/5$ against each), and the column mixture concedes at most $-1/5$ against every row. Hence the value is $-1/5$.
+SOLUTION: Row mixture $x=(\frac3{10},\frac35,\frac1{10})$: against C1 it earns $-\frac{6}{10}+\frac{6}{10}-\frac{2}{10}=-\frac15$; against C2 it earns $0-\frac{6}{10}+\frac{4}{10}=-\frac15$; against C3 it earns $0+0-\frac2{10}=-\frac15$. So the row player guarantees at least $-\frac15$. Column mixture $y=(\frac1{10},\frac3{10},\frac35)$: against R1 the row player earns $-\frac2{10}=-\frac15$; against R2 it is $\frac1{10}-\frac3{10}=-\frac15$; against R3 it is $-\frac2{10}+\frac{12}{10}-\frac{12}{10}=-\frac15$. So the column player holds the row player to at most $-\frac15$. Since $\max\min\ge-\frac15\ge\min\max$ and always $\max\min\le\min\max$, equality holds, the value is $-\frac15$ and both strategies are optimal.
+---
+TITLE: Cournot duopoly with numbers
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: Two firms choose output quantities simultaneously. The market price is $100-Q$ dollars, where $Q$ is total output, and each firm's marginal cost is 10 dollars per unit. Find the Nash equilibrium outputs, price and profits. Compare with a monopolist's profit, and say what each firm would earn if they could jointly agree to restrict output.
+HINT1: Write firm 1's profit as $q_1(90-q_1-q_2)$ and differentiate.
+HINT2: Best response: $q_1=(90-q_2)/2$. In a symmetric equilibrium $q_1=q_2$.
+ANSWER: Equilibrium: $q_1=q_2=30$, price 40, profit 900 each (total 1800). The monopolist would produce 45, price 55, profit 2025; a cartel splitting this earns 1012.5 each.
+SOLUTION: Firm 1's profit is $q_1(90-q_1-q_2)$, so the first-order condition is $90-2q_1-q_2=0$ and the best response is $q_1=\frac{90-q_2}2$. Symmetry gives $q=30$ each, $Q=60$, $P=40$, profit $(40-10)\cdot30=900$ each. A monopolist maximizes $Q(90-Q)$, so $Q=45$, $P=55$, profit $45\cdot45=2025$, i.e. $1012.5$ per firm if shared equally. Each firm gains from cheating on the cartel: if the rival produces 22.5, the best response is $33.75$ and the profit is $33.75^2=1139.06$, which exceeds 1012.5.
+---
+TITLE: Three firms, three cost levels
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Three firms choose quantities simultaneously; the price is $120-Q$ dollars with $Q$ the total quantity. Their constant marginal costs are 10, 20 and 30 dollars. Find the Cournot equilibrium quantities, the price and each profit. Check that every firm produces a positive quantity.
+HINT1: Firm $i$'s first-order condition is $120-c_i-2q_i-\sum_{j\ne i}q_j=0$.
+HINT2: Rewrite it as $120-c_i-q_i-Q=0$ and sum over the three firms to get $Q$.
+HINT3: Summing: $360-60-Q-3Q=0$.
+ANSWER: $Q=75$; quantities $35, 25, 15$; price 45; profits $1225, 625, 225$.
+SOLUTION: From the first-order conditions, $q_i=120-c_i-Q$. Summing over $i$: $Q=360-60-3Q$, so $Q=75$ and $q_i=45-c_i$, i.e. $q=(35,25,15)$. Price $=120-75=45$. Profit of firm $i$ is $(P-c_i)q_i=q_i^2$ in this model since $P-c_i=45-c_i=q_i$: $1225$, $625$, $225$. All quantities are positive, so the interior solution is valid (a firm with cost above 45 would be priced out).
+---
+TITLE: The merger that does not pay
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Three identical firms compete in quantities with price $a-Q$ and marginal cost $c$ (assume $a>c$). Two of them merge into one firm with the same marginal cost; the merged firm and the remaining firm then compete in quantities. Show that the merger lowers the combined profit of the two merging firms. Give the profit ratio.
+HINT1: Compute the symmetric Cournot profit with $n$ firms: $\frac{(a-c)^2}{(n+1)^2}$.
+HINT2: After the merger there are only $n=2$ firms (the merged firm cannot run two plants with a cost advantage here).
+ANSWER: Before: $2\cdot\frac{(a-c)^2}{16}=\frac{(a-c)^2}8$. After: $\frac{(a-c)^2}9$. Ratio $\frac89$, so the merger loses about 11% of their combined profit.
+SOLUTION: With $n$ identical Cournot firms, each earns $\frac{(a-c)^2}{(n+1)^2}$. For $n=3$, each earns $\frac{(a-c)^2}{16}$, so the pair earns $\frac{(a-c)^2}{8}=0.125(a-c)^2$. After merging there are $n=2$ firms and the merged firm earns $\frac{(a-c)^2}9\approx0.111(a-c)^2$. The ratio is $\frac{1/9}{1/8}=\frac89$. The merger reduces competition but the outsider expands output in response, so the insiders lose more from the output restriction than they gain from the higher price (the merger paradox of Salant, Switzer and Reynolds).
+---
+TITLE: Nine farmers on a common
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Nine farmers each choose how many cows to graze on a village common. Each cow yields $120-G$ dollars of milk, where $G$ is the total number of cows (treat cows as continuous), and costs 20 dollars to keep. Find the Nash equilibrium herd per farmer, the total profit, and the herd size and total profit that a planner would choose.
+HINT1: Farmer $i$ maximizes $g_i(100-G)$ where $G=g_i+\sum_{j\ne i}g_j$.
+HINT2: Equilibrium herd in the symmetric case: $g=100/(N+1)$.
+HINT3: Planner maximizes $G(100-G)$.
+ANSWER: Equilibrium: 10 cows each, $G=90$, profit 100 per farmer, total 900. Planner: $G=50$ total, total profit 2500.
+SOLUTION: Each farmer's profit is $g_i(100-G)$ with $G=g_i+G_{-i}$, so the first-order condition is $100-2g_i-G_{-i}=0$. Symmetry gives $g=\frac{100}{N+1}=10$ for $N=9$, $G=90$, per-cow margin $100-90=10$ and profit 100 each, 900 in total. The planner maximizes $G(100-G)$: $G=50$ and total profit 2500, nearly three times larger. Over-grazing arises because each farmer ignores the margin he destroys for the other eight.
+---
+TITLE: Discrete Bertrand pricing
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Two firms with identical marginal cost 10 dollars sell an identical good. Demand at price $p$ is $100-p$ units. They choose integer prices from 0 to 100 simultaneously; the lower price takes the whole market and at equal prices the market is split equally. Find all pure Nash equilibria. Why is there more than one?
+HINT1: Start with equal prices at the cost: does either firm gain by deviating?
+HINT2: Check a tie at 11 dollars: the profit per firm is $\frac12(11-10)(89)$. What does a deviation to 10 dollars earn?
+HINT3: A deviation to a price of 12 or more earns nothing; a deviation to 10 earns exactly 0.
+ANSWER: Two equilibria: both price 10 (zero profit) and both price 11 (profit 44.5 each). No other price pair works.
+SOLUTION: At (10,10) profits are 0; undercutting is impossible without a loss (price 9 loses money), and pricing higher gives no sales, so it is an equilibrium. At (11,11) each earns $\frac12\cdot1\cdot89=44.5$; deviating to 10 earns 0 and deviating up earns 0 because the rival takes the market, so it is also an equilibrium: undercutting by the smallest unit (1 dollar) leaves price equal to cost. At a tie at 12 or above, undercutting by 1 dollar strictly raises profit (at 12 from 88 to 89), and unequal prices are not stable either; exhaustive enumeration over all $101^2$ pairs finds only $(10,10)$ and $(11,11)$. With continuous prices only price equal to cost survives; the 1-dollar grid makes a tie at one tick above cost stable because undercutting would earn nothing.
+---
+TITLE: Bertrand with differentiated products
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two shops sell similar but not identical goods and choose prices simultaneously. Shop $i$ sells $q_i=20-2p_i+p_j$ units at price $p_i$ dollars, and each unit costs 2 dollars. Find the Nash equilibrium prices and profits, and compare with the common price a cartel would charge.
+HINT1: Shop 1's profit is $(p_1-2)(20-2p_1+p_2)$. Differentiate with respect to $p_1$.
+HINT2: The best response is $p_1=\frac{24+p_2}{4}$; use symmetry.
+ANSWER: Equilibrium: $p_1=p_2=8$, each sells 12 units and earns 72. A cartel would charge 11 (selling 9 each) and earn 81 each.
+SOLUTION: The first-order condition is $20-4p_1+4+p_2=0$, so $p_1=\frac{24+p_2}4$. Symmetric solution: $4p=24+p$, $p=8$; quantity $20-16+8=12$; profit $(8-2)\cdot12=72$. A cartel setting a common price $p$ earns $(p-2)(20-p)$ per shop, maximized at $p=11$: quantity 9 and profit $9\cdot9=81$. Because the rival's price enters demand, each shop's price cut steals customers, so the competitive price (8) is below the collusive price (11).
+---
+TITLE: Ice-cream vendors on the beach
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: A beach has 11 equally spaced spots numbered 0 to 10, with one customer at each spot. Customers go to the nearest vendor and split equally between two vendors who are equally near. Vendors choose spots simultaneously, and prices are fixed. Where do two vendors locate in equilibrium? Does a pure equilibrium exist with three vendors?
+HINT1: Two vendors: what happens if one stands at the centre and the other is at spot $k$?
+HINT2: A vendor at spot 5 gets at least half of the customers against anybody.
+HINT3: Three vendors: for any placement, is there always a vendor who could take a bigger share by jumping to another spot?
+ANSWER: Two vendors: both at the middle spot 5 (each gets 5.5 customers). Three vendors: no pure-strategy Nash equilibrium (an exhaustive check of all 1331 placements confirms this).
+SOLUTION: With two vendors, suppose the rival is at spot 5 and you are at $k=4$: the spots 0 to 4 are nearer to you, so you serve 5 customers, and for smaller $k$ you serve fewer. Moving to spot 5 gives $5.5$. So (5,5) is an equilibrium; checking all $121$ pairs shows it is the only one, and each vendor gets $5.5$ customers. With three vendors the median argument breaks: in any configuration the outermost vendor or a vendor squeezed in between can jump to the open side or next to another vendor to gain; exhaustively checking all $11^3=1331$ placements finds that every one has a profitable deviation for at least one vendor. A mixed equilibrium exists but is not simple.
+---
+TITLE: Price competition on a Hotelling street
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Two shops stand at the two ends of a street of length 1, with customers spread uniformly along it. A customer at distance $d$ from a shop pays the price plus a transport cost of $3d$ dollars and buys from the cheaper total (every customer buys). Each shop has unit cost 2 dollars and the shops choose prices simultaneously. Find the equilibrium prices and profits.
+HINT1: If the prices are $p_1,p_2$, the indifferent customer sits at $x=\frac{p_2-p_1+3}{6}$ from shop 1.
+HINT2: Shop 1 earns $(p_1-2)x$. Differentiate with respect to $p_1$ and use symmetry.
+ANSWER: Equilibrium price $p=c+t=5$ dollars for both shops; each serves half the street and earns $1.5$ dollars (per unit of customer mass).
+SOLUTION: Shop 1's demand is $x=\frac{p_2-p_1+t}{2t}$ with $t=3$, and profit $(p_1-c)x$ with $c=2$. The first-order condition gives $p_2-2p_1+t+c=0$, so $p_1=\frac{p_2+t+c}{2}$. Symmetry gives $p=c+t=5$. Each shop serves $x=\frac12$ and earns $(5-2)\cdot\frac12=1.5$. A higher transport cost $t$ means more market power: the margin equals $t$ in this model. (Locations are fixed at the endpoints; assume the market is covered and no shop wants to deviate to a corner solution, which holds because the equilibrium prices keep the indifferent customer in the interior.)
+---
+TITLE: Guess two thirds of the average: level-k
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Classic
+Q: Many players each choose a number between 0 and 100; the player closest to $\frac23$ of the average of all numbers wins. A level-0 player picks uniformly at random, and a level-$k$ player best-responds to a population of level-$(k-1)$ players. What does a level-1, 2 and 3 player pick? What is the Nash equilibrium, and why do real averages come out near 33 rather than 0?
+HINT1: A level-0 population has an average of 50.
+HINT2: Level $k$ picks $\frac23$ of the average of level-$(k-1)$ picks.
+ANSWER: Level 1: 33.3; level 2: 22.2; level 3: 14.8 (in general $50(2/3)^k$). The unique Nash equilibrium is that everybody picks 0. Real averages are near 33 because most people reason only one or two levels deep.
+SOLUTION: Level 0 has mean 50, so level 1 picks $\frac23\cdot50=33.\overline3$, level 2 picks $\frac23\cdot33.\overline3=22.\overline2$, level 3 picks $14.\overline8$. In general level $k$ picks $50(2/3)^k\to0$. A number above $\frac23\cdot100=66.7$ is dominated (it can never be the target), then numbers above $44.4$ are dominated once that is known, and so on; iterated elimination leaves only 0, the unique Nash equilibrium. Experiments find averages around 33 because many players stop at level 1 or 2, and a sensible bid is the best response to the population you expect, not the equilibrium.
+---
+TITLE: Beauty contest against a mixed crowd
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: In a large guessing game the winner is closest to $\frac23$ of the average guess. You believe that 40% of the other players guess uniformly at random on [0,100] and 60% are level-1 thinkers who guess $33\frac13$ (the best reply to an average of 50). What is the expected average, and what should you guess? What would a level-2 thinker who believes everyone else is level 1 guess instead?
+HINT1: Compute the mean of the mixture first: 40% with mean 50 and 60% at $33\frac13$.
+HINT2: In a large population your own guess barely moves the average, so best reply is $\frac23$ of the expected average.
+ANSWER: Average $=40$; you should guess $26\frac23$ (about 26.7). A pure level-2 thinker who assumes everyone is level 1 guesses $22.2$, which is too low against this crowd.
+SOLUTION: The mean is $0.4\cdot50+0.6\cdot33.\overline3=20+20=40$. The best reply is $\frac23\cdot40=26.\overline6$. A level-2 thinker facing only level-1 opponents would guess $\frac23\cdot33.\overline3=22.\overline2$, which overshoots downward: the winning guess is determined by the actual crowd, not the deepest reasoning. If the share of level-1 players rises, the best reply falls toward 22.2.
+---
+TITLE: Guessing game with only ten players
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Ten players each guess a number; the winner is the one closest to $\frac23$ of the average of ALL ten guesses (yours included). Nine of the players will each guess exactly 30. What is your best guess, and what is the target value then?
+HINT1: Your guess $x$ enters the average with weight $\frac1{10}$.
+HINT2: Set your guess equal to the target: $x=\frac23\cdot\frac{270+x}{10}$.
+ANSWER: $x=135/7\approx19.29$; the target is also 19.29, so you win exactly.
+SOLUTION: The average is $\frac{270+x}{10}$ and the target is $\frac23\cdot\frac{270+x}{10}$. You win outright by hitting the target, so $x=\frac{2}{30}(270+x)$, i.e. $30x=540+2x$, $x=\frac{540}{28}=\frac{135}7\approx19.29$. This differs from the naive reply $\frac23\cdot30=20$ because your own guess pulls the average down.
+---
+TITLE: First-price auction with five bidders
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Auction
+Q: Five bidders have independent private values uniform on $[0,1]$ and take part in a sealed-bid first-price auction. The symmetric equilibrium is to bid $\frac{n-1}{n}v$. What does a bidder with value 0.9 bid, what is the seller's expected revenue, and how does it compare with a second-price auction?
+HINT1: Bid shading factor is $\frac{n-1}n=\frac45$.
+HINT2: Revenue is $\frac45E[\max v]$ and $E[\max]=\frac{n}{n+1}$.
+HINT3: Second-price revenue is the expected second-highest value, $\frac{n-1}{n+1}$.
+ANSWER: Bid $0.72$. Expected revenue $\frac45\cdot\frac56=\frac23$, identical to the second-price revenue (revenue equivalence).
+SOLUTION: The bid is $\frac45\cdot0.9=0.72$. The winner is the highest value, with $E[\max]=\frac56$, so expected revenue is $\frac45\cdot\frac56=\frac23$. In a second-price auction bidders bid their values and the price is the second-highest value, with $E=\frac{n-1}{n+1}=\frac46=\frac23$. The two auction formats give the same expected revenue, as the revenue equivalence theorem predicts.
+---
+TITLE: Why second-price bidders tell the truth
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Auction
+Q: In a sealed-bid second-price auction (highest bid wins and pays the second-highest bid), you value the item at 70 dollars. A rival bids 65 dollars. Compare the outcomes if you bid 70, bid 60, or bid 90. Then explain why bidding your value is optimal whatever the rival does.
+HINT1: Compute your surplus (value minus price paid) in each case.
+HINT2: Your bid only decides whether you win, never what you pay.
+ANSWER: Bid 70: you win, pay 65, surplus 5. Bid 60: you lose, surplus 0. Bid 90: you win, pay 65, surplus 5. Truthful bidding is a weakly dominant strategy.
+SOLUTION: With the rival at 65, bidding 70 or 90 wins at a price of 65 for a surplus of 5, while 60 loses and earns nothing. In general, let $m$ be the highest rival bid. If you bid your value $v$, you win exactly when $v$ exceeds $m$ and then earn $v-m$ which is positive. Bidding higher can only add wins at prices above $v$ (negative surplus); bidding lower can only forfeit wins with positive surplus. So bidding $v$ is weakly dominant, independent of beliefs about the rival.
+---
+TITLE: Best response to a rival who bids 60% of value
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Auction
+Q: In a first-price sealed-bid auction a rival with private value uniform on [0,1] always bids exactly 60% of his value. Your own value is 0.7. What bid maximizes your expected profit, what is your chance of winning, and what is your expected profit? Explain why bidding 60% of value is not an equilibrium for both.
+HINT1: You win if your bid exceeds $0.6v_2$, i.e. with probability $b/0.6$ (for $b\le0.6$).
+HINT2: Maximize $(0.7-b)\cdot\frac{b}{0.6}$.
+ANSWER: Bid $0.35$; winning probability $7/12$; expected profit $49/240\approx0.204$. A fixed fraction 0.6 is not an equilibrium: against that rival the best reply is to bid half of one's own value (fraction $\frac12$), and only the fraction $\frac12$ is a best reply to itself.
+SOLUTION: Profit $(0.7-b)\frac b{0.6}$ is a concave quadratic with maximum at $b=\frac{0.7}{2}=0.35$ (this is below 0.6, so the cap does not bind). The winning probability is $\frac{0.35}{0.6}=\frac7{12}$ and the profit is $0.35\cdot\frac7{12}=\frac{49}{240}$. Note that the best reply $b=v/2$ does not depend on the rival's fraction $\lambda$ as long as $v/2\le\lambda$, so both players bidding $\frac12$ of their value is self-consistent, while $\lambda=0.6$ is not.
+---
+TITLE: Bidding to win a contract: lowest bid wins
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Auction
+Q: Three contractors compete for a job in a sealed-bid first-price procurement auction: the lowest bid wins and is paid its bid. Each contractor's cost is private and uniform on [0,1]. The symmetric equilibrium bid is $b(c)=c+\frac{1-c}{n}$. What does a contractor with cost 0.3 bid and what is his expected profit? Check the bid by maximizing profit directly.
+HINT1: Suppose rivals use $b(c)=c+\frac{1-c}3$. A bid $b$ wins if both rivals' costs exceed $\frac{3b-1}{2}$.
+HINT2: The winning probability is $\left(1-\frac{3b-1}2\right)^2$. Maximize $(b-0.3)$ times that.
+ANSWER: Bid $\frac{8}{15}\approx0.533$; winning probability $0.49$; expected profit $\frac{343}{3000}\approx0.114$.
+SOLUTION: The equilibrium bid is $0.3+\frac{0.7}{3}=\frac8{15}$. Direct check: a bid $b$ wins when both rivals' bids exceed $b$, i.e. both costs exceed $\phi(b)=\frac{3b-1}2$, with probability $(1-\phi(b))^2$. Maximize $(b-0.3)\left(\frac{3-3b}{2}\right)^2$; the first-order condition $\left(\frac{3-3b}2\right)^2-(b-0.3)\cdot3\cdot\frac{3-3b}2=0$ gives $\frac{3-3b}2=3(b-0.3)$, so $b=\frac8{15}$ (consistent with the formula). The cost-0.3 contractor then wins with probability $(1-0.3)^2=0.49$ and earns $\left(\frac8{15}-\frac3{10}\right)\cdot0.49=\frac{343}{3000}\approx0.114$.
+---
+TITLE: All-pay contest with a stronger and a weaker player
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Auction
+Q: Two players bid for a prize in an all-pay auction: both pay their bids, and the higher bidder wins the prize (ties have probability zero in equilibrium). Player 1 values the prize at 1 and player 2 at $\frac12$; these values are common knowledge. In equilibrium player 1 bids uniformly on $[0,\frac12]$, and player 2 bids 0 with probability $\frac12$ and otherwise uniformly on $[0,\frac12]$. Verify that both are indifferent among all bids in the support, and compute the players' expected payoffs and the seller's expected revenue.
+HINT1: Player 2's bid distribution has cdf $F_2(b)=\frac12+b$ on $[0,\frac12]$ and player 1's is $F_1(b)=2b$.
+HINT2: A bid $b$ by player $i$ earns $v_iF_j(b)-b$.
+ANSWER: Player 1 gets $\frac12$, player 2 gets 0; expected revenue $\frac38$.
+SOLUTION: For player 1, a bid $b$ earns $1\cdot F_2(b)-b=\frac12+b-b=\frac12$ for every $b\in[0,\frac12]$, so he is indifferent. For player 2, a bid $b$ earns $\frac12F_1(b)-b=\frac12\cdot2b-b=0$, so he is indifferent and earns 0. Neither can gain by bidding above $\frac12$, since player 1 already wins for sure at $\frac12$ and player 2 would pay more than the prize is worth. Expected bids: player 1 bids $\frac14$ on average; player 2 bids $\frac12\cdot\frac14=\frac18$. Revenue is $\frac14+\frac18=\frac38$. The stronger player's equilibrium advantage is exactly $v_1-v_2=\frac12$, and the weaker player's rent is dissipated completely.
+---
+TITLE: Second-price auction with a reserve
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Auction
+Q: Two bidders have independent values uniform on $[0,1]$ in a second-price auction. The seller sets a reserve price $r$: the item is not sold unless the highest bid is at least $r$, and the winner pays the larger of $r$ and the second-highest bid. Compute the seller's expected revenue as a function of $r$, show that $r=\frac12$ is optimal and give the revenue. How does it compare with $r=0$?
+HINT1: Condition on how many bidders have value above $r$: none, one or two.
+HINT2: One above $r$ (probability $2r(1-r)$): price $r$. Two above $r$ (probability $(1-r)^2$): price is the smaller of two uniforms on $[r,1]$, with mean $r+\frac{1-r}3$.
+ANSWER: $R(r)=2r^2(1-r)+(1-r)^2\left(r+\frac{1-r}3\right)=\frac13+r^2-\frac43r^3$. Optimum $r=\frac12$, revenue $\frac5{12}\approx0.417$ versus $\frac13$ with no reserve.
+SOLUTION: With probability $r^2$ nobody bids above $r$ and revenue is 0. With probability $2r(1-r)$ exactly one bidder is above $r$ and pays $r$, contributing $2r^2(1-r)$. With probability $(1-r)^2$ both exceed $r$ and the price is the lower of two uniforms on $[r,1]$ with mean $r+\frac{1-r}3$. Expanding gives $R(r)=\frac13+r^2-\frac43r^3$ (check: $R(0)=\frac13$, the expected second-highest value). $R'(r)=2r-4r^2=0$ at $r=\frac12$, and $R(\frac12)=\frac13+\frac14-\frac16=\frac5{12}$. The optimum $r$ equals the value at which the virtual value $v-\frac{1-F(v)}{f(v)}=2v-1$ is zero, independent of the number of bidders.
+---
+TITLE: Bluffing with a coin-flip hand
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Poker
+Q: Each player antes 1 dollar. Player 2 always holds a King. Player 1 holds an Ace or a Queen with equal probability (known only to him). Player 1 may check, in which case the higher card wins the pot, or bet 2 dollars, in which case player 2 must call (adding 2) or fold. Find the optimal strategies and the game value for player 1.
+HINT1: Player 1 should always bet the Ace; the only question is how often to bluff with the Queen.
+HINT2: If a bet is called and won, player 1 nets $+3$; if called and lost, $-3$; if the bet is folded, $+1$.
+HINT3: The bluffing frequency makes player 2 indifferent between calling and folding; the calling frequency makes player 1 indifferent between bluffing and checking the Queen.
+ANSWER: Bet every Ace; bet the Queen (bluff) with probability $\frac12$; player 2 calls with probability $\frac12$. Value $+\frac12$ dollar to player 1.
+SOLUTION: Let player 1 bluff with the Queen with probability $q$. After a bet, the chance of a Queen is $\frac{q}{1+q}$. Player 2 nets $-1$ by folding. By calling he nets $+3$ against a Queen and $-3$ against an Ace, so his expected payoff is $\frac{3q-3}{1+q}$. Indifference: $\frac{3q-3}{1+q}=-1$, so $3q-3=-1-q$ and $q=\frac12$. Player 2 calls with probability $c$: a bluff earns $c(-3)+(1-c)(1)=1-4c$ against $-1$ for checking the Queen, so $c=\frac12$. The Ace earns $3c+(1-c)=2$ by betting (against $+1$ for checking). Value: $\frac12\cdot2+\frac12\cdot(-1)=\frac12$. A zero-sum matrix check (4 pure strategies against call or fold) gives the same $\frac12$.
+---
+TITLE: Von Neumann poker with a continuum of hands
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Poker
+Q: Each player antes 1 dollar and receives an independent hand uniform on $[0,1]$ (higher is better). Player 1 may check, leading to a showdown, or bet 2 dollars; player 2 may then call (adding 2 dollars) or fold. Player 2 has no other options. Show that the equilibrium has player 1 bluffing with the lowest hands $[0,a]$, checking the middle hands, and betting the best hands $[t,1]$, and that player 2 calls with hands above a threshold $c$. Find $a,t,c$ and the value of the game to player 1.
+HINT1: Write player 1's payoff from checking with hand $x$: $2x-1$ (showdown for a pot of 2, net of the ante).
+HINT2: Player 1's bet payoff with a hand below $c$ is $4c-3$; with a hand above $c$ it is $6x-2c-3$. Indifference at $x=a$ and $x=t$ gives $c=\frac{a+1}2$ and $t=\frac{c+1}2$.
+HINT3: Player 2's indifference between calling and folding requires bluffs to be one half of the betting range: $a=\frac{1-t}{2}$ (bluff:value $=B:(P+B)=2:4$ with bet $B=2$ and pot $P=2$).
+ANSWER: $a=\frac19$, $t=\frac79$, $c=\frac59$. Value $+\frac19$ dollar to player 1.
+SOLUTION: Net payoffs to player 1 (ante included as a loss when he loses): check and win $+1$, check and lose $-1$; bet and fold $+1$; bet, called and win $+3$; bet, called and lose $-3$. If player 2 calls with hands above $c$: a bet with $x<c$ earns $c\cdot1+(1-c)(-3)=4c-3$; a bet with $x\ge c$ earns $c+3(x-c)-3(1-x)=6x-2c-3$. Player 1 is indifferent between bluffing and checking at the boundary $a$ when $2a-1=4c-3$, i.e. $c=\frac{a+1}2$, and indifferent at $t$ when $6t-2c-3=2t-1$, i.e. $t=\frac{c+1}2$. A hand $y$ between $a$ and $t$ beats all bluffs (probability mass $a$) and loses to all value bets (mass $1-t$), so calling nets $3a-3(1-t)$ while folding nets $-(a+1-t)$; indifference gives $4a=2(1-t)$, $a=\frac{1-t}2$. Solving the three conditions: $c=\frac{a+1}{2}$, $t=\frac{c+1}2$, $a=\frac{1-t}2$ gives $c=\frac59$, $t=\frac79$, $a=\frac19$. The value is $\int_0^{a}(4c-3)\,dx+\int_a^t(2x-1)\,dx+\int_t^1(6x-2c-3)\,dx=-\frac7{81}-\frac6{81}+\frac{22}{81}=\frac19$.
+---
+TITLE: River bet sizing: how many bluffs?
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Poker
+Q: On the final betting round you bet 50 dollars into a pot of 100 dollars. Your opponent can only call or fold, and any hand you bet either wins or is a pure bluff that loses if called. What fraction of your betting range should be bluffs to make the opponent indifferent about calling, and how often must the opponent call to make your bluffs break even?
+HINT1: For the opponent, calling risks 50 to win 150.
+HINT2: Indifference for the caller: $p_{\text{bluff}}\cdot150=(1-p_{\text{bluff}})\cdot50$.
+HINT3: For you, a bluff risks 50 to win 100, so the opponent must fold often enough: $f\cdot100=(1-f)\cdot50$.
+ANSWER: One quarter of your bets should be bluffs. The opponent should call with probability $\frac23$ (fold $\frac13$).
+SOLUTION: Calling wins $100+50=150$ against a bluff and loses 50 against a value bet. Indifference gives $150b=50(1-b)$, so $b=\frac14$: bluffs are $\frac{B}{P+2B}=\frac{50}{200}$ of the betting range. For you, a bluff wins 100 when the opponent folds (probability $f$) and loses 50 when called: $100f=50(1-f)$, so $f=\frac13$ and the calling frequency is $\frac{P}{P+B}=\frac{100}{150}=\frac23$. These are the standard pot-odds frequencies.
+---
+TITLE: Quote tight or wide against a possible informed trader
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Market making
+Q: Each period a market maker chooses a TIGHT or a WIDE quote, while an informed trader simultaneously chooses to TRADE BIG or STAY OUT. The market maker's expected profit per period (in dollars) is: tight and trade big -2 (adverse selection); tight and stay out +1 (noise flow); wide and trade big +1.5 (the spread more than pays for the information); wide and stay out +0.5 (little noise flow). The informed trader's payoff is the negative of the market maker's. Find the equilibrium mixtures and the expected profit.
+HINT1: No pure pair is an equilibrium: check each cell for a profitable deviation.
+HINT2: Let the market maker quote tight with probability $p$ and make the informed trader indifferent.
+ANSWER: The market maker quotes tight with probability $\frac14$; the informed trader trades big with probability $\frac18$. Expected profit $\frac58=0.625$ dollars per period.
+SOLUTION: If the informed trader trades big, the market maker earns $-2p+1.5(1-p)=1.5-3.5p$; if she stays out, $p+0.5(1-p)=0.5+0.5p$. Equating: $1=4p$, $p=\frac14$, value $0.625$. The informed trader trades big with probability $q$: against a tight quote the market maker earns $-2q+(1-q)=1-3q$, against a wide quote $1.5q+0.5(1-q)=0.5+q$; equal when $4q=0.5$, so $q=\frac18$ and the value is $0.625$. The informed trader is deterred just often enough that tight quotes break even relative to wide ones.
+---
+TITLE: A traffic light for chicken
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: In a game of chicken each driver chooses Swerve (S) or Dare (D). Payoffs (row, column): (S,S) = (6,6); (S,D) = (2,7); (D,S) = (7,2); (D,D) = (0,0). A mediator privately draws one of the outcomes (S,S), (S,D), (D,S), each with probability $\frac13$, and tells each driver only his own recommended action. Show that obeying is optimal for each driver (a correlated equilibrium), compute each driver's payoff, and compare with the symmetric mixed Nash equilibrium.
+HINT1: If you are told S, which outcomes remain possible and with what conditional probabilities?
+HINT2: Told S: the other is told S or D with probability $\frac12$ each. Told D: the other must have been told S.
+ANSWER: Obedience holds: told S you earn 4 (versus 3.5 for disobeying); told D you earn 7 (versus 6). Each earns $5$ on average, above the mixed Nash payoff $\frac{14}3\approx4.67$ (in which each dares with probability $\frac13$).
+SOLUTION: Told S (the cases (S,S) and (S,D), equally likely): obeying earns $\frac12\cdot6+\frac12\cdot2=4$; switching to D earns $\frac12\cdot7+\frac12\cdot0=3.5$. Told D (only (D,S) is possible): obeying earns 7, switching earns 6. So nobody wants to deviate. The expected payoff is $\frac13(6+2+7)=5$ for each driver by symmetry. Mixed Nash: if the rival dares with probability $q$, swerving earns $6(1-q)+2q=6-4q$ and daring earns $7(1-q)$, giving $q=\frac13$ and payoff $\frac{14}3$. The mediator lets the players avoid the crash outcome (D,D) entirely, which independent randomization cannot do, and removes the $\frac19$ collision risk.
+---
+TITLE: The best correlated equilibrium of chicken
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: Using the chicken payoffs (S,S) = (6,6); (S,D) = (2,7); (D,S) = (7,2); (D,D) = (0,0), find the correlated equilibrium that maximizes the sum of the two drivers' expected payoffs. Report the probabilities of the four outcomes, the welfare, and each driver's payoff.
+HINT1: Never recommending (D,D) clearly helps welfare; by symmetry give (S,D) and (D,S) equal probability $b$ and (S,S) probability $a$.
+HINT2: The only binding obedience constraint is for a driver told S: $6a+2b\ge7a+0\cdot b$.
+HINT3: Maximize $12a+18b$ subject to $a+2b=1$ and $a\le2b$.
+ANSWER: Probabilities: (S,S) $\frac12$, (S,D) $\frac14$, (D,S) $\frac14$, (D,D) 0. Welfare $10.5$; each driver earns $5.25$.
+SOLUTION: Obedience when told S: conditional on S the other is S with weight $a$ and D with weight $b$, so S pays $6a+2b$ and D pays $7a+0\cdot b$; obeying requires $a\le2b$. When told D the other is told S, so D pays 7 against 6, which is always satisfied. With $a+2b=1$ welfare is $12a+18b=12a+9(1-a)=9+3a$, increasing in $a$, so $a=2b$ is optimal: $a=\frac12$, $b=\frac14$, welfare $10.5$. Each driver gets $\frac12\cdot6+\frac14\cdot2+\frac14\cdot7=5.25$. A linear-programming solver over all four outcome probabilities returns the same solution.
+---
+TITLE: Flip a coin to coordinate
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: In the Battle of the venues (Opera-Opera pays (3,2), Football-Football pays (2,3), mismatches pay (0,0)), the two traders publicly flip a fair coin before choosing: heads they both go to the Opera, tails both go to Football. Is this a correlated equilibrium? What does each trader earn, and how does it compare with the mixed Nash equilibrium?
+HINT1: Given the coin result, what is each trader's best reply to the other following the recommendation?
+HINT2: The mixed Nash equilibrium of this game pays each trader $\frac65$.
+ANSWER: Yes. Each trader earns $\frac52$ on average, versus $\frac65$ in the mixed Nash equilibrium. It is a convex combination of the two pure equilibria.
+SOLUTION: After heads, going to the Opera is a best reply to an Opera-bound partner (3 versus 0 for trader 1, 2 versus 0 for trader 2), and likewise after tails for Football. So obeying is optimal and the coin is a correlation device. Trader 1 earns $\frac12\cdot3+\frac12\cdot2=\frac52$ and trader 2 earns $\frac12\cdot2+\frac12\cdot3=\frac52$. The mixed Nash equilibrium gives only $\frac65$ because the traders miscoordinate with probability $\frac{13}{25}$. Any convex combination of Nash equilibria is a correlated equilibrium.
+---
+TITLE: Hawks and doves in a population
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: In a large population, pairs of animals contest a resource worth $V=4$. A Hawk always fights; a Dove displays and retreats from a Hawk. Hawk against Hawk: each wins half the time and the loser pays a cost $C=6$, so the expected payoff is $\frac{V-C}2=-1$ each. Hawk against Dove: Hawk gets 4, Dove gets 0. Dove against Dove: each gets 2. What mixture of Hawks is an evolutionarily stable strategy? What is the average payoff in that population? What changes if $C$ is 3 instead?
+HINT1: In a stable mixed population Hawks and Doves must earn the same payoff.
+HINT2: If the fraction of Hawks is $p$: Hawk earns $-p+4(1-p)$ and Dove earns $2(1-p)$.
+ANSWER: ESS: fraction $p=\frac VC=\frac23$ Hawks, with every animal earning $\frac23$. If $C=3$ (cost below the prize) Hawk strictly dominates and the ESS is all Hawks, with payoff $\frac{V-C}2=\frac12$.
+SOLUTION: Equal payoffs: $-p+4(1-p)=2(1-p)$ gives $4-5p=2-2p$, $p=\frac23=\frac VC$. Both strategies then earn $2\cdot\frac13=\frac23$. The mixed strategy is an ESS because a population drifting to too many Hawks makes Hawks earn less than Doves, and vice versa (the payoff difference is $-3p+2$, which is negative for $p>\frac23$ and positive for $p<\frac23$). Note the equilibrium payoff $\frac23$ is lower than the 2 earned by an all-Dove population, a social dilemma. With $C=3<V=4$ Hawk against Hawk pays $\frac{4-3}2=\frac12>0=$ Dove against Hawk, so Hawk dominates; all-Hawk is the ESS, paying $\frac12$ each.
+---
+TITLE: Which population wins the stag hunt?
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: In a large population, individuals are randomly paired to play the stag hunt: Stag against Stag pays 4 to each; Stag against Hare pays 0 to the Stag hunter and 3 to the Hare hunter; Hare against Hare pays 3 to each. Let $x$ be the fraction playing Stag. Under replicator dynamics (a strategy's share grows when its payoff exceeds the average), where does the population end up if it starts at $x=0.7$? At $x=0.8$? What are the evolutionarily stable strategies?
+HINT1: Stag earns $4x$ and Hare earns 3 for every $x$.
+HINT2: Stag grows iff $4x\gt 3$, i.e. $x\gt\frac34$.
+ANSWER: From $x=0.7$ the Stag share falls to 0 (all Hare); from $x=0.8$ it rises to 1 (all Stag). ESS: both pure strategies. The interior point $x=\frac34$ is an unstable equilibrium, not an ESS.
+SOLUTION: The replicator equation is $\dot x=x(1-x)(4x-3)$. It has fixed points $0$, $1$ and $\frac34$. For $x\gt\frac34$ the term $4x-3$ is positive, so $x$ increases toward 1; for $x\lt\frac34$ it is negative and $x$ falls to 0. Hence $x=0.7$ goes to all Hare, $x=0.8$ to all Stag. A strict Nash equilibrium is an ESS, so (Stag, Stag) and (Hare, Hare) are ESS; the mixed equilibrium $\frac34$ is unstable (perturbations grow), so it is not an ESS. Hare is risk dominant (larger basin of size $\frac34$), although Stag is payoff dominant.
+---
+TITLE: Hide and seek on a pentagon
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Brainteaser
+Q: A treasure is hidden at one of the 5 corners of a regular pentagon. A searcher simultaneously picks one side of the pentagon and inspects both of its end corners. The searcher wins 1 if the treasure is at one of those two corners. Find the optimal strategies and the probability that the searcher succeeds.
+HINT1: How many corners does one side cover?
+HINT2: By symmetry, try the uniform strategy for both players.
+ANSWER: The hider picks each corner with probability $\frac15$; the searcher picks each side with probability $\frac15$. The searcher succeeds with probability $\frac25$.
+SOLUTION: If the hider picks a corner uniformly, any side covers exactly two of the five corners, so the searcher succeeds with probability $\frac25$ whatever he does. If the searcher picks a side uniformly, each corner belongs to exactly two sides, so the treasure is found with probability $\frac25$ whatever corner is chosen. Both players guarantee $\frac25$, so it is the value.
+---
+TITLE: Hide and seek on a path of five rooms
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Brainteaser
+Q: Five rooms lie in a row (1 to 5) and neighbouring rooms are connected by a door. A prize is hidden in one room. A guard simultaneously picks one door and checks the two rooms on either side of it. The guard wins if the prize is in one of those two rooms. Find the value and optimal strategies.
+HINT1: A hider who uses only rooms 1, 3 and 5 can never be caught in two of them by the same door.
+HINT2: For the guard, find door probabilities that cover every room with probability at least $\frac13$; the end doors must carry weight $\frac13$ each.
+ANSWER: Hider: rooms 1, 3, 5 with probability $\frac13$ each. Guard: doors (1-2) and (4-5) with probability $\frac13$ each and doors (2-3) and (3-4) with probability $\frac16$ each. The guard wins with probability $\frac13$.
+SOLUTION: Each door covers at most one of rooms 1, 3, 5, so a hider using them uniformly is found with probability at most $\frac13$. For the guard, the door probabilities $(\frac13,\frac16,\frac16,\frac13)$ for doors 12, 23, 34, 45 cover room 1 with probability $\frac13$, room 2 with $\frac13+\frac16=\frac12$, room 3 with $\frac16+\frac16=\frac13$, room 4 with $\frac12$ and room 5 with $\frac13$, so the guard wins with probability at least $\frac13$ against every room. Hence the value is $\frac13$.
+---
+TITLE: Exponential quitting times in a two-firm contest
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: Two firms fight for a prize worth 10 dollars. Each simultaneously chooses a time (in minutes) at which to quit; the firm that quits later wins the prize, and both firms pay 1 dollar per minute until the first one quits (ties have probability zero). Show that the symmetric equilibrium has each firm choosing its quitting time from the exponential distribution with mean 10 minutes. What is each firm's expected profit, the expected length of the contest, and the total expected dissipation relative to the prize?
+HINT1: If the rival's quitting time has cdf $F(s)=1-e^{-s/10}$, compute your expected payoff from quitting at $t$: win 10 if the rival quits first, and always pay $\min(t,S)$ where $S$ is the rival's time.
+HINT2: $E[\min(t,S)]=\int_0^t(1-F(s))\,ds$.
+HINT3: Show that your payoff $10F(t)-\int_0^t(1-F(s))ds$ is constant (zero) in $t$.
+ANSWER: Payoff of every quitting time is 0, so the exponential mixture is an equilibrium and expected profit is 0 for each firm. The contest lasts on average 5 minutes (the minimum of two exponentials with mean 10), each firm pays 5 dollars on average, and the total of 10 dollars equals the prize: complete rent dissipation.
+SOLUTION: Quitting at $t$ yields $10\,F(t)-E[\min(t,S)]$ where $F(t)=1-e^{-t/10}$ and $E[\min(t,S)]=\int_0^t e^{-s/10}ds=10(1-e^{-t/10})$. The two terms cancel for every $t$, so each firm is indifferent among all quitting times and any exponential-10 mixture is a best reply to itself. Hence the equilibrium profit is 0. The time of the first quit is the minimum of two independent exponentials with rate $\frac1{10}$ each, an exponential with rate $\frac15$ and mean 5 minutes. Each firm pays 1 dollar per minute for 5 minutes on average, 10 dollars in total: the whole prize is burned.
+---
+TITLE: Lowest unique number among three players
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Three players each choose 1 or 2 simultaneously. The player holding the smallest number that nobody else chose wins 1 dollar; if no number is unique there is no winner. Find the symmetric mixed equilibrium, each player's winning probability, and the probability that the game has a winner.
+HINT1: If both rivals choose 2, then your 1 is unique and wins. When does your 2 win?
+HINT2: Your 2 wins only if both rivals chose 1: then 1 is not unique and 2 is.
+ANSWER: Each player picks 1 and 2 with probability $\frac12$ each. Each wins with probability $\frac14$, and the probability that somebody wins is $\frac34$.
+SOLUTION: Suppose the rivals each choose 1 with probability $p$. Choosing 1 wins when both rivals choose 2: probability $(1-p)^2$. Choosing 2 wins only when both rivals choose 1 (so that 1 is not unique, and your 2 is): probability $p^2$. Indifference gives $(1-p)^2=p^2$, so $p=\frac12$ and each option wins with probability $\frac14$. Somebody wins unless all three choose the same number (a split 2-1 always leaves a unique number: with two 1s and one 2 the 2 wins; with two 2s and one 1 the 1 wins). That has probability $\frac18+\frac18=\frac14$, so the probability of a winner is $\frac34=3\cdot\frac14$, consistent with each player winning $\frac14$ of the time.
+---
+TITLE: Braess's paradox with numbers
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Brainteaser
+Q: 2400 commuters travel from S to T. Route 1 is S-A-T and route 2 is S-B-T. The road S-A takes $x/60$ minutes when $x$ commuters use it, and so does road B-T; roads A-T and S-B take 50 minutes each regardless of traffic. Each commuter chooses a route selfishly. Find the equilibrium commute time. A new road A-B takes 0 minutes. What happens to the equilibrium commute time?
+HINT1: Without the new road, symmetry splits the commuters evenly.
+HINT2: With the new road, check whether the route S-A-B-T beats both old routes when everybody else takes it.
+ANSWER: Before: 1200 per route, 70 minutes each. After: everybody takes S-A-B-T and the commute is 80 minutes, which is worse; neither old route is better (90 minutes).
+SOLUTION: Before: with $n$ on route 1, its time is $\frac n{60}+50$ and route 2 takes $\frac{2400-n}{60}+50$; equality gives $n=1200$ and a time of $20+50=70$ minutes. After: suppose everyone uses S-A-B-T, so both variable roads carry 2400 and the commute is $40+0+40=80$. A deviator on S-A-T pays $40+50=90$ and one on S-B-T pays $50+40=90$, so nobody wants to leave. The equilibrium commute rises from 70 to 80 minutes, although a road was added: each driver ignores the congestion he imposes on others.
+---
+TITLE: Which venue should six traders pick?
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Market making
+Q: Six traders each choose between two trading venues. Venue A pays each of its $n_A$ users $20-3n_A$ dollars (fast but crowded), while venue B pays each of its $n_B$ users $14-n_B$ dollars. Find the pure-strategy Nash equilibrium split and the payoffs. Is the equilibrium split also the split that maximizes total payoff?
+HINT1: At equilibrium neither venue's user would gain by switching: compare the payoff you get with the payoff after you move (the crowd size changes!).
+HINT2: Test the split $n_A=3$: moving from A to B means $n_B=4$.
+HINT3: Total payoff is $48+18n_A-4n_A^2$.
+ANSWER: Equilibrium $n_A=3$, $n_B=3$; each earns 11 dollars. Total payoff is 66, but $n_A=2$ gives 68, so the equilibrium is not efficient.
+SOLUTION: At $n_A=3$: users of A earn $20-9=11$; one moving to B would earn $14-4=10$. Users of B earn $14-3=11$; one moving to A would earn $20-12=8$. No gain from switching, so it is an equilibrium. Other splits fail: at $n_A=2$ a B user (earning 10) gains by moving to A (earning 11); at $n_A=4$ an A user (earning 8) gains by moving to B (earning 11). Total payoff is $n_A(20-3n_A)+(6-n_A)(8+n_A)=48+18n_A-4n_A^2$, which is 66 at $n_A=3$ and 68 at $n_A=2$. Congestion externalities mean the equilibrium overloads venue A by one trader.
+---
+TITLE: Cournot with a hidden cost
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Two firms choose quantities; the price is $12-Q$. Firm 1 has marginal cost 0. Firm 2 has marginal cost 0 or 4 with equal probability; firm 2 knows its own cost, firm 1 knows only the distribution. Find the Bayesian Nash equilibrium quantities and the firms' expected profits.
+HINT1: Firm 2's best response is $q_2(c)=\frac{12-c-q_1}2$ for each cost type $c$.
+HINT2: Firm 1 best-responds to the expected output $E[q_2]$: $q_1=\frac{12-E[q_2]}2$.
+HINT3: Substitute: $E[q_2]=\frac{10-q_1}{2}$.
+ANSWER: $q_1=\frac{14}3$; firm 2 produces $\frac{11}3$ at cost 0 and $\frac53$ at cost 4. Expected profits: firm 1 $\frac{196}9\approx21.8$; firm 2 $\frac{121}9$ (low cost) and $\frac{25}9$ (high cost).
+SOLUTION: Averaging the two best responses of firm 2 gives $E[q_2]=\frac{12-2-q_1}2=\frac{10-q_1}2$. Firm 1: $q_1=\frac{12-E[q_2]}2=\frac{12-(10-q_1)/2}{2}$, so $2q_1=7+\frac{q_1}2$ and $q_1=\frac{14}3$. Then $q_2(0)=\frac{12-14/3}{2}=\frac{11}3$ and $q_2(4)=\frac{8-14/3}2=\frac53$. Firm 1's expected price is $12-\frac{14}3-\frac83=\frac{14}3$, so its profit is $\frac{14}3\cdot\frac{14}3=\frac{196}9$. Firm 2's profit is $q_2^2$ for each type: $\frac{121}9$ and $\frac{25}9$. Firm 1 cannot condition on firm 2's cost, so it plays the Cournot reply to the average.
+---
+TITLE: All-pay auction with three bidders
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Auction
+Q: Three bidders have independent private values uniform on $[0,1]$ in an all-pay auction: everybody pays his bid, the highest bid wins the item. The symmetric equilibrium bid function is $b(v)=\frac23v^3$. Verify it by checking the first-order condition, then compute the seller's expected revenue and compare it with a first-price auction.
+HINT1: A bid $b$ wins when both rivals' values lie below $\phi(b)$, the inverse of the bid function, so the win probability is $\phi(b)^2$.
+HINT2: Differentiate $v\phi(b)^2-b$ with respect to $b$: $2v\phi(b)\phi'(b)=1$. At the equilibrium bid $\phi(b(v))=v$ and $\phi'=\frac1{b'(v)}$, so $b'(v)=2v^2$.
+ANSWER: The first-order condition holds with $b'(v)=2v^2$. Expected revenue $=3\cdot E[\frac23v^3]=\frac12$, the same as first-price and second-price auctions with three bidders ($\frac{n-1}{n+1}=\frac12$).
+SOLUTION: Expected payoff from bidding $b=b(z)$ (acting as type $z$): $vz^2-b(z)$. Differentiating in $z$: $2vz-b'(z)=0$, and truth-telling ($z=v$) requires $b'(v)=2v^2$, which gives $b(v)=\frac23v^3$ (with $b(0)=0$). The bidder with $v=0.8$ bids $0.341$ and a grid search over $b$ confirms this maximizes his payoff. Every bidder pays his bid, so expected revenue is $3E[b(v)]=3\cdot\frac23\cdot\frac14=\frac12$. The first-price revenue is $\frac{n-1}{n+1}=\frac12$ too, as revenue equivalence predicts.
