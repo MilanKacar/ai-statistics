@@ -137,3 +137,27 @@ for N, d, M in [(1024, 64, 100_000//2), (4096, 64, 100_000//2), (16384, 64, 100_
           f"   (N^2 d^2/M = {N*N*d*d/M:.3e})")
 print("(Toy counting model only - the paper's Theorem 2 is an asymptotic Theta statement; "
       "the paper's measured A100 figure for GPT-2 medium is 40.3 GB vs 4.4 GB of HBM traffic.)")
+
+# ---------------------------------------------------------------- 5) "in numbers": real-scale arithmetic
+print("\n=== Part 5: real-scale arithmetic (config values from the paper; the arithmetic is ours) ===")
+MiB, GiB = 2**20, 2**30
+for N in (1024, 16384, 65536):
+    s = N * N * 2                                  # one N x N table in 16-bit numbers, one head, one sequence
+    print(f"N={N:6d}: one N x N fp16 table = {s/MiB:10.1f} MiB  ({s/GiB:.3f} GiB)")
+N, heads, batch = 1024, 16, 64                     # GPT-2 medium benchmark setting of the paper
+tab = N * N * 2 * heads * batch
+print(f"GPT-2 medium benchmark: S table for all {heads} heads x batch {batch} = {tab/GiB:.1f} GiB; S and P = {2*tab/GiB:.1f} GiB")
+traffic = 4 * tab                                  # write S, read S, write P, read P (forward only)
+for bw in (1.5e12, 2.0e12):
+    print(f"  moving it (4 passes: write S, read S, write P, read P) = {traffic/GiB:.1f} GiB -> at {bw/1e12:.1f} TB/s: {traffic/bw*1e3:.1f} ms")
+M, d = 50_000, 64                                   # ~100 KB of SRAM as 16-bit numbers, head dim 64
+Bc = -(-M // (4 * d)); Br = min(Bc, d); Tc = -(-1024 // Bc); Tr = -(-1024 // Br)
+print(f"block sizes for M={M}, d={d}: Bc=ceil(M/4d)={Bc}, Br=min(Bc,d)={Br}; N=1024 -> Tc={Tc}, Tr={Tr}")
+print(f"  one S tile = {Br}x{Bc} = {Br*Bc} numbers = {Br*Bc*2/1024:.1f} KiB vs the full 1024x1024 table = {1024*1024*2/MiB:.0f} MiB")
+print(f"paper table: FLOPs ratio {75.2/66.6:.3f}, HBM ratio {40.3/4.4:.2f}, runtime ratio {41.7/7.3:.2f}")
+# backward toy: one query, two keys
+Pr = np.array([0.25, 0.75]); Vv = np.array([[1., 0.], [0., 1.]]); do = np.array([1., 2.])
+o = Pr @ Vv; dP = Vv @ do; Dd = Pr @ dP; dS = Pr * (dP - Dd)
+print(f"backward toy: o={o}, dP={dP}, D=P.dP={Dd}, do.o={do@o}, dS={dS} (sums to {dS.sum()}), dv_j = P_j*do: {np.outer(Pr, do).tolist()}")
+# softmax-split numbers used in text: scores [1000,1001]
+x = np.array([1000., 1001.]); e = np.exp(x - x.max()); print("scores [1000,1001] stable softmax:", e / e.sum())

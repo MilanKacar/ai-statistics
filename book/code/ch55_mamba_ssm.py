@@ -125,3 +125,21 @@ print("\n=== Part 6: rough operation counts (multiply-adds, one channel) ===")
 N = 16
 for L in [1_000, 10_000, 100_000, 1_000_000]:
     print(f"  L={L:>9,}: attention scores L^2 = {L*L:.2e}, SSM recurrence L*N = {L*N:.2e}, ratio = {L/N:,.0f}x")
+
+# ------------------------------------------------------------------ 7) "in numbers": real-scale arithmetic
+print("\n=== Part 7: numbers behind the formulas ===")
+print("Forgetting factor exp(-Delta) and half-life ln2/Delta (steps until half of a note is left), A=-1:")
+for dl in (0.01, 0.1, 0.5, 1.0, 6.0):
+    print(f"  Delta={dl:5.2f}: A_bar={np.exp(-dl):.5f}, B_bar={1-np.exp(-dl):.5f}, half-life={np.log(2)/dl:8.2f} steps")
+print("Gate g = sigmoid(z):", {z_: round(float(sigmoid(z_)), 4) for z_ in (-3, 0, 3)})
+print("Stability: a_t shrinks old state; after 5 steps with g=0.2 old note keeps", round(0.8**5, 5))
+# Illustrative sizes (OUR choice; the paper gives E=2, 3*E*D^2 params per block, N effectively ~10-100)
+D, E, N_, L_ = 2048, 2, 16, 100_000
+print(f"Block parameters (paper: 3*E*D^2) for illustrative D={D}, E={E}: {3*E*D*D/1e6:.1f} M; two blocks = {2*3*E*D*D/1e6:.1f} M vs 12*D^2 = {12*D*D/1e6:.1f} M")
+Dc = E * D
+exp_state = L_ * Dc * N_
+print(f"Expanded state if materialised (B=1, L={L_}, channels E*D={Dc}, N={N_}): {exp_state/1e9:.2f} G numbers = {exp_state*2/2**30:.1f} GiB in 16-bit, vs input L*E*D = {L_*Dc*2/2**20:.0f} MiB (factor N={N_})")
+kv = L_ * 2 * D * 2
+ssm = Dc * N_ * 2
+print(f"Per layer, one sequence at L={L_}: attention KV cache (K and V, D={D}, fp16) = {kv/2**20:.0f} MiB; SSM state (E*D*N, fp16) = {ssm/2**10:.0f} KiB; ratio {kv/ssm:,.0f}x (toy sizes)")
+print(f"Recurrence FLOPs ~ L*N = {1_000_000*16:.1e} vs FFT convolution ~ L*log2(L) = {1_000_000*np.log2(1_000_000):.1e} at L=1e6, N=16 (paper: recurrence has lower constants)")

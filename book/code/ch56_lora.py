@@ -138,7 +138,29 @@ occ_nf = occupancy_idx(z, PAPER_NF4)
 occ_un = occupancy_idx(z, UNIFORM)
 print("bin occupancy (fraction of weights), paper NF4:", np.round(occ_nf, 3))
 print("bin occupancy (fraction of weights), uniform  :", np.round(occ_un, 3))
+ent = lambda o: -np.sum(o[o>0]*np.log2(o[o>0]))
+print(f"entropy of the 4-bit code (max 4.000 bits): NF4 = {ent(occ_nf):.3f}, uniform = {ent(occ_un):.3f}")
 print(f"occupancy std: NF4 = {occ_nf.std():.4f}, uniform = {occ_un.std():.4f}  (ideal equal bins = 0)")
+print()
+
+# toy numbers used in the chapter text
+print("--- chapter toy numbers ---")
+xx = np.array([0.02, -0.5, 0.1, 0.04]); cc = 127 / np.abs(xx).max()
+print("absmax int8 with outlier: c=%.0f codes=%s dequant=%s step=%.5f" % (cc, np.round(cc*xx), np.round(np.round(cc*xx)/cc, 4), 1/cc))
+print("same without outlier (absmax 0.1): step=%.5f" % (1/(127/0.1)))
+Wt = np.eye(2); Bt = np.array([[1.], [2.]]); At = np.array([[3., -1.]]); xt = np.array([2., 0.]); yt = np.array([4., 5.]); st = 0.5
+ht = Wt @ xt + st * Bt @ (At @ xt); gt = ht - yt
+print("h =", ht, " g = h - y =", gt, " dL/dB =", (st * np.outer(gt, At @ xt)).ravel(), " dL/dA =", (st * (Bt.T @ gt)[:, None] * xt[None, :]).ravel())
+B0t = np.zeros((2, 1)); h0 = Wt @ xt; g0 = h0 - yt
+print("B=0: h =", h0, " g =", g0, " dL/dB =", (st * np.outer(g0, At @ xt)).ravel(), " dL/dA =", st * (B0t.T @ g0))
+B1t = B0t - 0.01 * st * np.outer(g0, At @ xt); h1 = Wt @ xt + st * B1t @ (At @ xt); g1 = h1 - yt
+print("after one SGD step lr=0.01: B =", B1t.ravel(), " h =", h1, " g =", g1, " dL/dA =", st * (B1t.T @ g1)[:, None] * xt[None, :])
+print("log-likelihood of tokens with probs .5,.25,.8:", np.log([.5, .25, .8]).sum())
+print("100 tasks: full copies = %.0f GB, LoRA = %.1f GB" % (100*350, 350 + 100*0.035))
+print("Adam fp32 moments (8 B/param): LoRA r=4 = %.0f MB, full 175B = %.2f TB" % (18874368*8/1e6, 175e9*8/1e12))
+for N in (7e9, 65e9):
+    print("N=%.0fB: 16-bit %.1f GB, NF4 no-DQ (4.5 b) %.2f GB, NF4+DQ (4.127 b) %.2f GB" % (N/1e9, N*2/1e9, N*4.5/8/1e9, N*(4+0.127)/8/1e9))
+print("middle NF4 cell boundaries:", (PAPER_NF4[6]+0)/2, (0+PAPER_NF4[8])/2)
 print()
 
 # --------------------------------------------------------- 4) double quant

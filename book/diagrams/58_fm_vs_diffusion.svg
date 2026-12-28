@@ -1,0 +1,27 @@
+<svg viewBox="0 0 360 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diffusion paths versus flow matching straight paths and reflow">
+  <g class="layer" data-layer="noise"><rect class="blk blk-io" x="40" y="10" width="280" height="40" rx="9"/><text class="lbl" x="180" y="28">Noise x0</text><text class="sub" x="180" y="43">N(0, I) at t = 0</text></g>
+  <path class="arrow" d="M150 50 V76"/>
+  <path class="arrow" d="M305 50 V76"/>
+  <text class="tag" x="14" y="68">DIFFUSION</text>
+  <text class="tag" x="190" y="68">FLOW MATCHING</text>
+  <g class="layer" data-layer="diff_path"><rect class="blk blk-attn" x="10" y="76" width="160" height="52" rx="9"/><text class="lbl" x="90" y="97">Curved path</text><text class="sub" x="90" y="113">noising schedule</text></g>
+  <g class="layer" data-layer="fm_path"><rect class="blk blk-ffn" x="180" y="76" width="160" height="52" rx="9"/><text class="lbl" x="260" y="97">Straight line</text><text class="sub" x="260" y="113">(1-t)x0 + t x1</text></g>
+  <path class="arrow" d="M90 128 V148"/>
+  <path class="arrow" d="M260 128 V148"/>
+  <g class="layer" data-layer="diff_target"><rect class="blk blk-attn" x="10" y="148" width="160" height="52" rx="9"/><text class="lbl" x="90" y="169">Noise / score</text><text class="sub" x="90" y="185">target varies with t</text></g>
+  <g class="layer" data-layer="fm_target"><rect class="blk blk-ffn" x="180" y="148" width="160" height="52" rx="9"/><text class="lbl" x="260" y="169">Velocity x1 - x0</text><text class="sub" x="260" y="185">constant direction</text></g>
+  <path class="arrow" d="M260 200 V220"/>
+  <g class="layer" data-layer="fm_cross"><rect class="blk blk-mem" x="180" y="220" width="160" height="52" rx="9"/><text class="lbl" x="260" y="241">Lines cross</text><text class="sub" x="260" y="257">net learns the average</text></g>
+  <path class="arrow" d="M90 200 V300"/>
+  <path class="arrow" d="M260 272 V300"/>
+  <g class="layer" data-layer="diff_sample"><rect class="blk blk-attn" x="10" y="300" width="160" height="52" rx="9"/><text class="lbl" x="90" y="321">Sampling</text><text class="sub" x="90" y="337">many small steps</text></g>
+  <g class="layer" data-layer="fm_sample"><rect class="blk blk-ffn" x="180" y="300" width="160" height="52" rx="9"/><text class="lbl" x="260" y="321">ODE, Euler steps</text><text class="sub" x="260" y="337">no crossing paths</text></g>
+  <path class="arrow" d="M90 352 V384 H150 V396"/>
+  <path class="arrow" d="M260 352 V384 H210 V396"/>
+  <g class="layer" data-layer="data"><rect class="blk blk-io" x="80" y="396" width="200" height="40" rx="9"/><text class="lbl" x="180" y="414">Data sample x1</text><text class="sub" x="180" y="429">at t = 1</text></g>
+  <path class="arrow" d="M180 436 V468"/>
+  <g class="layer" data-layer="reflow"><rect class="blk blk-moe" x="50" y="468" width="260" height="52" rx="9"/><text class="lbl" x="180" y="489">Reflow</text><text class="sub" x="180" y="505">retrain on pairs (z0, z1)</text></g>
+  <path class="skip" d="M310 494 H346 V102 H340"/>
+  <path class="arrow" d="M180 520 V552"/>
+  <g class="layer" data-layer="onestep"><rect class="blk blk-moe" x="50" y="552" width="260" height="52" rx="9"/><text class="lbl" x="180" y="573">Nearly straight</text><text class="sub" x="180" y="589">1 or few Euler steps</text></g>
+</svg>

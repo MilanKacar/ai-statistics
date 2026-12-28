@@ -1,0 +1,82 @@
+ID: hbm
+TITLE: HBM - the big, slow warehouse
+SHAPE: $\mathbf{Q},\mathbf{K},\mathbf{V},\mathbf{O}\in\mathbb{R}^{N\times d}$ and row statistics $m,\ell\in\mathbb{R}^{N}$
+DOES: Everything the algorithm starts with and ends with lives here: the inputs, the output being built up, and two numbers per row (running max and running denominator). The $N\times N$ score table is deliberately NOT stored here. Example: for $N=1024$, $d=64$ in 16-bit numbers, $\mathbf{Q}$ is $1024\cdot64\cdot2=128$ KiB, while one full $N\times N$ table would be 2 MiB, 16 times bigger.
+CONNECTS: Feeds the outer loop with blocks of $\mathbf{K},\mathbf{V}$ and the inner loop with blocks of $\mathbf{Q},\mathbf{O},\ell,m$; receives updated $\mathbf{O}_i,\ell_i,m_i$ at the end of every inner step.
+WHY: Paper (A100): 40-80 GB of HBM at 1.5-2.0 TB/s. It is big enough for the model but slow compared with on-chip SRAM, so each trip should carry as much useful work as possible.
+---
+ID: outer
+TITLE: Outer loop over K/V blocks
+SHAPE: $j=1,\dots,T_c$ with $T_c=\lceil N/B_c\rceil$
+DOES: Picks the next block of keys and values. Each block is loaded once and then reused against every block of queries. Example: with $M=50{,}000$ numbers of SRAM and $d=64$, $B_c=\lceil M/4d\rceil=196$, so $N=1024$ gives $T_c=6$ passes over $\mathbf{Q}$.
+MATH: $B_c=\lceil M/4d\rceil,\quad T_c=\lceil N/B_c\rceil$
+CONNECTS: Starts the SRAM region; the dashed arrow "next j" brings control back here when all query blocks have seen this K/V block.
+WHY: Fewer, larger outer steps mean fewer passes over $\mathbf{Q}$, hence fewer HBM accesses (the paper's Fig. 2, middle).
+---
+ID: load_kv
+TITLE: Load $\mathbf{K}_j,\mathbf{V}_j$ into SRAM
+SHAPE: $B_c\times d$ each
+DOES: Copies one block of keys and one of values from HBM to on-chip SRAM and keeps them there for the entire inner loop. Example: $196\times64$ numbers each, 24.5 KiB per block in 16-bit.
+CONNECTS: Comes from HBM; consumed by the score computation and by the $\tilde{\mathbf P}\mathbf V_j$ product.
+WHY: Reusing this block for all $T_r$ query blocks is what turns many slow reads into one.
+---
+ID: inner
+TITLE: Inner loop over Q blocks
+SHAPE: $i=1,\dots,T_r$ with $T_r=\lceil N/B_r\rceil$, $B_r=\min(\lceil M/4d\rceil,d)$
+DOES: Visits every block of queries once for the current $\mathbf{K}_j,\mathbf{V}_j$. Example: $B_r=\min(196,64)=64$, so $T_r=16$ query blocks for $N=1024$.
+CONNECTS: Sits inside the outer loop; the dashed arrow "next i" returns here after each write-back.
+WHY: Each query row needs to see every key, so the work must be done for all of them; the loop order makes the K/V block the resident one.
+---
+ID: load_q
+TITLE: Load $\mathbf{Q}_i,\mathbf{O}_i,\ell_i,m_i$
+SHAPE: $\mathbf{Q}_i,\mathbf{O}_i\in\mathbb{R}^{B_r\times d}$; $\ell_i,m_i\in\mathbb{R}^{B_r}$
+DOES: Brings in the query block and the current partial answers for those rows (output so far, running denominator, running max). On the very first pass $\mathbf{O}=0$, $\ell=0$, $m=-\infty$.
+CONNECTS: From HBM; feeds the score step ($\mathbf{Q}_i$) and the rescale step ($\mathbf{O}_i,\ell_i,m_i$).
+WHY: The partial output must be reloaded because a later K/V block may change the scaling of everything accumulated so far.
+---
+ID: scores
+TITLE: Score tile $\mathbf{S}_{ij}$
+SHAPE: $(B_r\times d)(d\times B_c)\to B_r\times B_c$
+DOES: Multiplies the query block with the key block, entirely on chip. Example: a $64\times196$ tile is 12,544 numbers (24.5 KiB), against 2 MiB for the whole $1024\times1024$ table.
+MATH: $\mathbf{S}_{ij}=\mathbf{Q}_i\mathbf{K}_j^{\top}$
+CONNECTS: Inputs from the two load steps; output goes to the block statistics. It is never written to HBM.
+WHY: Not writing this tile is the whole point of the paper: it removes the $N\times N$ traffic.
+---
+ID: blockstats
+TITLE: Block statistics $\tilde m,\tilde{\mathbf P},\tilde\ell$
+SHAPE: $\tilde m,\tilde\ell\in\mathbb{R}^{B_r}$, $\tilde{\mathbf P}\in\mathbb{R}^{B_r\times B_c}$
+DOES: For each row of the tile, finds the maximum, subtracts it, exponentiates and sums. Example: scores $[1,3]$ give $\tilde m=3$, $\tilde{\mathbf p}=[0.1353,1]$, $\tilde\ell=1.1353$.
+MATH: $\tilde m_{ij}=\mathrm{rowmax}(\mathbf{S}_{ij}),\ \tilde{\mathbf P}_{ij}=\exp(\mathbf{S}_{ij}-\tilde m_{ij}),\ \tilde\ell_{ij}=\mathrm{rowsum}(\tilde{\mathbf P}_{ij})$
+CONNECTS: From the score tile; feeds the merge with the running statistics.
+WHY: Subtracting the maximum keeps every exponent at most 0, so nothing overflows.
+---
+ID: newstats
+TITLE: Merge with the running $m,\ell$
+SHAPE: $B_r\to B_r$
+DOES: Computes the new running max and the new denominator, shrinking whichever side had the smaller maximum. Example: running $(m,\ell)=(3,1.1353)$, block $(\tilde m,\tilde\ell)=(2,1.1353)$ give $m^{\text{new}}=3$, $\ell^{\text{new}}=1.1353+0.3679\cdot1.1353=1.5530$.
+MATH: $m^{\text{new}}=\max(m,\tilde m),\quad \ell^{\text{new}}=e^{m-m^{\text{new}}}\ell+e^{\tilde m-m^{\text{new}}}\tilde\ell$
+CONNECTS: Takes the loaded $m_i,\ell_i$ and the block statistics; supplies the rescale factors to the output update and the new values for write-back.
+WHY: Without the rescaling factors the two partial sums would sit on different "zero points" and would not add up to the true softmax denominator.
+---
+ID: update
+TITLE: Rescale the old output and add the new block
+SHAPE: $\mathbf{O}_i\in\mathbb{R}^{B_r\times d}$
+DOES: Undoes the old normalisation, rescales it to the new maximum, adds the new block's weighted values, and divides by the new denominator. Example: old output $(0.1192,0.8808)$ with $\ell=1.1353$ plus block contribution $(0.7855,0.0498)$ gives $(0.9209,1.0498)/1.5530=(0.5930,0.6760)$.
+MATH: $\mathbf{O}_i\leftarrow\mathrm{diag}(\ell^{\text{new}})^{-1}\big(\mathrm{diag}(\ell)e^{m-m^{\text{new}}}\mathbf{O}_i+e^{\tilde m-m^{\text{new}}}\tilde{\mathbf P}\mathbf{V}_j\big)$
+CONNECTS: Takes the loaded $\mathbf{O}_i$, the merged statistics and the resident $\mathbf{V}_j$; output goes to write-back.
+WHY: After the last K/V block this equals $\mathrm{softmax}(\mathbf{Q}\mathbf{K}^\top)\mathbf{V}$ exactly (the paper's Theorem 1).
+---
+ID: write
+TITLE: Write back $\mathbf{O}_i,\ell_i,m_i$
+SHAPE: $B_r\times d$ plus two vectors of length $B_r$
+DOES: Stores the updated partial answer and statistics to HBM, then the control flow either takes the next query block (dashed "next i") or, when the queries are exhausted, the next K/V block (dashed "next j"). Example: per step it writes $64\cdot64+2\cdot64=4224$ numbers instead of any score tile.
+CONNECTS: From the update step to HBM; dashed arrows return to the inner and the outer loops.
+WHY: The statistics $(m,\ell)$ are also what the backward pass keeps (or the logsumexp $L=m+\log\ell$ in FlashAttention-2), so the big table never has to be saved.
+---
+ID: result
+TITLE: Final attention output
+SHAPE: $\mathbf{O}\in\mathbb{R}^{N\times d}$
+DOES: After all $T_c\cdot T_r$ steps, $\mathbf{O}$ holds the exact attention output. Extra memory beyond inputs and output is only $m,\ell$: $O(N)$.
+MATH: $\mathbf{O}=\mathrm{softmax}(\mathbf{Q}\mathbf{K}^{\top})\mathbf{V}$
+CONNECTS: Goes on to the next layer of the Transformer; for training, $\mathbf{O}$ and $(m,\ell)$ are kept for recomputation in the backward pass.
+WHY: Same result as standard attention, just computed in a memory-friendly order; HBM accesses are $\Theta(N^2d^2M^{-1})$ instead of $\Theta(Nd+N^2)$ (Theorem 2).

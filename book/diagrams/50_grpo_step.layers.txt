@@ -1,0 +1,91 @@
+ID: question
+TITLE: Question q
+SHAPE: one prompt $q$ (a token sequence)
+DOES: One training prompt is drawn from the question set. For DeepSeekMath-RL the paper used about 144K chain-of-thought-format questions related to GSM8K and MATH. Example: q = "A pen costs 3 and a book costs 5. What do 2 pens and 1 book cost?"
+MATH: $q\sim P(Q)$
+CONNECTS: Feeds the old policy, and later the verifier (which knows the correct answer for q).
+WHY: GRPO compares answers to the same question, so everything in one group starts from one q.
+---
+ID: sample
+TITLE: Old policy sampling
+SHAPE: $q \to \{o_1,\dots,o_G\}$, each $o_i$ a sequence of $|o_i|$ tokens
+DOES: The policy as it was at the start of this step ($\pi_{\theta_{old}}$) writes $G$ complete answers to the same question. Example (toy): G = 4 answers to the pen question. Real scale (paper): G = 64 outputs per question with a maximum length of 1024 tokens, so at most 64 x 1024 = 65,536 generated tokens for one question (my multiplication of the paper's settings).
+MATH: $\{o_i\}_{i=1}^{G}\sim\pi_{\theta_{old}}(O\mid q)$
+CONNECTS: Input is q. Output goes to the verifier and, token by token, to the ratio. The dashed loop on the right shows pi_old being refreshed from the updated theta after each step.
+WHY: Without several samples there is no group to compare, so no baseline.
+---
+ID: outputs
+TITLE: The G outputs
+SHAPE: $G$ sequences of lengths $|o_1|,\dots,|o_G|$
+DOES: Each answer is a chain of tokens. We keep the tokens and their log-probabilities, because the ratio needs them later. Example: o_1 = "2*3+5 = 11" (correct), o_2 = "2*3+5 = 10" (wrong), o_3 = "6+5 = 12" (wrong), o_4 = "11" (correct).
+CONNECTS: Goes to the verifier (whole answers) and to the ratio-and-clip block (token probabilities).
+WHY: The reward is a property of the whole answer but the gradient acts on individual tokens.
+---
+ID: verifier
+TITLE: Verifier or reward model
+SHAPE: $o_i \to r_i\in\mathbb{R}$
+DOES: Gives one score per complete output. DeepSeekMath used a trained reward model; DeepSeek-R1 later used rule-based checks (Chapter 51). Example: the verifier compares the final number with 11 and returns 1 for a match, 0 otherwise.
+CONNECTS: Reads the G outputs; produces the G rewards.
+WHY: This is the only place where information about what is good enters the algorithm.
+---
+ID: rewards
+TITLE: Rewards r_1 ... r_G
+SHAPE: a vector of $G$ numbers
+DOES: The scores for this group. Example: r = (1, 0, 0, 1) for the four toy answers.
+MATH: $\mathbf r=\{r_1,\dots,r_G\}$
+CONNECTS: Goes to the group statistics.
+WHY: Their spread tells us how informative this question is: if all are equal there is nothing to learn from.
+---
+ID: groupnorm
+TITLE: Group mean and standard deviation
+SHAPE: $G$ numbers $\to$ two scalars
+DOES: Computes the group mean (the baseline) and the group standard deviation (the scale). Example: r = (1,0,0,1) gives mean 0.5 and std 0.5. For a group of 64 where 8 are correct: mean 0.125, std 0.3307.
+MATH: $\operatorname{mean}(\mathbf r),\ \operatorname{std}(\mathbf r)$
+CONNECTS: Takes the rewards; gives the two numbers to the advantage step.
+WHY: Replaces PPO's learned value network with a statistic computed from samples.
+---
+ID: adv
+TITLE: Advantages A_i
+SHAPE: $G$ numbers, one per output; shared by all tokens of that output (outcome supervision)
+DOES: Turns each reward into a z-score: how many group-standard-deviations better or worse than the group. Example: with r = (1,0,0,1), A = (+1,-1,-1,+1). With 8 correct of 64: correct answers get (1-0.125)/0.3307 = 2.646 and wrong ones get -0.378.
+MATH: $\hat A_{i,t}=\tilde r_i=\dfrac{r_i-\operatorname{mean}(\mathbf r)}{\operatorname{std}(\mathbf r)}$
+CONNECTS: Takes mean and std; goes into the clipped term. In the process-supervision variant the advantage of a token is a sum of normalised step rewards instead.
+WHY: A baseline-corrected signal has lower variance; dividing by std keeps the update scale similar across questions.
+---
+ID: clip
+TITLE: Ratio and clip
+SHAPE: per token, scalar; averaged over tokens and outputs
+DOES: Computes how much more likely the new policy makes each token than the old one, multiplies by the advantage, and clips the ratio to [1-eps, 1+eps]. Example: eps = 0.2, rho = 1.3: for A = +1 the term is min(1.3, 1.2) = 1.2; for A = -1 it is min(-1.3, -1.2) = -1.3, so a worsened bad token keeps its full penalty.
+MATH: $\min\!\Big[\rho\,\hat A,\ \text{clip}(\rho,1-\varepsilon,1+\varepsilon)\hat A\Big],\quad \rho=\dfrac{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}{\pi_{\theta_{old}}(o_{i,t}\mid q,o_{i,<t})}$
+CONNECTS: Takes the advantages (arrow from above), and the token probabilities under the current and old policy. Feeds the objective.
+WHY: A trust region: one batch of samples cannot drag the policy far from where the samples came from.
+---
+ID: refmodel
+TITLE: Reference model
+SHAPE: same architecture as the policy, frozen
+DOES: Supplies the probabilities pi_ref used as an anchor. In the paper's iterative variant the reference is reset to the current policy at the start of each iteration. Example: if the policy now gives a token probability 0.40 and the reference 0.32, the ratio pi_ref/pi_theta is 0.8.
+CONNECTS: Gives pi_ref(o_t | ...) to the KL term.
+WHY: Without an anchor, the policy could drift into text that fools the reward model.
+---
+ID: kl
+TITLE: KL term
+SHAPE: per token, scalar, always $\ge 0$
+DOES: Measures how far the policy has moved from the reference on the sampled tokens, with the estimator rho - log rho - 1 where rho = pi_ref / pi_theta. Example: rho = 0.8 gives 0.8 + 0.2231 - 1 = 0.0231.
+MATH: $\mathbb{D}_{KL}[\pi_\theta\|\pi_{ref}]=\dfrac{\pi_{ref}}{\pi_\theta}-\log\dfrac{\pi_{ref}}{\pi_\theta}-1$
+CONNECTS: Takes pi_ref and pi_theta; subtracted (times beta) in the objective.
+WHY: Put in the loss, not the reward, so the advantage stays a clean group statistic.
+---
+ID: objective
+TITLE: Objective J
+SHAPE: scalar to maximise
+DOES: Averages the clipped term minus beta times the KL term over all tokens, outputs and questions. Example: for the token above with A = +1, rho = 1.3, KL = 0.0231 and beta = 0.04 (the paper's DeepSeekMath-RL value): 1.2 - 0.04 x 0.0231 = 1.1991.
+MATH: $\mathcal J_{GRPO}(\theta)=\mathbb E\,\tfrac1G\sum_i\tfrac1{|o_i|}\sum_t\{\text{clipped term}-\beta\,\mathbb D_{KL}\}$
+CONNECTS: Combines the clipped term and the KL term; gradient goes to the update.
+WHY: One number whose gradient says "up for better-than-group tokens, down for worse ones, but stay near the reference".
+---
+ID: update
+TITLE: Gradient step
+SHAPE: updates all parameters $\theta$
+DOES: An optimiser step on theta; the paper used learning rate 1e-6 for DeepSeekMath-RL, with a single update after each exploration stage. Then pi_old is set to the new theta, which closes the loop.
+CONNECTS: Takes the gradient of J; the dashed arrow returns to the sampling step.
+WHY: The policy has to be changed for training to do anything; refreshing pi_old keeps the samples on-policy.

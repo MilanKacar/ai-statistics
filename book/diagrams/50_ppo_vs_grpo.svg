@@ -1,0 +1,28 @@
+<svg viewBox="0 0 360 426" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PPO versus GRPO, side by side">
+  <g class="layer" data-layer="question2"><rect class="blk blk-io" x="70" y="10" width="220" height="32" rx="9"/><text class="lbl" x="180" y="31">Question q</text></g>
+  <text class="tag" x="10" y="64">PPO</text><text class="tag" x="190" y="64">GRPO</text>
+  <path class="arrow" d="M90 42 V72"/>
+  <path class="arrow" d="M270 42 V72"/>
+  <g class="layer" data-layer="ppo_sample"><rect class="blk blk-attn" x="10" y="72" width="160" height="44" rx="9"/><text class="lbl" x="90" y="88">Sample 1 output</text><text class="sub" x="90" y="103">from the policy</text></g>
+  <g class="layer" data-layer="grpo_sample"><rect class="blk blk-attn" x="190" y="72" width="160" height="44" rx="9"/><text class="lbl" x="270" y="88">Sample G outputs</text><text class="sub" x="270" y="103">from the old policy</text></g>
+  <path class="arrow" d="M90 116 V132"/>
+  <path class="arrow" d="M270 116 V132"/>
+  <g class="layer" data-layer="ppo_reward"><rect class="blk blk-ffn" x="10" y="132" width="160" height="44" rx="9"/><text class="lbl" x="90" y="148">Reward model</text><text class="sub" x="90" y="163">score of the output</text></g>
+  <g class="layer" data-layer="grpo_reward"><rect class="blk blk-ffn" x="190" y="132" width="160" height="44" rx="9"/><text class="lbl" x="270" y="148">Verifier / reward</text><text class="sub" x="270" y="163">score of each output</text></g>
+  <path class="arrow" d="M90 176 V192"/>
+  <path class="arrow" d="M270 176 V192"/>
+  <g class="layer" data-layer="ppo_klreward"><rect class="blk blk-loss" x="10" y="192" width="160" height="44" rx="9"/><text class="lbl" x="90" y="208">KL in the reward</text><text class="sub" x="90" y="223">per-token penalty</text></g>
+  <g class="layer" data-layer="grpo_groupnorm"><rect class="blk blk-norm" x="190" y="192" width="160" height="44" rx="9"/><text class="lbl" x="270" y="208">Group mean, std</text><text class="sub" x="270" y="223">over the G rewards</text></g>
+  <path class="arrow" d="M90 236 V252"/>
+  <path class="arrow" d="M270 236 V252"/>
+  <g class="layer" data-layer="ppo_value"><rect class="blk blk-mem" x="10" y="252" width="160" height="44" rx="9"/><text class="lbl" x="90" y="268">Value network</text><text class="sub" x="90" y="283">learned, policy-sized</text></g>
+  <g class="layer" data-layer="grpo_adv"><rect class="blk blk-io" x="190" y="252" width="160" height="44" rx="9"/><text class="lbl" x="270" y="268">Advantage A_i</text><text class="sub" x="270" y="283">z-score, shared by tokens</text></g>
+  <path class="arrow" d="M90 296 V312"/>
+  <path class="arrow" d="M270 296 V312"/>
+  <g class="layer" data-layer="ppo_gae"><rect class="blk blk-norm" x="10" y="312" width="160" height="44" rx="9"/><text class="lbl" x="90" y="328">GAE advantage</text><text class="sub" x="90" y="343">A_t for every token</text></g>
+  <g class="layer" data-layer="grpo_klloss"><rect class="blk blk-loss" x="190" y="312" width="160" height="44" rx="9"/><text class="lbl" x="270" y="328">KL in the loss</text><text class="sub" x="270" y="343">rho - log rho - 1</text></g>
+  <path class="arrow" d="M90 356 V372"/>
+  <path class="arrow" d="M270 356 V372"/>
+  <g class="layer" data-layer="ppo_update"><rect class="blk blk-io" x="10" y="372" width="160" height="44" rx="9"/><text class="lbl" x="90" y="388">Update both</text><text class="sub" x="90" y="403">policy and critic</text></g>
+  <g class="layer" data-layer="grpo_update"><rect class="blk blk-io" x="190" y="372" width="160" height="44" rx="9"/><text class="lbl" x="270" y="388">Update policy only</text><text class="sub" x="270" y="403">no critic</text></g>
+</svg>

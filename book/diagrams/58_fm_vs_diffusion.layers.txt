@@ -1,0 +1,84 @@
+ID: noise
+TITLE: Noise x0
+SHAPE: $\mathbf x_0\in\mathbb R^d$
+DOES: Both families start from a Gaussian noise vector. Example: the 1-D toy noise value $x_0=-1$.
+MATH: $x_0\sim\mathcal N(0,I)$
+CONNECTS: Splits into the diffusion column (left) and the flow-matching column (right).
+WHY: A shared starting point makes the two methods comparable: only the path to the data differs.
+---
+ID: diff_path
+TITLE: Diffusion path (curved)
+SHAPE: path of Gaussians $p_t(x\mid x_1)$ with mean $\alpha x_1$ and spread $\sqrt{1-\alpha^2}$
+DOES: Diffusion paths are fixed by a noising schedule (variance-preserving or variance-exploding). The paper says they only approach pure noise in the limit, and sampling trajectories can overshoot the final sample and backtrack.
+MATH: $p_t(x\mid x_1)=\mathcal N(x\mid\alpha_{1-t}x_1,(1-\alpha_{1-t}^2)I)$ (paper eq. 18)
+CONNECTS: Comes from the noise; its derivative defines the diffusion training target.
+WHY: This is what a diffusion model has to follow; the path shape is dictated by the schedule rather than chosen. Example: with $\alpha=0.6$ the mean is $0.6x_1$ and the std is $\sqrt{1-0.36}=0.8$.
+---
+ID: diff_target
+TITLE: Diffusion target
+SHAPE: same shape as $\mathbf x$
+DOES: A diffusion network is trained to predict noise or the score, a quantity whose size and direction change with time (Chapter 28). Example: the score of $\mathcal N(\mu,\sigma^2)$ at $x$ is $-(x-\mu)/\sigma^2$, so with $\sigma=0.8$ it is $-1.5625(x-\mu)$ and it grows without bound as $\sigma\to0$.
+MATH: $\nabla\log p_t(x\mid x_1)$
+CONNECTS: Defined by the curved path; used as the regression target.
+WHY: The paper contrasts this with the OT vector field, whose direction does not change in time and so is arguably an easier regression.
+---
+ID: diff_sample
+TITLE: Diffusion sampling
+SHAPE: $N$ network calls for $N$ steps
+DOES: Walk backward along the learned reverse process in many small steps. In the paper's CIFAR-10 table the DDPM row lists NFE 274.
+CONNECTS: Takes the trained diffusion network and noise; ends at data.
+WHY: Curved paths need small steps to follow accurately.
+---
+ID: fm_path
+TITLE: Flow matching path (straight)
+SHAPE: $\mathbf x_t$, same shape as $\mathbf x_1$
+DOES: You choose the path; the OT choice is a straight line at constant speed from noise to data. Example: from $x_0=-1$ to $x_1=3$ the point moves $-1\to0\to1\to2\to3$ at $t=0,0.25,0.5,0.75,1$, a steady 1 unit per 0.25 time units.
+MATH: $x_t=(1-t)x_0+t x_1$
+CONNECTS: Comes from the noise and the data sample; its time derivative is the target.
+WHY: Straight paths at constant speed are the simplest possible: any Euler step along an exactly straight path is exact.
+---
+ID: fm_target
+TITLE: Velocity target
+SHAPE: same shape as $\mathbf x_1$
+DOES: The regression target is the constant arrow from start to end. Example: $x_1-x_0=4$ at every $t$ for the toy pair.
+MATH: $u_t(x\mid x_1)=x_1-x_0$
+CONNECTS: Derived from the straight path; goes to the loss in the training diagram.
+WHY: A time-independent direction is simple to fit; the paper highlights this constant direction in its Figure 2.
+---
+ID: fm_cross
+TITLE: Crossing lines are averaged
+SHAPE: marginal field $u_t(x)=\mathbb E[x_1-x_0\mid x_t=x]$
+DOES: Lines from different (noise, data) pairs cross each other. The network sees only position and time, so at a crossing it outputs the weighted average direction. Example: two lines through the same point with velocities $3$ and $-5$ and weights $0.982$, $0.018$ average to $2.856$.
+MATH: $u_t(x)=\int u_t(x\mid x_1)\frac{p_t(x\mid x_1)q(x_1)}{p_t(x)}dx_1$
+CONNECTS: Follows from the straight path; defines what the ODE actually follows.
+WHY: Averaging at crossings rewires paths so that they no longer cross (an ODE cannot have crossing paths). The price: the marginal paths are curved, which is why one step is not enough at first.
+---
+ID: fm_sample
+TITLE: ODE sampling
+SHAPE: $N$ network calls for $N$ Euler steps
+DOES: Integrate $z_{k+1}=z_k+h\,v_\theta(z_k,kh)$ from noise. Example: in the chapter's toy, 1 step gives Wasserstein error $2.0$, 4 steps $0.22$, 16 steps $0.07$. The paper's CIFAR-10 table lists NFE 142 for FM with OT path.
+CONNECTS: Takes noise and the trained network; produces the data sample.
+WHY: Deterministic, and the cost is directly the number of network calls.
+---
+ID: data
+TITLE: Data sample
+SHAPE: $\mathbf x_1\in\mathbb R^d$
+DOES: Both methods end with a sample that should follow the data distribution $q$. The pair $(z_0,z_1)$ of start and end of each sampled path is what reflow uses.
+CONNECTS: End of both columns; $(z_0,z_1)$ feeds reflow.
+WHY: The common goal; the comparison is about the cost of reaching it.
+---
+ID: reflow
+TITLE: Reflow
+SHAPE: new pairs $(Z_0^1,Z_1^1)$ replace $(X_0,X_1)$
+DOES: Simulate the trained flow to get matched pairs, then retrain the same regression on those pairs (dashed arrow back to the straight-line box). The pairs never cross, so the new target is straighter. Example: the toy's transport cost $\mathbb E|Z_1-Z_0|^2$ drops from 5.09 to 1.54 and straightness $S$ from 1.059 to about 0.
+MATH: $Z^{k+1}=\mathtt{RectFlow}((Z^k_0,Z^k_1))$
+CONNECTS: Takes sampled pairs; feeds a new round of training.
+WHY: Straighter paths allow fewer steps. The paper warns that too many rounds accumulate estimation error.
+---
+ID: onestep
+TITLE: Few-step sampling
+SHAPE: $z_1=z_0+v(z_0,0)$
+DOES: If the flow is exactly straight, a single Euler step is exact. After reflow the paths are nearly straight so one or a few steps suffice. Example: toy 1-step error $2.0\to0.03$ (the sampling-noise floor).
+MATH: $S(Z)=\int_0^1\mathbb E\|(Z_1-Z_0)-\dot Z_t\|^2dt\approx0$
+CONNECTS: Output of reflow; optional distillation into a one-step network.
+WHY: This is the payoff: the cost of sampling falls from many calls to one or a few.

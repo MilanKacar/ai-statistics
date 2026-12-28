@@ -1,0 +1,27 @@
+<svg viewBox="0 0 360 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flow matching: training loop and Euler sampling loop">
+  <text class="tag" x="10" y="12">TRAINING (one step)</text>
+  <g class="layer" data-layer="time"><rect class="blk blk-io" x="10" y="22" width="100" height="40" rx="9"/><text class="lbl" x="60" y="40">Time t</text><text class="sub" x="60" y="55">U[0,1]</text></g>
+  <g class="layer" data-layer="data"><rect class="blk blk-io" x="130" y="22" width="100" height="40" rx="9"/><text class="lbl" x="180" y="40">Data x1</text><text class="sub" x="180" y="55">from q</text></g>
+  <g class="layer" data-layer="noise"><rect class="blk blk-io" x="250" y="22" width="100" height="40" rx="9"/><text class="lbl" x="300" y="40">Noise x0</text><text class="sub" x="300" y="55">N(0, I)</text></g>
+  <path class="arrow" d="M180 62 V92"/>
+  <path class="arrow" d="M300 62 V92"/>
+  <g class="layer" data-layer="interp"><rect class="blk blk-ffn" x="130" y="92" width="220" height="42" rx="9"/><text class="lbl" x="240" y="111">x_t = (1-t) x0 + t x1</text><text class="sub" x="240" y="126">straight-line blend</text></g>
+  <path class="arrow" d="M60 62 V172"/>
+  <path class="arrow" d="M240 134 V172"/>
+  <path class="arrow" d="M306 134 V172"/>
+  <g class="layer" data-layer="net"><rect class="blk blk-attn" x="10" y="172" width="240" height="46" rx="9"/><text class="lbl" x="130" y="192">Network v_theta(x_t, t)</text><text class="sub" x="130" y="208">predicts a velocity</text></g>
+  <g class="layer" data-layer="target"><rect class="blk blk-mem" x="262" y="172" width="88" height="46" rx="9"/><text class="lbl" x="306" y="192">Target</text><text class="sub" x="306" y="208">x1 - x0</text></g>
+  <path class="arrow" d="M130 218 V250"/>
+  <path class="arrow" d="M300 218 V250"/>
+  <g class="layer" data-layer="loss"><rect class="blk blk-loss" x="40" y="250" width="290" height="42" rx="9"/><text class="lbl" x="185" y="269">Loss = || v - (x1 - x0) ||^2</text><text class="sub" x="185" y="284">mean over batch</text></g>
+  <path class="arrow" d="M185 292 V318"/>
+  <g class="layer" data-layer="update"><rect class="blk blk-norm" x="90" y="318" width="190" height="32" rx="8"/><text class="lbl" x="185" y="339">Gradient step on theta</text></g>
+  <text class="tag" x="10" y="380">SAMPLING (after training)</text>
+  <g class="layer" data-layer="start"><rect class="blk blk-io" x="80" y="390" width="200" height="40" rx="9"/><text class="lbl" x="180" y="408">Start z0 ~ N(0, I)</text><text class="sub" x="180" y="423">t = 0</text></g>
+  <path class="arrow" d="M180 430 V458"/>
+  <rect class="group" x="40" y="452" width="280" height="62" rx="10"/>
+  <text class="tag" x="46" y="470">N x</text>
+  <g class="layer" data-layer="euler"><rect class="blk blk-ffn" x="70" y="474" width="220" height="34" rx="8"/><text class="lbl" x="180" y="495">z = z + h v_theta(z, t)</text></g>
+  <path class="arrow" d="M180 514 V532"/>
+  <g class="layer" data-layer="sample"><rect class="blk blk-io" x="80" y="532" width="200" height="22" rx="6"/><text class="sub" x="180" y="547">sample z1 at t = 1</text></g>
+</svg>

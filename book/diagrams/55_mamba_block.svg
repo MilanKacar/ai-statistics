@@ -1,0 +1,28 @@
+<svg viewBox="0 0 360 566" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mamba block: expand projection, two branches, selective SSM, gate, product, output projection and residual">
+  <g class="layer" data-layer="input"><rect class="blk blk-io" x="80" y="10" width="200" height="36" rx="9"/><text class="lbl" x="180" y="28">Input x</text><text class="sub" x="180" y="41">(B, L, D)</text></g>
+  <path class="arrow" d="M180 46 V64"/>
+  <g class="layer" data-layer="norm"><rect class="blk blk-norm" x="110" y="64" width="140" height="28" rx="8"/><text class="lbl" x="180" y="83">Normalization</text></g>
+  <path class="arrow" d="M180 92 V108"/>
+  <g class="layer" data-layer="in_proj"><rect class="blk blk-ffn" x="40" y="108" width="280" height="40" rx="9"/><text class="lbl" x="180" y="127">Linear projection (expand)</text><text class="sub" x="180" y="141">D to E*D, twice: x branch, z branch</text></g>
+  <path class="arrow" d="M100 148 V170"/>
+  <path class="arrow" d="M265 148 V214"/>
+  <g class="layer" data-layer="conv"><rect class="blk blk-attn" x="15" y="170" width="170" height="32" rx="8"/><text class="lbl" x="100" y="191">Causal conv1d</text></g>
+  <path class="arrow" d="M100 202 V218"/>
+  <g class="layer" data-layer="silu_x"><rect class="blk blk-ffn" x="15" y="218" width="170" height="28" rx="8"/><text class="lbl" x="100" y="237">SiLU</text></g>
+  <path class="arrow" d="M100 246 V262"/>
+  <g class="layer" data-layer="select"><rect class="blk blk-moe" x="15" y="262" width="170" height="46" rx="9"/><text class="lbl" x="100" y="282">Selection</text><text class="sub" x="100" y="297">Delta, B, C = f(x)</text></g>
+  <path class="arrow" d="M100 308 V324"/>
+  <g class="layer" data-layer="scan"><rect class="blk blk-mem" x="15" y="324" width="170" height="46" rx="9"/><text class="lbl" x="100" y="344">Selective scan</text><text class="sub" x="100" y="359">state h_t, size N per channel</text></g>
+  <path class="skip" d="M185 232 H196 V347 H185"/>
+  <g class="layer" data-layer="gate"><rect class="blk blk-ffn" x="205" y="214" width="120" height="32" rx="8"/><text class="lbl" x="265" y="235">SiLU gate z</text></g>
+  <path class="arrow" d="M100 370 V400 H168"/>
+  <path class="arrow" d="M265 246 V400 H192"/>
+  <g class="layer" data-layer="mult"><circle class="blk" cx="180" cy="400" r="12"/><text class="lbl" x="180" y="405">x</text></g>
+  <path class="arrow" d="M180 412 V432"/>
+  <g class="layer" data-layer="out_proj"><rect class="blk blk-ffn" x="90" y="432" width="180" height="30" rx="8"/><text class="lbl" x="180" y="452">Output projection</text></g>
+  <path class="arrow" d="M180 462 V482"/>
+  <g class="layer" data-layer="add"><circle class="blk" cx="180" cy="494" r="12"/><text class="lbl" x="180" y="499">+</text></g>
+  <path class="skip" d="M280 28 H346 V494 H193"/>
+  <path class="arrow" d="M180 506 V524"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="70" y="524" width="220" height="32" rx="8"/><text class="lbl" x="180" y="540">To next Mamba block</text><text class="sub" x="180" y="552">same block repeated N times</text></g>
+</svg>

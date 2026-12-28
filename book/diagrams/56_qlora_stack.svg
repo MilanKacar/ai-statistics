@@ -1,0 +1,24 @@
+<svg viewBox="0 0 360 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QLoRA: 4-bit NF4 frozen base weights dequantized on the fly, with 16-bit LoRA adapters">
+  <g class="layer" data-layer="input"><rect class="blk blk-io" x="80" y="10" width="200" height="36" rx="9"/><text class="lbl" x="180" y="28">Activations X</text><text class="sub" x="180" y="41">BFloat16</text></g>
+  <path class="skip" d="M80 28 H12 V222 H36"/>
+  <path class="skip" d="M280 28 H350 V222 H334"/>
+  <g class="layer" data-layer="w_nf4"><rect class="blk blk-mem" x="40" y="66" width="140" height="44" rx="9"/><text class="lbl" x="110" y="86">W in NF4</text><text class="sub" x="110" y="102">4 bits, blocks of 64</text></g>
+  <g class="layer" data-layer="consts"><rect class="blk blk-mem" x="190" y="66" width="140" height="44" rx="9"/><text class="lbl" x="260" y="86">Constants c2, c1</text><text class="sub" x="260" y="102">FP8 + FP32 (double)</text></g>
+  <path class="arrow" d="M110 110 V132"/>
+  <path class="arrow" d="M260 110 V132"/>
+  <g class="layer" data-layer="dequant"><rect class="blk blk-norm" x="40" y="132" width="290" height="36" rx="9"/><text class="lbl" x="185" y="154">doubleDequant to BFloat16</text></g>
+  <path class="arrow" d="M108 168 V200"/>
+  <g class="layer" data-layer="matmul"><rect class="blk blk-attn" x="36" y="200" width="144" height="44" rx="9"/><text class="lbl" x="108" y="220">X times W</text><text class="sub" x="108" y="236">frozen base path</text></g>
+  <g class="layer" data-layer="lora"><rect class="blk blk-ffn" x="190" y="200" width="144" height="44" rx="9"/><text class="lbl" x="262" y="220">LoRA L1, L2</text><text class="sub" x="262" y="236">BF16, trainable</text></g>
+  <path class="arrow" d="M108 244 V270 H167"/>
+  <path class="arrow" d="M262 244 V270 H193"/>
+  <g class="layer" data-layer="add"><circle class="blk" cx="180" cy="270" r="12"/><text class="lbl" x="180" y="275">+</text></g>
+  <path class="arrow" d="M180 282 V304"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="80" y="304" width="200" height="36" rx="9"/><text class="lbl" x="180" y="322">Output Y</text><text class="sub" x="180" y="335">BFloat16</text></g>
+  <path class="arrow" d="M180 340 V362"/>
+  <g class="layer" data-layer="loss"><rect class="blk blk-loss" x="80" y="362" width="200" height="36" rx="9"/><text class="lbl" x="180" y="384">Loss and backward</text></g>
+  <path class="skip" d="M280 380 H318 V246"/>
+  <text class="tag" x="322" y="330">grad</text>
+  <path class="arrow" d="M180 398 V424"/>
+  <g class="layer" data-layer="optim"><rect class="blk blk-mem" x="40" y="424" width="280" height="64" rx="9"/><text class="lbl" x="180" y="448">Paged optimizer states</text><text class="sub" x="180" y="468">spill GPU to CPU RAM on spikes</text></g>
+</svg>

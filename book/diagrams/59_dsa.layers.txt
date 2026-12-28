@@ -1,0 +1,81 @@
+ID: query
+TITLE: Query token
+SHAPE: $\mathbf h_t\in\mathbb R^{d}$
+DOES: The hidden vector of the token currently being processed. It wants to read from earlier tokens. Example: when the 100,000th token is processed, $t=100000$.
+CONNECTS: Feeds the indexer (to make its query vectors and weights) and the main attention.
+WHY: Each query token chooses its own set of earlier tokens; the selection is per query, not a fixed pattern.
+---
+ID: kv
+TITLE: Earlier tokens
+SHAPE: key-value entries $\mathbf c_s$ for $s\le t$; the indexer keys $\mathbf k^I_s$ come from $\mathbf h_s$
+DOES: The stored past. In DeepSeek-V3.2 the key-value entries are MLA latent vectors, so DSA sits on top of the MLA cache of Chapter 52. Example: at $t=100000$ there are 100,000 earlier entries.
+CONNECTS: Feeds the indexer (via $\mathbf k^I_s$) and, only for the selected ones, the sparse attention (the dashed line down the right).
+WHY: This is what grows with context length; reading all of it is what costs $O(L^2)$ in dense attention.
+---
+ID: indexer
+TITLE: Lightning indexer
+SHAPE: $(\mathbf h_t,\mathbf h_s)\to$ one score per earlier token
+DOES: A tiny attention-like scorer with few heads ($H^I$) that can run in FP8. For each earlier token it asks "how relevant are you to me?" with a cheap dot product per head.
+MATH: $\mathbf q^I_{t,j},\,w^I_{t,j}$ from $\mathbf h_t$; $\mathbf k^I_s$ from $\mathbf h_s$
+CONNECTS: Inputs from the query and earlier tokens; output is the score table.
+WHY: Full attention is expensive. Scoring everyone with something much cheaper, then attending to a few, saves most of the cost. The paper says the indexer is still $O(L^2)$ overall but much cheaper than MLA.
+---
+ID: scores
+TITLE: Index scores
+SHAPE: $I_{t,\cdot}\in\mathbb R^{t}$
+DOES: Combines the heads: ReLU of each dot product, weighted by $w^I_{t,j}$ and summed. ReLU is used for throughput. Example: weights $(0.5,1.0)$ and head dot products $(2,-1)$ give $0.5\cdot2+1.0\cdot0=1.0$; products $(-3,4)$ give $0+4=4.0$, so the second token ranks higher.
+MATH: $I_{t,s}=\sum_{j=1}^{H^I}w^I_{t,j}\,\mathrm{ReLU}(\mathbf q^I_{t,j}\cdot\mathbf k^I_s)$
+CONNECTS: From the indexer; goes to top-k selection and, during training, to the Softmax for the KL loss.
+WHY: Turns many head-wise opinions into a single relevance ranking.
+---
+ID: topk
+TITLE: Top-k selection
+SHAPE: $t$ scores $\to$ $k$ indices
+DOES: Keeps only the $k$ highest-scoring earlier tokens (the paper selects $k=2048$ in its sparse training stage) and drops the rest. Example: with 8 scores $(1,4,0.5,3,2,0.1,6,5)$ and $k=3$, the selected tokens are those with scores $6,5,4$.
+MATH: $\mathcal S_t=\{s\mid I_{t,s}\in\mathrm{Top\text{-}k}(I_{t,:})\}$
+CONNECTS: Takes scores; tells the sparse attention which entries $\mathbf c_s$ to fetch.
+WHY: This is where the saving happens: attention cost per query becomes proportional to $k$, not to the context length. Plain arithmetic: at a 131,072-token context a query reads 2048 entries instead of up to 131,072, a $64\times$ smaller set (not a measured speed-up).
+---
+ID: sparse
+TITLE: Sparse attention
+SHAPE: $(\mathbf h_t,\{\mathbf c_s\}_{s\in\mathcal S_t})\to\mathbf u_t$
+DOES: Ordinary attention, restricted to the selected entries. DSA is implemented on the MQA mode of MLA, where each latent vector is shared by all query heads (needed for efficient kernels).
+MATH: $\mathbf u_t=\mathrm{Attn}\big(\mathbf h_t,\{\mathbf c_s\mid s\in\mathcal S_t\}\big)$
+CONNECTS: Takes the query, the top-k indices and the stored entries (dashed path); produces the output.
+WHY: Same operation as before, on far fewer entries. If $k=L$ it equals dense attention exactly (our toy confirms this).
+---
+ID: out
+TITLE: Attention output
+SHAPE: $\mathbf u_t\in\mathbb R^d$
+DOES: The vector passed on to the rest of the transformer block. Core attention cost per query is $O(k)$, so $O(Lk)$ over the whole sequence instead of $O(L^2)$.
+CONNECTS: Goes on to the next layer.
+WHY: The paper reports performance on par with the dense predecessor while being cheaper at long context.
+---
+ID: target
+TITLE: Main attention distribution
+SHAPE: $p_{t,:}\in\mathbb R^{t}$, sums to 1
+DOES: During training, the real attention weights are summed over heads and L1-normalized to give the target distribution the indexer should imitate. Example: weights $(0.7,0.2,0.1)$.
+CONNECTS: From the dense attention of the main model; goes to the KL loss.
+WHY: Gives the indexer a direct teacher; top-k selection is not differentiable, so the language-modeling loss cannot teach it.
+---
+ID: softmax
+TITLE: Indexer as a distribution
+SHAPE: $\mathrm{Softmax}(I_{t,:})\in\mathbb R^t$
+DOES: Turns the index scores into probabilities so they can be compared with the attention distribution. Example: scores $(2,0,-1)$ become $(0.844,0.114,0.042)$.
+CONNECTS: From the scores; goes to the KL loss.
+WHY: KL divergence compares two distributions.
+---
+ID: kl
+TITLE: KL loss
+SHAPE: scalar
+DOES: Penalizes the indexer for putting probability where the real attention does not. Warm-up stage: dense attention, only the indexer trained. Sparse stage: compared only over the selected set. Example: with $p=(0.7,0.2,0.1)$ and the softmax above the loss is $0.068$; it is exactly 0 when the indexer matches $p$.
+MATH: $\mathcal L^I=\sum_tD_{\mathrm{KL}}\big(p_{t,:}\,\|\,\mathrm{Softmax}(I_{t,:})\big)$
+CONNECTS: Takes both distributions; trains only the indexer.
+WHY: Teaches the indexer to find the tokens the full attention would have used. The paper trains the warm-up for 1000 steps of 16 sequences of 128K tokens (2.1B tokens) and the sparse stage for 15,000 steps of 480 sequences (943.7B tokens).
+---
+ID: detach
+TITLE: Separate optimization
+SHAPE: no tensors
+DOES: The indexer's input is detached from the computation graph, so the indexer learns only from the KL loss and the main model learns only from the language-modeling loss.
+CONNECTS: Applies to the sparse training stage.
+WHY: Keeps the main model's training signal unchanged by the selector.

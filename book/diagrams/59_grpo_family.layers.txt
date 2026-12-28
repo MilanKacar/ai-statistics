@@ -1,0 +1,75 @@
+ID: prompt
+TITLE: Prompt
+SHAPE: a question $q$ with a checkable answer $a$
+DOES: Training uses questions whose answers a program can verify (math problems, code with tests). Example: "What is $7\times6$?" with answer 42.
+CONNECTS: Goes to the rollout step.
+WHY: A verifiable answer means no reward model is needed (rule-based reward, as in DAPO).
+---
+ID: rollout
+TITLE: Sample a group of responses
+SHAPE: $G$ responses $o_1,\dots,o_G$ per prompt
+DOES: The current (old) policy writes several different answers to the same prompt. Example: $G=4$. At real scale DAPO's setup uses a prompt batch of 512 with 16 responses each, i.e. $512\times16=8192$ responses per rollout step (multiplication is ours; the 512 and 16 are from the paper).
+CONNECTS: Takes the prompt; outputs go to the reward step. The dashed arrow on the right is the updated policy becoming the next old policy.
+WHY: Comparing responses within the group is what replaces the value network.
+---
+ID: reward
+TITLE: Verifier reward
+SHAPE: scalar $R_i$ per response
+DOES: Checks the final answer. Dr. GRPO uses 1 for correct and 0 otherwise; DAPO uses +1 and -1 and adds a soft length penalty for truncated answers, zero up to 16,384 tokens and ramping to -1 at 20,480. Example: a 18,432-token answer gets penalty $(16384-18432)/4096=-0.5$.
+MATH: $R_{\text{length}}(y)=\dfrac{(L_{\max}-L_{\text{cache}})-|y|}{L_{\text{cache}}}$ for $L_{\max}-L_{\text{cache}}<|y|\le L_{\max}$
+CONNECTS: From rollouts; goes to the filter.
+WHY: DAPO argues punishing a sound but over-long answer adds reward noise.
+---
+ID: filter
+TITLE: Dynamic sampling filter (DAPO)
+SHAPE: keeps groups with $0<\#\text{correct}<G$
+DOES: Throws away prompts where every response is right or every response is wrong, then samples more prompts until the batch is full. Example: rewards $(1,1,1,1)$ are dropped; $(1,0,0,1)$ is kept.
+MATH: $0<\big|\{o_i:\texttt{is\_equivalent}(a,o_i)\}\big|<G$
+CONNECTS: From rewards; kept groups go to advantages.
+WHY: Identical rewards give zero advantage and therefore zero gradient, which wastes compute and makes batch gradients noisier.
+---
+ID: adv
+TITLE: Group advantage
+SHAPE: one number $\hat A_i$ per response (shared by all its tokens)
+DOES: Says how much better a response is than its group's average. GRPO divides by the group's standard deviation; Dr. GRPO removes that division. Example: rewards $(1,0,0,0)$: GRPO advantage of the correct one is $0.75/0.433=1.732$, Dr. GRPO's is $0.75$.
+MATH: $\hat A_i=\dfrac{R_i-\mathrm{mean}(\mathbf R)}{\mathrm{std}(\mathbf R)}$ (GRPO); $\tilde A_i=R_i-\mathrm{mean}(\mathbf R)$ (Dr. GRPO)
+CONNECTS: From the filtered rewards; goes to the loss through the ratio and clip.
+WHY: Dividing by std gives easy and hard questions a larger weight than medium ones (difficulty bias).
+---
+ID: ratio
+TITLE: Importance ratio
+SHAPE: token level $\rho_{i,t}$, or one number $s_i$ per response (GSPO)
+DOES: Compares the new policy with the old one on each sample because the data came from the old policy. GRPO does it per token; GSPO does it once per whole response as a geometric mean. Example: token ratios $(1.3,0.9,1.1,0.8)$ give the sequence ratio $1.0296^{1/4}=1.0073$.
+MATH: $\rho_{i,t}=\dfrac{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}{\pi_{\theta_{\text{old}}}(o_{i,t}\mid q,o_{i,<t})}$; $s_i=\Big(\dfrac{\pi_\theta(y_i\mid x)}{\pi_{\theta_{\text{old}}}(y_i\mid x)}\Big)^{1/|y_i|}$
+CONNECTS: Takes the policies' probabilities; multiplies the advantage; then clipped.
+WHY: GSPO argues a per-token ratio from one sample is a high-variance weight; the sequence is the unit that receives the reward.
+---
+ID: clip
+TITLE: Clipping
+SHAPE: same as the ratio
+DOES: Caps how far one update may move the probability, for stability. DAPO uses different limits below and above (0.2 and 0.28); GSPO uses tiny limits (3e-4 and 4e-4) because its ratio is defined differently. Example: a token at old probability 0.01 can rise at most to $0.0128$ (DAPO) instead of $0.012$.
+MATH: $\mathrm{clip}(r,1-\varepsilon_{\text{low}},1+\varepsilon_{\text{high}})$
+CONNECTS: From the ratio; goes to the aggregation.
+WHY: A higher upper limit lets unlikely "exploration" tokens grow, countering entropy collapse.
+---
+ID: agg
+TITLE: Loss aggregation
+SHAPE: scalar
+DOES: Averages the per-token terms over the batch. GRPO divides each response by its own length; Dr. GRPO uses a constant; DAPO divides once by the total number of tokens. Example: lengths $(10,40)$: GRPO per-token weights $1/10$ and $1/40$; DAPO gives both $1/50$.
+MATH: $\dfrac{1}{\sum_i|o_i|}\sum_i\sum_t(\cdot)$ (DAPO)
+CONNECTS: From the clip; gives the loss.
+WHY: Per-response averaging shrinks the weight of tokens in long responses; the papers differ on how to fix it (constant versus per-token).
+---
+ID: loss
+TITLE: Policy-gradient loss
+SHAPE: scalar
+DOES: The negative of the clipped objective. Gradients flow only into the policy.
+CONNECTS: From the aggregation; to the optimizer.
+WHY: Pushes up responses with positive advantage and down those with negative advantage.
+---
+ID: update
+TITLE: Update policy
+SHAPE: updates $\theta$
+DOES: An optimizer step; the new policy becomes the old policy for the next rollout round.
+CONNECTS: Dashed path back to the rollout step.
+WHY: Completes the training loop.

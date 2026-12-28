@@ -61,3 +61,35 @@ C) Flow matching requires simulating the ODE at every training step
 D) Flow matching only works for one-dimensional data
 ANSWER: B
 WHY: The paper notes the diffusion paths only approach noise in the limit (the opposite of A), trains without ODE simulation (not C), and scales to image datasets (not D).
+---
+Q: In the training diagram, which inputs does the velocity network $v_\theta$ receive?
+A) $x_0$, $x_1$ and $t$
+B) Only $x_t$ and $t$
+C) Only $x_1$
+D) $x_t$ and the target $x_1-x_0$
+ANSWER: B
+WHY: The network never sees the endpoints separately, only the blended point and the time. That is why it can learn only the average direction of the lines through each point. Giving it the target (D) would be leaking the answer.
+---
+Q: A CIFAR-10 image is $32\times32\times3$. What is the shape of the network's output, the predicted velocity?
+A) A single number
+B) $32\times32$ numbers
+C) $3072$ numbers, the same shape as the image
+D) $2\times3072$ numbers
+ANSWER: C
+WHY: Velocity is a vector with one component per coordinate of $x$, so it has the same shape as $x_t$: $32\cdot32\cdot3=3072$ numbers.
+---
+Q: In the sampling half of the diagram, one generated image uses $N=20$ Euler steps. How many network evaluations does that cost?
+A) 1
+B) 40
+C) 3072
+D) 20
+ANSWER: D
+WHY: Each Euler step calls the network once to get the velocity at the current point, so the cost is exactly $N=20$ calls.
+---
+Q: In the comparison diagram, what does the dashed arrow from "Reflow" back to the straight-line box represent?
+A) The pairs $(z_0,z_1)$ produced by the current flow become the training pairs for a new round of the same regression
+B) The learning rate being halved
+C) Adding noise to the data
+D) Switching from an ODE to an SDE
+ANSWER: A
+WHY: Reflow simulates the trained ODE to get new couplings and retrains on them. These couplings do not cross, so the next round's targets are straighter and fewer Euler steps are needed.

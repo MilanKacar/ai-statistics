@@ -1,0 +1,26 @@
+<svg viewBox="0 0 360 638" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One GRPO training step">
+  <g class="layer" data-layer="question"><rect class="blk blk-io" x="70" y="10" width="220" height="38" rx="9"/><text class="lbl" x="180" y="26">Question q</text><text class="sub" x="180" y="41">from the training prompts</text></g>
+  <g class="layer" data-layer="sample"><rect class="blk blk-attn" x="70" y="68" width="220" height="38" rx="9"/><text class="lbl" x="180" y="84">Old policy pi_old</text><text class="sub" x="180" y="99">sample G outputs o_1 ... o_G</text></g>
+  <path class="arrow" d="M180 48 V68"/>
+  <g class="layer" data-layer="outputs"><rect class="blk blk-io" x="70" y="126" width="220" height="38" rx="9"/><text class="lbl" x="180" y="142">G outputs for q</text><text class="sub" x="180" y="157">each is a token sequence</text></g>
+  <path class="arrow" d="M180 106 V126"/>
+  <g class="layer" data-layer="verifier"><rect class="blk blk-ffn" x="70" y="184" width="220" height="38" rx="9"/><text class="lbl" x="180" y="200">Verifier / reward model</text><text class="sub" x="180" y="215">one score per whole output</text></g>
+  <path class="arrow" d="M180 164 V184"/>
+  <g class="layer" data-layer="rewards"><rect class="blk blk-io" x="70" y="242" width="220" height="38" rx="9"/><text class="lbl" x="180" y="258">Rewards r_1 ... r_G</text><text class="sub" x="180" y="273">G numbers</text></g>
+  <path class="arrow" d="M180 222 V242"/>
+  <g class="layer" data-layer="groupnorm"><rect class="blk blk-norm" x="70" y="300" width="220" height="38" rx="9"/><text class="lbl" x="180" y="316">Group mean and std</text><text class="sub" x="180" y="331">over the G rewards</text></g>
+  <path class="arrow" d="M180 280 V300"/>
+  <g class="layer" data-layer="adv"><rect class="blk blk-io" x="70" y="358" width="220" height="38" rx="9"/><text class="lbl" x="180" y="374">Advantages A_i</text><text class="sub" x="180" y="389">(r_i - mean) / std</text></g>
+  <path class="arrow" d="M180 338 V358"/>
+  <g class="layer" data-layer="clip"><rect class="blk blk-loss" x="30" y="416" width="170" height="38" rx="9"/><text class="lbl" x="115" y="432">Ratio and clip</text><text class="sub" x="115" y="447">min(rho A, clip(rho) A)</text></g>
+  <g class="layer" data-layer="refmodel"><rect class="blk blk-mem" x="225" y="416" width="110" height="38" rx="9"/><text class="lbl" x="280" y="432">Reference</text><text class="sub" x="280" y="447">frozen pi_ref</text></g>
+  <path class="arrow" d="M110 396 V416"/>
+  <g class="layer" data-layer="kl"><rect class="blk blk-loss" x="225" y="474" width="110" height="38" rx="9"/><text class="lbl" x="280" y="490">KL term</text><text class="sub" x="280" y="505">rho - log rho - 1</text></g>
+  <path class="arrow" d="M280 454 V474"/>
+  <g class="layer" data-layer="objective"><rect class="blk blk-loss" x="70" y="532" width="220" height="38" rx="9"/><text class="lbl" x="180" y="548">Objective J</text><text class="sub" x="180" y="563">clipped term - beta x KL</text></g>
+  <path class="arrow" d="M110 454 V532"/>
+  <path class="arrow" d="M280 512 V532"/>
+  <path class="arrow" d="M180 570 V590"/>
+  <g class="layer" data-layer="update"><rect class="blk blk-io" x="70" y="590" width="220" height="38" rx="9"/><text class="lbl" x="180" y="606">Gradient step on theta</text><text class="sub" x="180" y="621">then pi_old <- pi_theta</text></g>
+  <path class="skip" d="M290 609 H348 V87 H290"/>
+</svg>

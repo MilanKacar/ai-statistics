@@ -8,6 +8,18 @@ QLoRA adds a second trick. The big book is so heavy that you cannot even lift it
 
 **What problem did the authors have?** Fine-tuning a giant model means storing and updating a second giant copy for every task, which is slow, huge, and expensive - they wanted to train a few thousand numbers instead of billions, and (for QLoRA) to do it on a single GPU.
 
+### Where the analogy breaks
+
+The sticky note is a good picture of "leave the book alone and add a small correction", and of swapping notes between tasks. What it hides: a LoRA note is not text attached to one page. It is a pair of small matrices that *adds a correction to every output of one layer, for every input*. It is also trained by gradient descent, not written by hand, so nobody can read it and see "football facts". And the photocopy in QLoRA is not simply "lower quality": the 4-bit values are chosen to follow a bell curve and every block carries its own scale, which is why the photocopy is good enough to learn on.
+
+### What you need first
+
+- **Matrices as machines (Chapter 19).** A $d\times k$ matrix turns a length-$k$ vector into a length-$d$ vector; rank is how many independent directions it really uses. LoRA is a statement about rank.
+- **Log-likelihood and MLE (Chapter 10).** The training objective is the log-probability of the correct next tokens.
+- **The normal distribution and z-scores (Chapter 6).** NF4 is built from normal quantiles, and block scaling is a z-score-like rescale.
+- **Information and entropy (Chapter 21).** Why equal-probability bins are the best use of 16 codes.
+- **Transformers and attention (Chapter 29).** LoRA is applied to the attention projections $W_q$ and $W_v$.
+
 ## The backstory
 
 By 2021, GPT-3 had about 175 billion parameters. The LoRA paper states the cost problem plainly: full fine-tuning learns a separate set of parameters $\Delta\Phi$ whose size equals the size of the original model, so storing and deploying many independently fine-tuned instances is "challenging, if at all feasible." Per task, a full copy.
@@ -34,6 +46,40 @@ The input flows down two roads. The big road is the original layer. The small ro
 
 **QLoRA.** Store $W_0$ in 4 bits per number, but whenever you need to compute with it, convert a block back to 16-bit for the matrix multiplication. Gradients flow *through* the frozen 4-bit weights into the 16-bit LoRA matrices. Only the LoRA matrices are updated.
 
+{{diagram:56_lora_adapter|LoRA on one linear layer: the frozen W0 and the trainable low-rank pair A and B run in parallel and are summed. Click any block.}}
+
+{{diagram:56_qlora_stack|QLoRA on one linear layer: 4-bit NF4 weights with double-quantized constants are dequantized just in time, adapters stay in 16-bit, optimizer states are paged. Click any block.}}
+
+### Walking through the diagrams, layer by layer
+
+**LoRA diagram.**
+
+1. **Input $x$.** One token's activation, length $k$ (12288 in GPT-3 175B). It is copied to two roads. Nothing about the layer's input changes, which is why LoRA can be bolted onto an existing model.
+2. **Frozen $W_0$.** The original $d\times k$ matrix produces $W_0x$ exactly as before. No gradient, no optimizer state. The pretrained knowledge stays here.
+3. **$A$ (down-projection).** A short, wide $r\times k$ matrix squeezes $x$ into $r$ numbers. It starts random so that these $r$ numbers carry information about $x$.
+4. **$B$ (up-projection).** A tall, thin $d\times r$ matrix turns the $r$ numbers into a length-$d$ correction. It starts at zero, so at step zero the correction is exactly zero.
+5. **Scale $\alpha/r$.** A constant multiplier so that changing $r$ does not change the typical size of the correction.
+6. **Sum.** The two length-$d$ vectors are added. This plain addition is what later allows merging.
+7. **Output $h$.** The adapted output goes to the next layer, which cannot tell anything changed.
+8. **Loss.** Gradients flow back through the layer, but weight gradients are only formed for $A$ and $B$ (dashed arrow).
+9. **Merge.** After training, $W_0+\frac{\alpha}{r}BA$ is computed once and replaces the two roads.
+
+*How the pieces fit.* One training step: a token enters, both roads compute, the sum goes forward, the loss is computed, the gradient reaches only the small road, and the optimizer updates $A$ and $B$. After training the small road is folded into the big matrix and disappears.
+
+**QLoRA diagram.**
+
+1. **Activations $\mathbf X$** arrive in BFloat16 and go to both the base path and the adapter path.
+2. **Weights in NF4** sit in memory as 4-bit codes in blocks of 64 weights, never modified.
+3. **Constants** give each block its scale; the first-level constants are themselves stored in 8 bits (double quantization).
+4. **doubleDequant** turns codes and constants into BFloat16 values just before they are needed.
+5. **Base matmul** multiplies $\mathbf X$ by the dequantized weights.
+6. **LoRA adapters** $\mathbf L_1\mathbf L_2$ run in parallel in 16-bit and are the only trainable parameters.
+7. **Sum** and 8. **output $\mathbf Y$** in BFloat16, as in plain LoRA.
+9. **Loss and backward.** Errors pass back through the dequantized weights (to reach earlier layers), but only adapter gradients are kept.
+10. **Paged optimizer.** Adapter optimizer states live in unified memory and spill to CPU RAM when the GPU is full.
+
+*How the pieces fit.* Storage is 4-bit, math is 16-bit, learning happens only in the adapters: the three jobs are separated so each can use the cheapest suitable format.
+
 ## The math, simplified
 
 ### 1. The objective and the low-rank update
@@ -54,6 +100,8 @@ $$\max_{\Theta}\ \sum_{(x,y)\in\mathcal Z}\ \sum_{t=1}^{|y|}\log p_{\Phi_0+\Delt
 **Reading it like a sentence:**
 - $\Theta$ - the only things we train, with $|\Theta|\ll|\Phi_0|$. The paper says it can be as small as 0.01% of $|\Phi_0|$ for GPT-3 175B.
 - $\Phi_0$ - the frozen pretrained weights. Removing the freeze gives back full fine-tuning.
+
+**In numbers.** *Toy:* a target answer with three tokens that the model gives probabilities $0.5,\,0.25,\,0.8$ has log-likelihood $\ln0.5+\ln0.25+\ln0.8=-0.693-1.386-0.223=-2.303$ (equal to $\ln0.1$, since $0.5\times0.25\times0.8=0.1$). Training pushes that number toward $0$. *Real scale (paper numbers):* for GPT-3, $|\Phi_0|\approx175$ billion, so every full fine-tuned task is another 175 billion numbers. The paper's footnote says 100 adapted models need about $350\text{ GB}+35\text{ MB}\times100\approx354$ GB instead of $100\times350\text{ GB}\approx35$ TB. In plain English: a hundred tasks cost the storage of one model and a bit.
 
 ### 2. The low-rank forward pass
 
@@ -76,6 +124,8 @@ $$h \;=\; W_0x \;+\; \frac{\alpha}{r}\,B\,(A\,x)$$
 
 **Why $B=0$?** The paper uses a random Gaussian initialization for $A$ and zero for $B$, so $\Delta W=BA=0$ at the start. Reading it: step zero of training is *exactly* the pretrained model - you start from a good place and move away from it. If both were zero, the gradients to each would be zero (each gradient is multiplied by the other matrix) and nothing would ever move; if both were random, you would begin with a random perturbation of a good model. One zero, one random avoids both.
 
+**In numbers.** *Shape check:* $x\in\mathbb R^{k}$, $Ax\in\mathbb R^{r}$, $B(Ax)\in\mathbb R^{d}$, which matches $W_0x\in\mathbb R^{d}$, so the sum is legal. *Toy:* $W_0=I_2$, $B=(1,2)^\top$, $A=(3,-1)$, $\alpha/r=0.5$, $x=(2,0)^\top$. Then $Ax=6$, $0.5\cdot(1,2)\cdot6=(3,6)$, $W_0x=(2,0)$, so $h=(5,6)$. *Why $B=0$ works, in numbers:* take target $y=(4,5)$ and loss $L=\tfrac12\|h-y\|^2$. At $B=0$: $h=(2,0)$, $g=\partial L/\partial h=h-y=(-2,-5)$, $\partial L/\partial B=(-6,-15)^\top\neq0$, but $\partial L/\partial A=0$. So $B$ moves first and that makes $A$'s gradient nonzero next step (derived below). *Real scale:* with $r=4$ and $\alpha=16$ the scale is $4$; with $r=8$ it is $2$, so the correction is multiplied by $4$ or $2$ before the sum.
+
 ### 3. Parameter counts
 
 A full matrix has $d\cdot k$ parameters; the LoRA pair has $r(d+k)$:
@@ -88,6 +138,8 @@ $$\underbrace{dk}_{\text{full update}} \quad\text{vs.}\quad \underbrace{r\,(d+k)
 
 The paper's budget experiment: GPT-3 175B has 96 layers and $d_{\text{model}}=12288$. Adapting $W_q$ and $W_v$ with $r=4$ gives $2\times96\times4\times(12288+12288)=18{,}874{,}368$ trainable parameters, the "18M" budget in the paper's Table 5.
 
+**In numbers.** *Toy:* a $3\times3$ layer with $r=1$: the pair has $1\cdot(3+3)=6$ numbers versus $9$. *Real scale (GPT-3 175B, $d=k=12288$, 96 layers; arithmetic is mine, config is the paper's):* one pair at $r=4$ has $4\times24576=98{,}304$ numbers, against $150{,}994{,}944$ in the full matrix ($0.065\%$). Adapting $W_q$ and $W_v$ in all 96 layers gives $18{,}874{,}368$ trainable numbers, $37.7$ MB in 16-bit. At $r=8$: $37{,}748{,}736$ ($75.5$ MB). At $r=64$: $301{,}989{,}888$ ($604$ MB), still only $0.17\%$ of $175\times10^{9}$. *Adam memory* (two fp32 moments, 8 bytes per trained number): about $151$ MB for the $r=4$ adapters, versus $175\times10^{9}\times8$ bytes $=1.4$ TB if all parameters were trained. The paper reports total training VRAM falling from 1.2 TB to 350 GB; that accounting includes more than the moments, so I quote it rather than recompute it.
+
 ### 4. Merging at inference
 
 $$W = W_0 + \frac{\alpha}{r}BA \quad\Longrightarrow\quad h = Wx$$
@@ -97,6 +149,8 @@ $$W = W_0 + \frac{\alpha}{r}BA \quad\Longrightarrow\quad h = Wx$$
 - To switch tasks, subtract $\frac{\alpha}{r}BA$ and add another task's pair. A fix-up of a few megabytes, not a reload of hundreds of gigabytes.
 - The limitation the paper names: if you merge, you cannot batch requests for *different* tasks in one forward pass, because each would need a different $W$.
 
+**In numbers.** *Toy:* with $0.5\,BA=\begin{pmatrix}1.5&-0.5\\3&-1\end{pmatrix}$ and $W_0=I_2$, the merged matrix is $W=\begin{pmatrix}2.5&-0.5\\3&0\end{pmatrix}$ and $Wx=(5,6)$ for $x=(2,0)^\top$: the same answer as the two-road computation. Un-merging gives $W_0$ back (the script checks this to $10^{-16}$). *Real scale:* the merged model costs exactly what the original does; the adapter file at $r=4$ is about $37.7$ MB (the paper says roughly 35 MB) next to a 350 GB model. Switching task means subtracting one product and adding another, $98{,}304$ numbers per matrix instead of $150{,}994{,}944$.
+
 ### 5. Why would a low rank be enough? (intrinsic dimension)
 
 Think of the weight space as a huge room, and fine-tuning as walking from the pretrained point to a good task-specific point. Aghajanyan et al. found that you can restrict the walk to a randomly oriented low-dimensional flat slice of the room and still reach a good place. LoRA's bet is the matrix version of this: the *difference* matrix $\Delta W$ lives close to a low-dimensional family of matrices.
@@ -104,6 +158,8 @@ Think of the weight space as a huge room, and fine-tuning as walking from the pr
 The paper checks this in Section 7. With the budget fixed at 18M, spreading rank 4 over $W_q$ and $W_v$ beat putting rank 8 into a single matrix type (WikiSQL 73.7 vs 70.4 for $W_q$ alone and 73.0 for $W_v$ alone; each $\pm0.5$). And for $\{W_q,W_v\}$ on WikiSQL, $r=1$ gave 73.4, $r=8$ gave 73.8 and $r=64$ gave 73.5, all within noise of each other. Reading it: a very small rank already captures what the task needs.
 
 *Honest caveat:* low intrinsic rank is an empirical finding about these tasks and models, not a theorem. A task that needs to inject a lot of new knowledge may need a larger $r$.
+
+**In numbers.** *Toy low-rank experiment (my script, a $64\times64$ perturbation built from 3 directions plus small noise):* the singular values begin $7.53,\,5.90,\,5.67$ and then drop to about $0.03$. The best rank-1 approximation leaves a relative error of $0.7359$, rank 2 leaves $0.5098$, rank 3 leaves $0.0109$. A LoRA with $r=4$ trained by gradient descent from $B=0$ reaches $0.0109$, compared with $0.0106$ for the best possible rank-4 matrix. *Real scale (paper Table 5-6, WikiSQL, GPT-3, $\pm0.5$):* adapting $\{W_q,W_v\}$ gives $73.4$ at $r=1$, $73.8$ at $r=8$ and $73.5$ at $r=64$: sixty-four times more parameters bought nothing measurable.
 
 ### 6. QLoRA: block-wise quantization (the baseline)
 
@@ -117,6 +173,8 @@ $$\begin{aligned}
 **Reading it like a sentence:**
 - $c$ - the quantization constant: stretch the tensor so its largest-magnitude entry hits the end of the integer range.
 - One huge outlier makes $c$ small and squeezes every other value into a few bins. The cure is to chop the tensor into blocks and give each block its own $c$. QLoRA uses a block size of 64 for the weights.
+
+**In numbers.** *Toy:* the tensor $(0.02,\,-0.5,\,0.1,\,0.04)$ has absmax $0.5$, so $c=127/0.5=254$ and the codes are $\operatorname{round}(254\cdot x)=(5,-127,25,10)$. Dequantizing gives $(0.0197,\,-0.5,\,0.0984,\,0.0394)$. The step between neighboring codes is $1/254=0.0039$. Without the outlier the absmax would be $0.1$ and the step $1/1270=0.00079$, five times finer. *Real scale:* QLoRA uses blocks of 64 weights, so one outlier only coarsens the 63 neighbors in its own block, not the whole tensor.
 
 ### 7. 4-bit NormalFloat (NF4)
 
@@ -141,6 +199,8 @@ A plain symmetric version has no exact zero, and zero matters (padding and zero-
 
 *A note on my toy:* the paper text and Eq. 4 use the $2^k+1$ denominators, but the paper text I read does not spell out how the outermost quantiles (probability 0 and 1, which are infinite for a normal) are kept finite. In `ch56_lora.py` I build the same asymmetric quantile table with `scipy.stats.norm.ppf` and an end-point probability of $0.9677$, a constant I chose because it reproduces the paper's Appendix E list to three decimals (maximum difference printed as $0.000$). Treat 0.9677 as my fitted constant, not as a quote from the paper.
 
+**In numbers.** *Toy equal-mass bins:* 16 bins, each holding $1/16=6.25\%$ of a standard normal. The outermost cut points are $\pm\Phi^{-1}(1/16)=\mp1.534$; the quartiles are $\pm0.674$; the middle cut point is $0$ (because $\Phi(0)=0.5$). The middle NF4 cell, between the midpoints $-0.0455$ and $0.0398$ on the $[-1,1]$ scale, is only $0.085$ wide, while a uniform 16-level grid has cells $2/15=0.133$ wide. *Measured in my script (Gaussian weights, $\sigma=0.02$, block 64, 256,000 weights):* mean squared error $3.37\times10^{-6}$ for NF4 against $4.07\times10^{-6}$ (uniform 16 levels) and $4.63\times10^{-6}$ (symmetric int4), i.e. uniform is $1.21\times$ and int4 $1.38\times$ worse. The entropy of the code is $3.885$ bits for NF4 against $3.598$ for uniform (maximum $4.000$): NF4 uses its 16 codes more evenly, though not perfectly, because absmax scaling of finite blocks is not exact standardization. Plain English: a fixed number of bits buys lower rounding error when the codes sit where the weights are.
+
 ### 8. Double quantization and the memory arithmetic
 
 Block size 64 means one 32-bit constant per 64 weights:
@@ -155,6 +215,8 @@ $$\frac{8}{64}+\frac{32}{64\cdot256}=0.125+0.00195\approx0.127\ \text{bits per p
 - $8/64$ - each first-level constant now costs 8 bits and is shared by 64 weights.
 - $32/(64\cdot256)$ - one 32-bit second-level constant is shared by $256$ blocks of $64$ weights.
 - Saving $=0.5-0.127=0.373$ bits per parameter, which the paper says is about 3 GB for a 65B model. (Check: $0.373\times65\times10^9/8\approx3.0\times10^9$ bytes.)
+
+**In numbers.** *Real scale (config from the paper, arithmetic mine):* constants at 32 bits per 64 weights add $0.5$ bits per weight, which for $65\times10^{9}$ weights is $65\times10^{9}\times0.5/8=4.06$ GB. Double quantization costs $0.127$ bits, i.e. $1.03$ GB, a saving of $3.03$ GB (the paper says about 3 GB). Total storage per weight: $4+0.127=4.127$ bits. So a 7B model needs $7\times10^{9}\times4.127/8=3.61$ GB (versus $14$ GB in 16-bit) and a 65B model needs $33.5$ GB (versus $130$ GB). Without double quantization the 65B figure would be $36.6$ GB. The paper's headline "under 48 GB" for finetuning 65B includes activations, adapters and optimizer states on top of the $33.5$ GB of weights.
 
 ### 9. The QLoRA layer and paged optimizers
 
@@ -171,6 +233,39 @@ $$\begin{aligned}
 - Only gradients with respect to the adapters are needed. They still have to be propagated *through* the dequantized weights.
 
 **Paged optimizers.** Gradient checkpointing causes occasional memory spikes on long sequences. Paged optimizers store optimizer states in NVIDIA unified memory, which automatically moves pages to CPU RAM when the GPU runs out and back when needed - the same idea as an operating system swapping memory to disk - so a spike slows things briefly instead of crashing the run.
+
+**In numbers.** *Shape check for the QLoRA layer:* $\mathbf X\in\mathbb R^{b\times h}$, $\mathbf W\in\mathbb R^{h\times o}$, $\mathbf L_1\in\mathbb R^{h\times r}$, $\mathbf L_2\in\mathbb R^{r\times o}$, so $\mathbf X\mathbf W$ and $\mathbf X\mathbf L_1\mathbf L_2$ are both $b\times o$. *Toy:* $b=8$, $h=o=4096$, $r=8$: adapters hold $4096\cdot8+8\cdot4096=65{,}536$ numbers ($131$ KB in 16-bit) versus $16{,}777{,}216$ in the base matrix. The QLoRA paper's own example: for a 7B LLaMA with LoRA weights at about $0.2\%$ of the model, the adapters take $26$ MB and the 4-bit base model takes $5{,}048$ MB, which is why the authors say more adapters are cheap.
+
+## Derive it step by step
+
+Two results deserve a full derivation: the LoRA gradients (and with them why $B=0$ is the right start), and why equal-mass bins are optimal for a 4-bit code.
+
+**Derivation 1: gradients of the LoRA layer.** Let $s=\alpha/r$, $z=Ax\in\mathbb R^{r}$, $h=W_0x+sBz\in\mathbb R^{d}$, and let $g=\partial L/\partial h\in\mathbb R^{d}$ be the gradient arriving from the rest of the network.
+
+1. Write one output coordinate: $h_i=(W_0x)_i+s\sum_{j=1}^{r}B_{ij}z_j$. *(Matrix times vector, spelled out.)*
+2. Differentiate with respect to one entry of $B$: $\partial h_i/\partial B_{ij}=s\,z_j$, and $\partial h_{i'}/\partial B_{ij}=0$ for $i'\neq i$. *(Row $i$ of $B$ only affects output $i$.)*
+3. Chain rule: $\partial L/\partial B_{ij}=g_i\,s\,z_j$. Collect into a matrix: $\dfrac{\partial L}{\partial B}=s\,g\,z^\top=s\,g\,(Ax)^\top\in\mathbb R^{d\times r}$.
+4. For $A$: $\partial h_i/\partial z_j=s\,B_{ij}$, so $\partial L/\partial z_j=\sum_i g_i\,sB_{ij}=s\,(B^\top g)_j$.
+5. Next $z_j=\sum_m A_{jm}x_m$, so $\partial z_j/\partial A_{jm}=x_m$ and $\dfrac{\partial L}{\partial A_{jm}}=s\,(B^\top g)_j\,x_m$. Collect: $\dfrac{\partial L}{\partial A}=s\,(B^\top g)\,x^\top\in\mathbb R^{r\times k}$.
+6. Put $B=0$ into step 5: $B^\top g=0$, so $\partial L/\partial A=0$, while step 3 does not contain $B$ at all, so $\partial L/\partial B=s\,g\,z^\top$ is generally nonzero. After one gradient step with rate $\eta$, $B_1=-\eta\,s\,g\,z^\top\neq0$, and now step 5 gives $\partial L/\partial A=s\,B_1^\top g\,x^\top=-\eta s^2\|g\|^2\,z\,x^\top\neq0$ (use $B_1^\top g=-\eta s\,z\,(g^\top g)$). Both matrices learn.
+7. If instead $A=0$ and $B=0$, step 3 gives $\partial L/\partial B=s\,g\,(0)^\top=0$ and step 5 gives $0$: neither can ever move.
+8. Rank: every column of $sBA$ is a combination of the $r$ columns of $B$, so $\operatorname{rank}(sBA)\le r$. And merging is $sB(Ax)=(sBA)x$ by associativity of matrix multiplication.
+
+*Units/shape check:* $g$ is $d\times1$, $z^\top$ is $1\times r$, so $g z^\top$ is $d\times r$, the shape of $B$; $B^\top g$ is $r\times1$, $x^\top$ is $1\times k$, so the result is $r\times k$, the shape of $A$.
+
+*In numbers (script output):* $W_0=I_2$, $B=0$, $A=(3,-1)$, $x=(2,0)$, $y=(4,5)$, $s=0.5$. Then $z=6$, $g=(-2,-5)$, $\partial L/\partial B=0.5\cdot(-2,-5)\cdot6=(-6,-15)$. One step with $\eta=0.01$: $B_1=(0.06,0.15)$, $h=(2,0)+0.5\cdot(0.06,0.15)\cdot6=(2.18,0.45)$, $g_1=(-1.82,-4.55)$, $B_1^\top g_1=0.06(-1.82)+0.15(-4.55)=-0.7917$, so $\partial L/\partial A=0.5\cdot(-0.7917)\cdot(2,0)=(-0.7917,0)$: nonzero, as promised.
+
+**Derivation 2: why equal-mass bins.** Let the 16-code index $I$ have probabilities $p_1..p_{16}$ (the share of weights in each bin). The information carried by the stored code is the entropy $H(I)=-\sum_i p_i\log_2p_i$. By Jensen's inequality (the log is concave), $H=\sum_ip_i\log_2(1/p_i)\le\log_2\sum_ip_i\cdot(1/p_i)=\log_2 16=4$ bits, with equality exactly when every $p_i=1/16$. So four bits are fully used only when each bin holds the same fraction of the weights, which is what quantiles of the weight distribution provide. For weights that are normal up to scale, the quantiles of $N(0,1)$ are therefore the answer once the block is divided by its scale. (This is the paper's "information-theoretically optimal" claim in its simplest form; minimizing squared error is a different criterion, and the script shows NF4 also wins that on normal data.)
+
+### Try to reconstruct it yourself
+
+Take $W_0=I_2$, $B=(1,2)^\top$, $A=(3,-1)$, $s=0.5$, $x=(2,0)^\top$, $y=(4,5)^\top$ and $L=\tfrac12\|h-y\|^2$. Compute $h$, $g=h-y$, $\partial L/\partial B$ and $\partial L/\partial A$ using steps 3 and 5 above, and check that the shapes are $2\times1$ and $1\times2$.
+
+<details><summary>Show solution</summary>
+
+$Ax=3\cdot2+(-1)\cdot0=6$, so $h=(2,0)+0.5\cdot(1,2)\cdot6=(5,6)$ and $g=h-y=(1,1)$. Then $\partial L/\partial B=s\,g\,(Ax)^\top=0.5\cdot(1,1)^\top\cdot6=(3,3)^\top$ (shape $2\times1$). And $B^\top g=1\cdot1+2\cdot1=3$, so $\partial L/\partial A=0.5\cdot3\cdot(2,0)=(3,0)$ (shape $1\times2$). (Script check: prints $[3,3]$ and $[3,0]$.)
+
+</details>
 
 ## A tiny worked example by hand
 

@@ -61,3 +61,35 @@ C) False - the output distribution equals the target's exactly for any draft; dr
 D) False - because the draft is always discarded
 ANSWER: C
 WHY: The accept/residual rule gives $P(X=x)=\min(p,q)+\big(p-\min(p,q)\big)=p(x)$ for any $q$. A poor draft is rejected more often (lower $\alpha$) but never biases the result.
+---
+Q: In the speculative decoding loop, which step is run only ONCE per round, however many tokens end up being kept?
+A) The draft model's forward pass
+B) The accept test
+C) The target model's parallel forward pass over the prefix and all guesses
+D) The residual sampling
+ANSWER: C
+WHY: The draft runs $\gamma$ times (one per guess) and the test runs up to $\gamma$ times, but the expensive target model reads its weights once and scores all $\gamma+1$ positions together.
+---
+Q: With $\gamma=4$ guesses, how many new tokens does a round produce if every guess is accepted?
+A) 4
+B) 5
+C) 8
+D) 1
+ANSWER: B
+WHY: The four accepted guesses plus one bonus token sampled from $p_{\gamma+1}$, which the same target pass computed. A round always yields between 1 and $\gamma+1$ tokens.
+---
+Q: The accept test stops at the first rejection, and later guesses are thrown away. Why?
+A) To save memory
+B) Because the later guesses were generated assuming the rejected token was in the text, so their probabilities no longer apply
+C) Because later guesses are always worse
+D) Because the target model cannot score more than one position
+ANSWER: B
+WHY: Guess $i+1$ was drawn conditioned on guess $i$. Once guess $i$ is replaced, guess $i+1$ is conditioned on a text that does not exist. The target's scores for it are also for the wrong context.
+---
+Q: Chen et al. report 14.1 ms/token for Chinchilla 70B and 1.8 ms/token for their draft model. Assuming $\alpha=0.8$ and $\gamma=4$ (an illustration), the speedup $\frac{1-\alpha^{\gamma+1}}{(1-\alpha)(\gamma c+1)}$ is about
+A) 3.36
+B) 2.23
+C) 1.50
+D) 2.80
+ANSWER: B
+WHY: $c=1.8/14.1=0.128$, expected tokens $=3.3616$, round cost $1+4\times0.128=1.511$, ratio $=2.23$. Option A ignores the draft's cost, and D uses $c=0.05$.

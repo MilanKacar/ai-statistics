@@ -1,0 +1,22 @@
+<svg viewBox="0 0 360 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Speculative decoding: draft, parallel verify, accept or reject, repeat">
+  <g class="layer" data-layer="prefix"><rect class="blk blk-io" x="80" y="10" width="200" height="36" rx="9"/><text class="lbl" x="180" y="28">Prefix</text><text class="sub" x="180" y="41">tokens so far</text></g>
+  <path class="arrow" d="M180 46 V68"/>
+  <g class="layer" data-layer="draft"><rect class="blk blk-ffn" x="40" y="68" width="280" height="44" rx="9"/><text class="lbl" x="180" y="88">Draft model M_q</text><text class="sub" x="180" y="104">gamma cheap steps, one by one</text></g>
+  <path class="arrow" d="M180 112 V134"/>
+  <g class="layer" data-layer="guesses"><rect class="blk blk-io" x="60" y="134" width="240" height="36" rx="9"/><text class="lbl" x="180" y="156">Guesses x_1 .. x_gamma</text></g>
+  <path class="arrow" d="M180 170 V192"/>
+  <g class="layer" data-layer="target"><rect class="blk blk-attn" x="40" y="192" width="280" height="44" rx="9"/><text class="lbl" x="180" y="212">Target model M_p, ONE pass</text><text class="sub" x="180" y="228">scores p_1 .. p_(gamma+1) at once</text></g>
+  <path class="arrow" d="M180 236 V258"/>
+  <g class="layer" data-layer="accept"><rect class="blk blk-norm" x="40" y="258" width="280" height="44" rx="9"/><text class="lbl" x="180" y="278">Accept test, left to right</text><text class="sub" x="180" y="294">keep x_i with prob min(1, p_i/q_i)</text></g>
+  <path class="arrow" d="M180 302 V322"/>
+  <g class="layer" data-layer="kept"><rect class="blk blk-io" x="60" y="322" width="240" height="36" rx="9"/><text class="lbl" x="180" y="344">Keep accepted x_1 .. x_n</text></g>
+  <path class="arrow" d="M180 358 V370 H97 V384"/>
+  <path class="arrow" d="M180 370 H262 V384"/>
+  <g class="layer" data-layer="resample"><rect class="blk blk-moe" x="20" y="384" width="155" height="56" rx="9"/><text class="lbl" x="97" y="404">Repair token</text><text class="sub" x="97" y="420">first rejection (n &lt; gamma)</text><text class="sub" x="97" y="433">norm(max(0, p - q))</text></g>
+  <g class="layer" data-layer="bonus"><rect class="blk blk-moe" x="185" y="384" width="155" height="56" rx="9"/><text class="lbl" x="262" y="404">Bonus token</text><text class="sub" x="262" y="420">all accepted (n = gamma)</text><text class="sub" x="262" y="433">sample from p_(gamma+1)</text></g>
+  <path class="arrow" d="M97 440 V454 H150 V466"/>
+  <path class="arrow" d="M262 440 V454 H210 V466"/>
+  <g class="layer" data-layer="output"><rect class="blk blk-io" x="60" y="466" width="240" height="44" rx="9"/><text class="lbl" x="180" y="486">Append n+1 new tokens</text><text class="sub" x="180" y="502">1 to gamma+1 per target pass</text></g>
+  <path class="skip" d="M300 488 H350 V28 H283"/>
+  <text class="tag" x="296" y="528">repeat</text>
+</svg>

@@ -1,0 +1,85 @@
+ID: time
+TITLE: Time t
+SHAPE: scalar per example (one number in $[0,1]$)
+DOES: For every training example we draw a random time $t$ uniformly between 0 (pure noise) and 1 (real data). This tells the network how far along the journey the example is. Example: $t=0.25$ means "a quarter of the way from noise to data"; $t=0.9$ means "almost finished".
+MATH: $t\sim\mathcal U[0,1]$
+CONNECTS: Goes to the interpolation box (to place the point) and straight to the network (the long arrow down the left edge).
+WHY: One network has to serve every moment of the journey, so it must be told which moment it is looking at. Without $t$ it could not tell "start of the road" from "end of the road".
+---
+ID: data
+TITLE: Data sample x1
+SHAPE: $\mathbf x_1\in\mathbb R^d$ (for an image, all pixels flattened)
+DOES: A real example drawn from the training set; its distribution is the unknown $q$ that we want to learn to generate. Example: a 1-D toy $x_1=3$; at real scale a CIFAR-10 image (the dataset used in the paper) is $32\times32\times3=3072$ numbers, so $d=3072$ (arithmetic is ours).
+MATH: $x_1\sim q(x_1)$
+CONNECTS: Feeds the interpolation box; its difference with the noise sample forms the target.
+WHY: This is the destination of the straight line. The paper only assumes we have samples of $q$, never its density.
+---
+ID: noise
+TITLE: Noise sample x0
+SHAPE: same shape as $\mathbf x_1$
+DOES: A fresh Gaussian noise vector, drawn independently of the data sample. It is the starting point of the straight line. Example: toy $x_0=-1$; for a CIFAR-10 image, 3072 independent draws from $\mathcal N(0,1)$.
+MATH: $x_0\sim p_0=\mathcal N(0,I)$
+CONNECTS: Feeds the interpolation box and the target.
+WHY: Sampling later starts from noise like this, so training must show the network lines that begin in noise.
+---
+ID: interp
+TITLE: Interpolate x_t
+SHAPE: $(\mathbf x_0,\mathbf x_1,t)\to\mathbf x_t$, same shape as $\mathbf x_1$
+DOES: Blends noise and data: at $t=0$ it is all noise, at $t=1$ all data, in between a straight-line mix, coordinate by coordinate. Example: $x_0=-1$, $x_1=3$, $t=0.25$ gives $x_t=0.75\cdot(-1)+0.25\cdot3=0$.
+MATH: $x_t=(1-t)\,x_0+t\,x_1$ (the paper's OT path with $\sigma_{\min}\to0$)
+CONNECTS: Input from the data and noise boxes; output goes to the network. The same pair also defines the target.
+WHY: This is the whole trick: because the path is a straight line, the correct velocity for this one pair is known in closed form, so no ODE has to be simulated during training.
+---
+ID: net
+TITLE: Velocity network
+SHAPE: $(\mathbf x_t,t)\to\hat{\mathbf v}\in\mathbb R^d$
+DOES: Any neural network (a U-Net or transformer for images) that sees only the current point and time and outputs an arrow: which way and how fast to move. Example: at $(x_t,t)=(0,0.25)$ an untrained network might say $2.5$; the correct average answer is what training will find.
+MATH: $v_\theta(x_t,t)$
+CONNECTS: Inputs: $\mathbf x_t$ from the interpolation and $t$ from the time box. Output goes to the loss.
+WHY: It never sees $x_0$ or $x_1$ separately. So at a spot where many lines cross it can only learn the average of their directions, which is exactly the marginal field of Theorem 1.
+---
+ID: target
+TITLE: Target velocity
+SHAPE: same shape as $\mathbf x_1$
+DOES: The velocity of the straight line from this noise sample to this data sample: end minus start. It is constant along the line, so it does not depend on $t$. Example: $x_1-x_0=3-(-1)=4$.
+MATH: $u_t(x\mid x_1)=x_1-x_0$ (paper eq. 23 with $\sigma_{\min}=0$)
+CONNECTS: Computed from the same $(x_0,x_1)$ pair as $x_t$; goes to the loss.
+WHY: This per-sample answer is cheap to compute. Theorem 2 says regressing on it has the same gradient as the intractable marginal field, which is the reason the method works.
+---
+ID: loss
+TITLE: Squared-error loss
+SHAPE: scalar, averaged over the batch
+DOES: Measures how far the network's arrow is from the target arrow and averages the squared difference. Example: prediction $2.5$, target $4$: loss $=(2.5-4)^2=2.25$. For an image the squared differences of all 3072 coordinates are averaged.
+MATH: $\mathcal L_{\text{CFM}}=\mathbb E_{t,x_0,x_1}\|v_\theta(x_t,t)-(x_1-x_0)\|^2$
+CONNECTS: Takes the prediction from the network and the target; its gradient flows back into the network only.
+WHY: Plain regression is stable and simple compared with simulating an ODE for every training step, which is what older continuous normalizing flows needed.
+---
+ID: update
+TITLE: Gradient step
+SHAPE: updates all parameters $\theta$
+DOES: An ordinary optimizer step (SGD or Adam) on the loss, then the loop starts again with a fresh batch of $(t,x_0,x_1)$.
+CONNECTS: Takes the loss gradient; changes the network weights.
+WHY: After many steps $v_\theta$ approximates the marginal velocity field; training ends here and the sampling half of the diagram begins.
+---
+ID: start
+TITLE: Start from noise
+SHAPE: $\mathbf z_0\in\mathbb R^d$
+DOES: To generate, draw a new noise vector from the same distribution as $x_0$ in training. Example: $z_0=-1$ in the toy.
+MATH: $z_0\sim\mathcal N(0,I)$
+CONNECTS: Goes into the Euler loop.
+WHY: The learned flow carries the noise distribution to the data distribution, so the starting point must be noise.
+---
+ID: euler
+TITLE: Euler step (repeated N times)
+SHAPE: $\mathbf z\to\mathbf z$, same shape
+DOES: Ask the trained network for the velocity at the current point and time, then move a distance $h=1/N$ along it. Repeat $N$ times so time runs from 0 to 1. Example: a data set with the single point 2, from $z=-1$ with $N=2$: $z\to0.5\to2.0$. Cost: each step is one network call, so $N$ steps cost $N$ calls. In the paper's CIFAR-10 table an adaptive solver needed 142 calls for FM with OT path and 274 for the DDPM row (their NFE column), about $1.9\times$ fewer (ratio is our arithmetic).
+MATH: $z_{k+1}=z_k+h\,v_\theta(z_k,kh)$
+CONNECTS: Calls the trained network from the training half; loops until $t=1$.
+WHY: This is numerically integrating the ODE. Fewer steps are cheaper but less exact, and after reflow the paths are straighter so fewer steps are needed.
+---
+ID: sample
+TITLE: Generated sample
+SHAPE: $\mathbf z_1\in\mathbb R^d$
+DOES: The point reached at $t=1$ is a new sample that should look like data from $q$. Example: in the toy it lands at $2.0$.
+CONNECTS: Output of the Euler loop.
+WHY: This is the goal: deterministic generation, the same noise always gives the same sample.

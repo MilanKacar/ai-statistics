@@ -1,0 +1,106 @@
+ID: tokens
+TITLE: Training sequence
+SHAPE: tokens $t_1,\dots,t_{T+1}$
+DOES: One training sequence, where each position has a true next token and, with MTP, a true token one step further. Example: "the cat sat on mat" has $t_1..t_5$ = the, cat, sat, on, mat. Paper config: sequence length up to 4K tokens in pre-training.
+CONNECTS: Goes to the embedding layer; the true tokens also serve as targets.
+WHY: MTP uses only the training text, no extra labels.
+---
+ID: embed
+TITLE: Embedding (shared)
+SHAPE: $(T,)\to(T,d)$
+DOES: Looks up vectors for the tokens. The same embedding table is used by the main model and the MTP module (the paper says it is shared). Example: with $d=7168$, 5 tokens give a $5\times7168$ table.
+CONNECTS: Feeds the main model, and supplies $\operatorname{Emb}(t_{i+k})$ to the MTP module.
+WHY: Sharing means the MTP module adds no new embedding parameters.
+---
+ID: main
+TITLE: Main model
+SHAPE: $(T,d)\to(T,d)$
+DOES: The full stack of Transformer blocks (MLA plus DeepSeekMoE, the previous diagram), producing a representation for every position. Example: the vector at "cat" (position 2) summarises "the cat".
+CONNECTS: Embedding in; $\mathbf h^{0}$ out.
+WHY: This is the model that is kept for inference.
+---
+ID: hk1
+TITLE: Representation $\mathbf h^{k-1}_i$
+SHAPE: $(d,)$ per position; $k=1$ uses the main model's output
+DOES: The vector the previous depth produced at position $i$. For $k=1$ it is simply the main model's final vector at position $i$. It goes to the main loss head and to the MTP module.
+MATH: $\mathbf h_i^{k-1}\in\mathbb R^d$
+CONNECTS: Output of the main model; feeds the main loss (dashed path) and the MTP normalisation.
+WHY: Reusing it means the MTP module does not have to re-read the whole prefix.
+---
+ID: emb_future
+TITLE: Embedding of the true future token
+SHAPE: $(d,)$
+DOES: Looks up the embedding of the token $k$ places ahead (for $k=1$ the next token). Example: at position 2 ("cat") with $k=1$ this is the embedding of $t_3$ = "sat", and the module must predict $t_4$ = "on".
+MATH: $\operatorname{Emb}(t_{i+k})$
+CONNECTS: From the shared embedding table; goes to its own RMSNorm.
+WHY: Feeding the true token keeps the causal chain at each depth, which the paper contrasts with independent parallel heads.
+---
+ID: norm_h
+TITLE: RMSNorm of the representation
+SHAPE: $(d,)\to(d,)$
+DOES: Normalises the main-model vector so both halves of the concatenation have similar scale.
+MATH: $\operatorname{RMSNorm}(\mathbf h_i^{k-1})$
+CONNECTS: From $\mathbf h^{k-1}$; to the concatenation.
+WHY: Without it, one half could drown out the other.
+---
+ID: norm_e
+TITLE: RMSNorm of the future-token embedding
+SHAPE: $(d,)\to(d,)$
+DOES: Same normalisation for the embedding half.
+MATH: $\operatorname{RMSNorm}(\operatorname{Emb}(t_{i+k}))$
+CONNECTS: From the embedding; to the concatenation.
+WHY: Balances the two inputs.
+---
+ID: concat_proj
+TITLE: Concatenate and project with $M_k$
+SHAPE: $(2d,)\to(d,)$; $M_k\in\mathbb R^{d\times2d}$
+DOES: Glues the two normalised vectors side by side and maps them back to size $d$. Real scale: with $d=7168$, $M_k$ has $7168\cdot14336=102{,}760{,}448$ entries (my arithmetic).
+MATH: $\mathbf h_i'^{\,k}=M_k[\operatorname{RMSNorm}(\mathbf h_i^{k-1});\operatorname{RMSNorm}(\operatorname{Emb}(t_{i+k}))]$
+CONNECTS: Inputs from both RMSNorms; output to the Transformer block.
+WHY: This is where "what I know" meets "which token comes next in the text".
+---
+ID: trm
+TITLE: MTP Transformer block $\operatorname{TRM}_k$
+SHAPE: $(T-k,d)\to(T-k,d)$
+DOES: One additional Transformer block, with its own weights, processes positions $1..T-k$. Example: with $T=4$ and $k=1$ only positions 1-3 can be paired with a future token.
+MATH: $\mathbf h^{k}_{1:T-k}=\operatorname{TRM}_k(\mathbf h'^{\,k}_{1:T-k})$
+CONNECTS: Input from the projection; output goes to the shared head and, for deeper depths, to the next MTP module.
+WHY: Gives the module capacity to plan the extra token.
+---
+ID: outhead
+TITLE: Shared output head
+SHAPE: $(d,)\to(V,)$ probabilities
+DOES: Same head as the main model: linear map to vocabulary scores, then softmax. Example: at "cat" the module outputs a distribution over words for the position after "sat".
+MATH: $P^{k}_{i+k+1}=\operatorname{OutHead}(\mathbf h_i^{k})$
+CONNECTS: From $\operatorname{TRM}_k$; to the cross-entropy.
+WHY: Sharing the head saves parameters.
+---
+ID: ce_mtp
+TITLE: MTP cross-entropy at depth $k$
+SHAPE: scalar
+DOES: Penalises low probability on the true token. Example: if the module gives "on" probability 0.25 the loss is $-\ln0.25=1.386$.
+MATH: $\mathcal L^{k}_{\mathrm{MTP}}=-\frac1T\sum_{i=2+k}^{T+1}\log P^{k}_i[t_i]$
+CONNECTS: From the head; averaged over depths into $\mathcal L_{\mathrm{MTP}}$.
+WHY: Provides the extra training signal.
+---
+ID: main_loss
+TITLE: Main next-token loss
+SHAPE: scalar
+DOES: The usual language-model loss from the main head. Example: probability 0.5 on "sat" gives $-\ln0.5=0.693$.
+CONNECTS: Fed by the main model's output through the dashed path.
+WHY: The primary objective; MTP is only added to it.
+---
+ID: mtp_loss
+TITLE: Weighted MTP loss
+SHAPE: scalar
+DOES: Averages the depth losses and scales by $\lambda$. Example with $D=1$, $\lambda=0.3$ and the 1.386 above: $0.3\cdot1.386=0.416$. Paper config: $D=1$; $\lambda=0.3$ for the first 10T tokens, then $0.1$.
+MATH: $\mathcal L_{\mathrm{MTP}}=\frac{\lambda}{D}\sum_{k=1}^{D}\mathcal L^{k}_{\mathrm{MTP}}$
+CONNECTS: From the per-depth losses; added to the main loss.
+WHY: $\lambda$ stops the extra task from overpowering the main one.
+---
+ID: total
+TITLE: Total training objective
+SHAPE: scalar
+DOES: The paper calls MTP "an additional training objective", so the training signal is the main loss plus $\mathcal L_{\mathrm{MTP}}$. Toy total: $0.693+0.416=1.109$ (my arithmetic; the exact combination is as I describe it, not an equation quoted from the paper). At inference the MTP module is dropped by default, or reused for speculative decoding: the report gives an acceptance rate of 85-90% for the second token and 1.8 times tokens per second.
+CONNECTS: Gradient flows back through the head, the MTP block and the shared embedding, and into the main model.
+WHY: Denser supervision per position may improve data efficiency, per the paper.

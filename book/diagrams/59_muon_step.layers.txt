@@ -1,0 +1,70 @@
+ID: grad
+TITLE: Gradient matrix
+SHAPE: $\mathbf G_t\in\mathbb R^{A\times B}$ for one weight matrix
+DOES: Backpropagation gives, for each weight matrix, a gradient of the same shape. Muon treats this matrix as one object instead of a bag of separate numbers. Example: a $4\times3$ toy matrix has 12 gradient entries.
+MATH: $\mathbf G_t=\nabla\mathcal L_t(\mathbf W_{t-1})$
+CONNECTS: Comes from backprop; goes to the momentum box. The old weights $\mathbf W_{t-1}$ travel down the dashed path on the right to the final update.
+WHY: Muon is defined only for matrix parameters. The paper says non-matrix parameters (RMSNorm, LM head, embeddings) are still handled by AdamW.
+---
+ID: momentum
+TITLE: Momentum
+SHAPE: $(A,B)\to(A,B)$
+DOES: Keeps a running sum of past gradients so that consistent directions build up. Example: with $\mu=0.95$, previous momentum $2.0$ and gradient $1.0$ in one entry gives $0.95\cdot2.0+1.0=2.9$.
+MATH: $\mathbf M_t=\mu\mathbf M_{t-1}+\mathbf G_t$
+CONNECTS: Takes $\mathbf G_t$ and last step's $\mathbf M_{t-1}$; output goes to normalization.
+WHY: Smooths noisy minibatch gradients, as in ordinary SGD with momentum.
+---
+ID: normalize
+TITLE: Frobenius normalization
+SHAPE: $(A,B)\to(A,B)$
+DOES: Divides the matrix by its overall size (square root of the sum of squared entries) so that all singular values are at most 1. Example: $\mathrm{diag}(4,1)$ has Frobenius norm $\sqrt{17}=4.123$, giving singular values $(0.970,0.243)$.
+MATH: $\mathbf X_0=\mathbf M_t/\|\mathbf M_t\|_F$
+CONNECTS: Takes $\mathbf M_t$; feeds the Newton-Schulz loop.
+WHY: The polynomial iteration only behaves when its starting singular values are in $[0,1]$.
+---
+ID: ns
+TITLE: Newton-Schulz iteration
+SHAPE: $(A,B)\to(A,B)$, repeated $N=5$ times
+DOES: Pushes every singular value through the odd polynomial $f(x)=ax+bx^3+cx^5$ using only matrix multiplications, which small singular values grow under and large ones shrink under, so all end up near 1. Example: for $\mathrm{diag}(4,1)$ the values go $(0.970,0.243)\to(0.7275,0.7690)\to(1.081,1.024)\to\dots\to(0.737,0.743)$ after 5 steps.
+MATH: $\mathbf X_k=a\mathbf X_{k-1}+b(\mathbf X_{k-1}\mathbf X_{k-1}^\top)\mathbf X_{k-1}+c(\mathbf X_{k-1}\mathbf X_{k-1}^\top)^2\mathbf X_{k-1}$ with $a=3.4445,\ b=-4.7750,\ c=2.0315$
+CONNECTS: Takes $\mathbf X_0$; output is the orthogonalized update.
+WHY: An exact SVD every step would be too slow; this approximation needs only matrix products. The paper uses 5 steps because 10 is more accurate but not better in performance.
+---
+ID: ortho
+TITLE: Orthogonalized update O_t
+SHAPE: $(A,B)\to(A,B)$
+DOES: The result approximates $\mathbf U\mathbf V^\top$: the same directions as the momentum but every direction given equal strength.
+MATH: $\mathbf O_t\approx(\mathbf M_t\mathbf M_t^\top)^{-1/2}\mathbf M_t=\mathbf U\mathbf V^\top$
+CONNECTS: From the Newton-Schulz loop; goes to the rescale box.
+WHY: Stops a few dominant directions from taking the whole step. Example: raw singular values $(4,1)$ (a 4:1 imbalance) become about $(0.74,0.74)$, nearly 1:1.
+---
+ID: rescale
+TITLE: RMS rescale
+SHAPE: $(A,B)\to(A,B)$
+DOES: An orthogonal-like matrix has smaller entries when it is bigger (Lemma 1: RMS $=\sqrt{1/\max(A,B)}$). Multiplying by $\sqrt{\max(A,B)}$ cancels this and the 0.2 matches AdamW's typical update size. Example: $256\times1024$ has RMS $1/32=0.03125$; times $0.2\cdot32=6.4$ gives $0.2$. At real scale a $4096\times11008$ matrix (an illustrative LLM MLP shape, not taken from the paper) has RMS $0.0095$ before and $0.2$ after.
+MATH: $0.2\cdot\mathbf O_t\sqrt{\max(A,B)}$
+CONNECTS: Takes $\mathbf O_t$; goes to the weight-decay step.
+WHY: Lets Muon reuse the learning rate and weight decay tuned for AdamW, and avoids steps that are too small for big matrices or too large for small ones.
+---
+ID: wd
+TITLE: Weight decay
+SHAPE: $(A,B)$
+DOES: Adds a small multiple of the current weights to the update so large weights shrink a little every step. Example: $\lambda=0.1$, weight $W=5$, update $0.2$ gives total $0.2+0.1\cdot5=0.7$.
+MATH: $0.2\,\mathbf O_t\sqrt{\max(A,B)}+\lambda\mathbf W_{t-1}$
+CONNECTS: Takes the rescaled update and the old weights (dashed path from the top).
+WHY: The paper found weights and outputs growing too large without it, which hurt long training.
+---
+ID: update
+TITLE: Apply step
+SHAPE: $(A,B)-(A,B)\to(A,B)$
+DOES: Subtracts the learning rate times the combined update from the old weights. Example: $\eta=0.02$, $W=5$, update $0.7$ gives $5-0.014=4.986$.
+MATH: $\mathbf W_t=\mathbf W_{t-1}-\eta_t(\dots)$
+CONNECTS: Takes the old weights via the dashed path and the combined update.
+WHY: This is the actual learning step.
+---
+ID: newW
+TITLE: New weights
+SHAPE: $\mathbf W_t\in\mathbb R^{A\times B}$
+DOES: The weights used in the next forward pass; the loop continues with the next minibatch.
+CONNECTS: Output of the step; becomes $\mathbf W_{t-1}$ next time.
+WHY: Closes the training loop.

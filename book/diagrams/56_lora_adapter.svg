@@ -1,0 +1,21 @@
+<svg viewBox="0 0 360 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LoRA: frozen weight W0 with a parallel trainable low-rank path">
+  <g class="layer" data-layer="input"><rect class="blk blk-io" x="80" y="10" width="200" height="36" rx="9"/><text class="lbl" x="180" y="28">Input x</text><text class="sub" x="180" y="41">length k</text></g>
+  <path class="arrow" d="M180 46 V60 H95 V84"/>
+  <path class="arrow" d="M180 60 H270 V84"/>
+  <g class="layer" data-layer="w0"><rect class="blk blk-norm" x="20" y="84" width="150" height="146" rx="9"/><text class="lbl" x="95" y="148">Frozen W0</text><text class="sub" x="95" y="166">(d x k)</text><text class="sub" x="95" y="182">no gradient</text></g>
+  <g class="layer" data-layer="a_down"><rect class="blk blk-ffn" x="200" y="84" width="140" height="44" rx="9"/><text class="lbl" x="270" y="104">A: down</text><text class="sub" x="270" y="120">(r x k) random init</text></g>
+  <path class="arrow" d="M270 128 V142"/>
+  <g class="layer" data-layer="b_up"><rect class="blk blk-ffn" x="200" y="142" width="140" height="44" rx="9"/><text class="lbl" x="270" y="162">B: up</text><text class="sub" x="270" y="178">(d x r) zero init</text></g>
+  <path class="arrow" d="M270 186 V198"/>
+  <g class="layer" data-layer="scale"><rect class="blk blk-norm" x="220" y="198" width="100" height="32" rx="8"/><text class="lbl" x="270" y="219">x alpha/r</text></g>
+  <path class="arrow" d="M95 230 V264 H167"/>
+  <path class="arrow" d="M270 230 V264 H193"/>
+  <g class="layer" data-layer="add"><circle class="blk" cx="180" cy="264" r="12"/><text class="lbl" x="180" y="269">+</text></g>
+  <path class="arrow" d="M180 276 V298"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="80" y="298" width="200" height="36" rx="9"/><text class="lbl" x="180" y="316">Output h</text><text class="sub" x="180" y="329">length d</text></g>
+  <path class="arrow" d="M180 334 V356"/>
+  <g class="layer" data-layer="loss"><rect class="blk blk-loss" x="60" y="356" width="240" height="44" rx="9"/><text class="lbl" x="180" y="376">Task loss (training)</text><text class="sub" x="180" y="392">gradients reach only A and B</text></g>
+  <path class="skip" d="M300 378 H330 V188"/>
+  <path class="skip" d="M180 400 V424"/>
+  <g class="layer" data-layer="merge"><rect class="blk blk-mem" x="30" y="424" width="300" height="56" rx="9"/><text class="lbl" x="180" y="446">Merge for inference</text><text class="sub" x="180" y="466">W = W0 + (alpha/r) B A, no extra latency</text></g>
+</svg>

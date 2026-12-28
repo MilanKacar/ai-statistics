@@ -1,0 +1,69 @@
+ID: input
+TITLE: Input vector x
+SHAPE: $x\in\mathbb R^{k}$ (one token), or $(T,k)$ for $T$ tokens
+DOES: The activation entering the linear layer. It is sent down two roads at once: the big frozen road and the small trainable road. Example: for GPT-3 175B (paper config) $k=d_{\text{model}}=12288$, so each token is a list of 12,288 numbers.
+CONNECTS: Comes from the previous layer; feeds both $W_0$ and $A$.
+WHY: LoRA is a side road on an existing layer, so it must see exactly the same input as the layer it adapts.
+---
+ID: w0
+TITLE: Frozen pretrained weight W0
+SHAPE: $W_0\in\mathbb R^{d\times k}$
+DOES: The original layer, untouched. It receives no gradient and no optimizer state. Example: in GPT-3 one $12288\times12288$ matrix has $150{,}994{,}944$ numbers, about $302$ MB in 16-bit (my arithmetic), and none of it is trained.
+MATH: $h_{\text{frozen}}=W_0x$
+CONNECTS: Input $x$ in; output goes to the add node.
+WHY: Freezing keeps the knowledge from pretraining and removes almost all optimizer memory.
+---
+ID: a_down
+TITLE: A: the down-projection
+SHAPE: $A\in\mathbb R^{r\times k}$, so $x\mapsto Ax\in\mathbb R^{r}$
+DOES: Squeezes the $k$-dimensional input into only $r$ numbers (the bottleneck). It starts with random Gaussian values. Example: with $k=12288$ and $r=4$, each token becomes 4 numbers, a $3072\times$ squeeze.
+MATH: $z=Ax$
+CONNECTS: Input $x$ in; $z$ goes to $B$.
+WHY: The bottleneck is what forces the update to have rank at most $r$.
+---
+ID: b_up
+TITLE: B: the up-projection
+SHAPE: $B\in\mathbb R^{d\times r}$, so $z\mapsto Bz\in\mathbb R^{d}$
+DOES: Expands the $r$ numbers back to the $d$ output size. It starts at all zeros so that the adapter has no effect on step zero. Example: $A$ and $B$ together at $d=k=12288$, $r=4$ hold $4\times12288\times2=98{,}304$ numbers, versus $150{,}994{,}944$ in $W_0$ (about $0.065\%$).
+MATH: $Bz=BAx$
+CONNECTS: Takes $z$ from $A$; passes to the scale.
+WHY: Zero for $B$, random for $A$: the model starts exactly at the pretrained function but gradients are nonzero for $B$ immediately.
+---
+ID: scale
+TITLE: Scale alpha over r
+SHAPE: scalar
+DOES: Multiplies the adapter output by the constant $\alpha/r$. Example: $\alpha=16$, $r=8$ gives a factor of $2$; $r=4$ with the same $\alpha=16$ would give $4$.
+MATH: $\dfrac{\alpha}{r}\,BAx$
+CONNECTS: Takes $BAx$ from $B$; feeds the add node.
+WHY: Keeps the effective step size comparable when $r$ is changed, so $r$ can be varied without retuning the learning rate.
+---
+ID: add
+TITLE: Sum of the two roads
+SHAPE: $\mathbb R^{d}+\mathbb R^{d}\to\mathbb R^{d}$
+DOES: Adds the frozen output and the scaled adapter output coordinate by coordinate. Example: frozen $(2,0)$ plus adapter $(3,6)$ gives $(5,6)$.
+MATH: $h=W_0x+\dfrac{\alpha}{r}BAx$
+CONNECTS: Takes the two roads; output $h$ continues through the network.
+WHY: Addition lets the adapter be merged into the weights later, because $W_0x+\Delta Wx=(W_0+\Delta W)x$.
+---
+ID: out
+TITLE: Output h
+SHAPE: $h\in\mathbb R^{d}$
+DOES: The adapted layer output, handed to the next layer. At step zero it equals the pretrained output exactly because $B=0$.
+CONNECTS: From the add node; to the rest of the network and eventually to the loss.
+WHY: From outside, the layer looks the same as before, so no other part of the model changes.
+---
+ID: loss
+TITLE: Task loss and gradients
+SHAPE: scalar loss; gradients of shape $(d,r)$ and $(r,k)$
+DOES: The usual fine-tuning loss (negative log-likelihood of the target tokens). Backpropagation produces gradients only for $A$ and $B$. Example (toy numbers): for $L=\tfrac12\|h-y\|^2$ with $g=\partial L/\partial h$, $\partial L/\partial B=\tfrac{\alpha}{r}\,g\,(Ax)^\top$ and $\partial L/\partial A=\tfrac{\alpha}{r}\,B^\top g\,x^\top$.
+MATH: $\dfrac{\partial L}{\partial B}=\dfrac{\alpha}{r}\,g\,(Ax)^{\top},\quad \dfrac{\partial L}{\partial A}=\dfrac{\alpha}{r}\,B^{\top}g\,x^{\top}$
+CONNECTS: Takes $h$; the dashed path carries gradients back into $A$ and $B$ only.
+WHY: No gradient or Adam state for $W_0$. Real-scale: Adam keeps two fp32 moments (8 bytes) per trained number, so $18{,}874{,}368$ LoRA numbers need about $151$ MB, while full fine-tuning of 175B numbers would need about $1.4$ TB for the moments alone (my arithmetic).
+---
+ID: merge
+TITLE: Merge for inference
+SHAPE: $W\in\mathbb R^{d\times k}$, same as $W_0$
+DOES: After training, compute $W=W_0+\tfrac{\alpha}{r}BA$ once and use it as an ordinary weight. To switch tasks subtract the old product and add another. Example (toy): $W_0x=(2,0)$, merged $Wx=(5,6)$, identical to the two-road output. Real scale: the adapter file at $r=4$ on $W_q,W_v$ is about $38$ MB in 16-bit versus $350$ GB for the model.
+MATH: $W=W_0+\dfrac{\alpha}{r}BA$
+CONNECTS: Uses the trained $A$, $B$ and $W_0$; replaces the two-road computation.
+WHY: Gives zero extra inference latency, but a merged model cannot mix different adapters inside one batch.

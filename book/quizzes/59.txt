@@ -61,3 +61,36 @@ C) To make the indexer output exactly equal the values
 D) To remove the need for any top-k selection at inference
 ANSWER: B
 WHY: The KL objective gives the indexer a direct target: the dense attention probabilities. Top-k selection is still used at inference (D is wrong), and the loss matches distributions over tokens, not values (C).
+
+---
+Q: In the Muon step diagram, which box uses the old weights $\mathbf W_{t-1}$ besides the final weight update?
+A) The momentum box
+B) The Newton-Schulz box
+C) The weight-decay box
+D) The Frobenius normalization box
+ANSWER: C
+WHY: The dashed path carries $\mathbf W_{t-1}$ to the weight-decay term $\lambda\mathbf W_{t-1}$ and to the final subtraction. Momentum, normalization and Newton-Schulz only work on the gradient history.
+---
+Q: In the DSA diagram, what is the role of the "main attention distribution $p_t$" box?
+A) It is the output passed to the next layer
+B) It selects the top-k tokens at inference
+C) It replaces the indexer after training
+D) It is the teacher distribution the indexer is trained to imitate with a KL loss
+ANSWER: D
+WHY: It appears only in the training half: the dense attention summed over heads and normalized is the target of $D_{KL}(p_t\,\|\,\mathrm{Softmax}(I_t))$. Selection at inference is done by the indexer's top-k, not by $p_t$.
+---
+Q: In the GRPO-pipeline diagram, which step does Dr. GRPO change?
+A) The group advantage (std division removed) and the loss aggregation (length division replaced by a constant)
+B) The importance ratio, making it sequence-level
+C) The sampling filter that drops all-correct groups
+D) The verifier reward's length penalty
+ANSWER: A
+WHY: Dr. GRPO deletes the two normalization terms $1/|o_i|$ and $\mathrm{std}(\mathbf R)$. Option B is GSPO, and C and D are DAPO.
+---
+Q: A top-$k$ DSA query reads $k=2048$ entries at a 131,072-token context. What fraction of the context does it read, and which box of the diagram enforces this?
+A) 50%, the sparse attention box
+B) 1.6%, the top-k selection box
+C) 16%, the indexer box
+D) 0.1%, the KL loss box
+ANSWER: B
+WHY: $2048/131072=1/64=0.0156\approx1.6\%$, enforced by top-k selection; the sparse attention box then only reads those entries. The KL loss exists only for training.

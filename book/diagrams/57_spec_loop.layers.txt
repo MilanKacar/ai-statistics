@@ -1,0 +1,67 @@
+ID: prefix
+TITLE: Prefix
+SHAPE: a list of tokens
+DOES: The text so far, including the prompt. Every round starts from it. Example: "the cat sat".
+CONNECTS: Comes from the previous round (or the prompt); goes to the draft model and later to the target.
+WHY: Both models must condition on the same context for their probabilities to be comparable.
+---
+ID: draft
+TITLE: Draft model (M_q)
+SHAPE: $\gamma$ sequential steps, each giving a distribution $q_i$ over the vocabulary
+DOES: A small fast model writes $\gamma$ guesses, one token at a time, each step conditioned on the previous guess. Example: $\gamma=4$ means 4 draft calls. If a draft call costs $c=0.05$ of a target call (Leviathan et al. report $c<0.05$ in their experiments), four calls cost $0.2$ of one target call.
+MATH: $x_i\sim q_i(x)$
+CONNECTS: Reads the prefix; its guesses and distributions go to the target check.
+WHY: It is cheap, so guessing is much cheaper than the target model doing the same work.
+---
+ID: guesses
+TITLE: Guesses and their probabilities
+SHAPE: $x_1,\dots,x_\gamma$ and $q_1,\dots,q_\gamma$
+DOES: The proposed tokens plus the draft's probability for each. Example: "sat on the mat" proposed after "the cat", with $q=0.5,\,0.4,\,0.9,\,0.3$ for the four guesses.
+CONNECTS: From the draft; to the target pass and the accept test.
+WHY: The accept test needs $q_i(x_i)$ to correct for the draft's bias.
+---
+ID: target
+TITLE: Target model (M_p), one parallel pass
+SHAPE: input: prefix plus $\gamma$ guesses; output: $p_1,\dots,p_{\gamma+1}$
+DOES: The big model reads prefix and guesses together in one forward pass and returns its next-token distribution at every position, $\gamma+1$ distributions in total. Transformers do this for free because each position is already computed in parallel. Example: $\gamma=4$ gives 5 distributions for one weight read.
+MATH: $p_1,\dots,p_{\gamma+1}\leftarrow M_p(\text{prefix}),\dots,M_p(\text{prefix}+[x_1..x_\gamma])$
+CONNECTS: Guesses in; $p_i$ to the accept test and the repair/bonus sampling.
+WHY: Memory bandwidth, not arithmetic, limits the speed of single-token decoding, so scoring several positions costs about the same as scoring one.
+---
+ID: accept
+TITLE: Accept test
+SHAPE: one coin flip per guess
+DOES: Going left to right, keep guess $i$ with probability $\min(1,p_i(x_i)/q_i(x_i))$; stop at the first rejection. Example: $p=0.6$, $q=0.2$ gives acceptance 1; $p=0.1$, $q=0.3$ gives acceptance $1/3$; on average the acceptance rate is $\alpha=\sum_x\min(p,q)$, which is $0.6$ for $p=(0.6,0.3,0.1)$, $q=(0.2,0.5,0.3)$.
+MATH: $r_i\sim U(0,1)$, accept if $r_i\le p_i(x_i)/q_i(x_i)$
+CONNECTS: Takes $x_i,q_i,p_i$; accepted tokens go to the keep step, a rejection triggers the repair.
+WHY: It removes exactly the over-proposed probability so the output has the target's distribution.
+---
+ID: kept
+TITLE: Accepted prefix
+SHAPE: $x_1,\dots,x_n$ with $0\le n\le\gamma$
+DOES: The guesses before the first rejection are kept. Example: if guesses 1 and 2 pass and guess 3 fails, $n=2$.
+CONNECTS: From the accept test; splits to repair (if $n<\gamma$) or bonus (if $n=\gamma$).
+WHY: Each kept token is a token the big model did not have to generate on its own.
+---
+ID: resample
+TITLE: Repair token
+SHAPE: one token drawn from the residual distribution
+DOES: At the first rejected position, throw the guess away and draw a replacement from the leftover probability the draft under-proposed. Example: for $p=(0.6,0.3,0.1)$, $q=(0.2,0.5,0.3)$: $\max(0,p-q)=(0.4,0,0)$, normalized to $(1,0,0)$, so the repair is always token A.
+MATH: $p'(x)=\dfrac{\max(0,p(x)-q(x))}{\sum_{x'}\max(0,p(x')-q(x'))}$
+CONNECTS: Takes $p_{n+1},q_{n+1}$; the token goes to the output.
+WHY: Without this exact residual, the output distribution would not equal $p$.
+---
+ID: bonus
+TITLE: Bonus token
+SHAPE: one token from $p_{\gamma+1}$
+DOES: If every guess was accepted, the target's last distribution (which was computed for free) provides one more token. Example: $\gamma=4$ all accepted yields $4+1=5$ tokens from one target pass.
+CONNECTS: Takes $p_{\gamma+1}$; to the output.
+WHY: Guarantees progress even in the best case and wastes nothing.
+---
+ID: output
+TITLE: Append and repeat
+SHAPE: $n+1$ new tokens
+DOES: Append the kept tokens plus the repair or bonus token to the prefix and start the next round. Every round yields between 1 and $\gamma+1$ tokens. Example: with $\alpha=0.6$ and $\gamma=4$ the average is $2.3056$ tokens per round.
+MATH: $\mathbb E[N]=\dfrac{1-\alpha^{\gamma+1}}{1-\alpha}$
+CONNECTS: Feeds the new prefix back (dashed arrow) to the start.
+WHY: Fewer target passes per token is where the speedup comes from.

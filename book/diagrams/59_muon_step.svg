@@ -1,0 +1,23 @@
+<svg viewBox="0 0 360 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One Muon optimizer step for a weight matrix">
+  <g class="layer" data-layer="grad"><rect class="blk blk-loss" x="70" y="10" width="220" height="40" rx="9"/><text class="lbl" x="180" y="28">Gradient matrix G_t</text><text class="sub" x="180" y="43">shape (A, B)</text></g>
+  <path class="arrow" d="M180 50 V74"/>
+  <g class="layer" data-layer="momentum"><rect class="blk blk-mem" x="50" y="74" width="260" height="44" rx="9"/><text class="lbl" x="180" y="93">Momentum M_t = mu M + G</text><text class="sub" x="180" y="109">mu = 0.95 in the paper</text></g>
+  <path class="arrow" d="M180 118 V142"/>
+  <g class="layer" data-layer="normalize"><rect class="blk blk-norm" x="50" y="142" width="260" height="40" rx="9"/><text class="lbl" x="180" y="160">X0 = M / Frobenius norm</text><text class="sub" x="180" y="175">all singular values at most 1</text></g>
+  <path class="arrow" d="M180 182 V212"/>
+  <rect class="group" x="30" y="206" width="300" height="100" rx="10"/>
+  <text class="tag" x="36" y="224">5 x</text>
+  <g class="layer" data-layer="ns"><rect class="blk blk-ffn" x="46" y="232" width="268" height="66" rx="9"/><text class="lbl" x="180" y="252">Newton-Schulz step</text><text class="sub" x="180" y="268">X = aX + b(XX^T)X</text><text class="sub" x="180" y="284">+ c(XX^T)^2 X</text></g>
+  <path class="arrow" d="M180 306 V334"/>
+  <g class="layer" data-layer="ortho"><rect class="blk blk-ffn" x="70" y="334" width="220" height="40" rx="9"/><text class="lbl" x="180" y="352">Update O_t, about U V^T</text><text class="sub" x="180" y="367">singular values near 1</text></g>
+  <path class="arrow" d="M180 374 V398"/>
+  <g class="layer" data-layer="rescale"><rect class="blk blk-norm" x="40" y="398" width="280" height="40" rx="9"/><text class="lbl" x="180" y="416">Scale 0.2 sqrt(max(A,B)) O_t</text><text class="sub" x="180" y="431">match AdamW update size</text></g>
+  <path class="arrow" d="M180 438 V472"/>
+  <g class="layer" data-layer="wd"><rect class="blk blk-norm" x="40" y="472" width="280" height="40" rx="9"/><text class="lbl" x="180" y="490">Add weight decay lambda W</text><text class="sub" x="180" y="505">keeps weights from growing</text></g>
+  <path class="arrow" d="M180 512 V536"/>
+  <g class="layer" data-layer="update"><circle class="blk" cx="180" cy="548" r="12"/><text class="lbl" x="180" y="553">-</text></g>
+  <path class="skip" d="M296 40 H346 V548 H193"/>
+  <path class="arrow" d="M180 560 V572"/>
+  <g class="layer" data-layer="newW"><rect class="blk blk-io" x="80" y="572" width="200" height="24" rx="6"/><text class="sub" x="180" y="589">W_t (next weights)</text></g>
+  <text class="tag" x="300" y="30">W_(t-1)</text>
+</svg>

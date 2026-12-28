@@ -1,0 +1,32 @@
+<svg viewBox="0 0 360 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One DeepSeek-V3 Transformer block: RMSNorm, MLA, residual, RMSNorm, DeepSeekMoE with shared experts, router with bias and routed experts, residual, stacked and followed by the output head">
+  <g class="layer" data-layer="tokens"><rect class="blk blk-io" x="100" y="6" width="160" height="26" rx="8"/><text class="lbl" x="180" y="23">Input tokens</text></g>
+  <path class="arrow" d="M180 32 V44"/>
+  <g class="layer" data-layer="embed"><rect class="blk blk-io" x="100" y="44" width="160" height="28" rx="8"/><text class="lbl" x="180" y="62">Embedding (T, d)</text></g>
+  <path class="arrow" d="M180 72 V108"/>
+  <rect class="group" x="12" y="84" width="336" height="414" rx="12"/>
+  <text class="tag" x="18" y="98">x N layers</text>
+  <g class="layer" data-layer="norm1"><rect class="blk blk-norm" x="110" y="108" width="140" height="26" rx="8"/><text class="lbl" x="180" y="125">RMSNorm</text></g>
+  <path class="arrow" d="M180 134 V146"/>
+  <g class="layer" data-layer="mla"><rect class="blk blk-attn" x="60" y="146" width="240" height="40" rx="9"/><text class="lbl" x="180" y="164">Multi-head Latent Attention</text><text class="sub" x="180" y="179">caches c^KV and k^R</text></g>
+  <path class="arrow" d="M180 186 V200"/>
+  <g class="layer" data-layer="add1"><circle class="blk" cx="180" cy="212" r="11"/><text class="lbl" x="180" y="217">+</text></g>
+  <path class="skip" d="M180 100 H334 V212 H191"/>
+  <path class="arrow" d="M180 223 V240"/>
+  <path class="skip" d="M180 232 H334 V480 H191"/>
+  <g class="layer" data-layer="norm2"><rect class="blk blk-norm" x="110" y="240" width="140" height="26" rx="8"/><text class="lbl" x="180" y="257">RMSNorm</text></g>
+  <path class="arrow" d="M180 266 V290"/>
+  <path class="arrow" d="M110 253 H62 V352"/>
+  <g class="layer" data-layer="router"><rect class="blk blk-moe" x="120" y="290" width="120" height="36" rx="8"/><text class="lbl" x="180" y="306">Router</text><text class="sub" x="180" y="320">s_i = sigmoid(u.e_i)</text></g>
+  <g class="layer" data-layer="bias"><rect class="blk blk-mem" x="250" y="290" width="76" height="36" rx="8"/><text class="lbl" x="288" y="306">bias b_i</text><text class="sub" x="288" y="320">ranking only</text></g>
+  <path class="arrow" d="M250 308 H240"/>
+  <path class="arrow" d="M180 326 V352"/>
+  <g class="layer" data-layer="shared"><rect class="blk blk-ffn" x="22" y="352" width="96" height="44" rx="8"/><text class="lbl" x="70" y="370">Shared</text><text class="sub" x="70" y="385">always on</text></g>
+  <g class="layer" data-layer="routed"><rect class="blk blk-moe" x="128" y="352" width="194" height="44" rx="8"/><text class="lbl" x="225" y="370">Routed experts</text><text class="sub" x="225" y="385">only top-K_r run per token</text></g>
+  <path class="arrow" d="M70 396 V422"/>
+  <path class="arrow" d="M225 396 V422"/>
+  <g class="layer" data-layer="combine"><rect class="blk blk-moe" x="22" y="422" width="300" height="34" rx="8"/><text class="lbl" x="172" y="437">sum of shared + g_i x routed_i</text><text class="sub" x="172" y="450">g_i = normalized s_i of selected</text></g>
+  <path class="arrow" d="M180 456 V469"/>
+  <g class="layer" data-layer="add2"><circle class="blk" cx="180" cy="480" r="11"/><text class="lbl" x="180" y="485">+</text></g>
+  <path class="arrow" d="M180 491 V524"/>
+  <g class="layer" data-layer="head"><rect class="blk blk-io" x="90" y="524" width="180" height="34" rx="8"/><text class="lbl" x="180" y="541">Output head</text><text class="sub" x="180" y="554">logits over vocabulary</text></g>
+</svg>

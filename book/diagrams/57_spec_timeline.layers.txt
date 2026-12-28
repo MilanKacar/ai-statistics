@@ -1,0 +1,70 @@
+ID: normal
+TITLE: Normal decoding
+SHAPE: 6 target passes for 6 tokens
+DOES: Each token needs a complete pass of the big model, taking time $T$ each. Example: Chinchilla 70B was reported at 14.1 ms per token (Chen et al.), so 6 tokens take $6\times14.1=84.6$ ms.
+CONNECTS: Independent of the speculative rows; same time axis.
+WHY: This is the baseline to beat.
+---
+ID: r1_draft
+TITLE: Round 1: drafting
+SHAPE: $\gamma=4$ small boxes
+DOES: The draft model produces 4 guesses. In this picture a draft step is drawn as $0.16\,T$ so it is visible; in the papers it is much smaller. Example: $4\times0.16\,T=0.64\,T$.
+CONNECTS: Followed by the verify pass.
+WHY: Drafting is the overhead you pay for the chance of free tokens.
+---
+ID: r1_verify
+TITLE: Round 1: verification
+SHAPE: one target pass over $\gamma+1=5$ positions
+DOES: One target pass scores all guesses together, taking about $T$ (memory-bound). Round 1 in the picture ends with two accepted guesses and a repair token: 3 tokens.
+CONNECTS: After the drafts; before the output.
+WHY: One weight read now pays for several tokens.
+---
+ID: r1_out
+TITLE: Round 1: output
+SHAPE: 3 tokens
+DOES: Two accepted guesses plus one repair token. Cost of the round: $0.64\,T+T=1.64\,T$.
+CONNECTS: Provides the prefix for round 2.
+WHY: At least one token per round is guaranteed.
+---
+ID: r2_draft
+TITLE: Round 2: drafting
+SHAPE: $\gamma=4$ small boxes
+DOES: New guesses from the longer prefix; same cost $0.64\,T$.
+CONNECTS: Follows round 1; before round 2 verification.
+WHY: Each round starts over from the corrected text.
+---
+ID: r2_verify
+TITLE: Round 2: verification
+SHAPE: one target pass
+DOES: Another single target pass, again about $T$.
+CONNECTS: After the round 2 drafts.
+WHY: Same reason as round 1.
+---
+ID: r2_out
+TITLE: Round 2: output
+SHAPE: 3 tokens
+DOES: Another 3 tokens. Total after 2 rounds: 6 tokens in $2\times1.64\,T=3.28\,T$, against $6\,T$ for normal decoding, so about $6/3.28=1.83\times$ faster in this picture.
+CONNECTS: End of the timeline.
+WHY: Shows that speed comes from tokens per round, not from a faster big model.
+---
+ID: savings
+TITLE: Time saved
+SHAPE: $6T$ versus $3.28T$
+DOES: Same text, less waiting. Example at real draft cost: with $\alpha=0.8$, $\gamma=4$, and $c=1.8/14.1=0.128$ (the draft and Chinchilla latencies reported by Chen et al.), expected tokens per round are $3.3616$, speedup is $3.3616/(1+4\cdot0.128)=2.23\times$, about $6.3$ ms per token instead of $14.1$ ms (my arithmetic from the formula, not a reported result).
+CONNECTS: Summarizes the rows above.
+WHY: The output distribution is identical, so this is a free speedup.
+---
+ID: formula
+TITLE: Cost per token
+SHAPE: scalar
+DOES: Each round costs $(c\gamma+1)T$ and yields $\mathbb E[N]=\frac{1-\alpha^{\gamma+1}}{1-\alpha}$ tokens. Example: $\alpha=0.8$, $\gamma=4$, $c=0.05$: $(1+0.2)/3.3616\,T=0.357\,T$ per token, a $2.80\times$ speedup.
+MATH: $\dfrac{(c\gamma+1)(1-\alpha)}{1-\alpha^{\gamma+1}}\,T$
+CONNECTS: Gives the numbers drawn in the timeline.
+WHY: Shows the trade: more guesses add tokens but also draft cost.
+---
+ID: assumption
+TITLE: What has to be true
+SHAPE: conditions
+DOES: Decoding must be memory-bandwidth bound, spare compute must exist for scoring $\gamma+1$ positions, and the draft must be cheap ($c$ small) and decent ($\alpha>c$). Example: $\alpha=0.1$, $c=0.2$ gives $0.917\times$, a slowdown.
+CONNECTS: Conditions behind the whole figure.
+WHY: Without them, the extra compute is wasted.

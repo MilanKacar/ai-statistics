@@ -12,6 +12,18 @@ Mamba is the smart note-taker. Attention (the Transformer way) is a person who k
 
 **What problem did the authors have?** Cheaper-than-attention models existed, but their note-taking rule was fixed, so they could not decide *by content* what to remember or ignore - and that is exactly what language needs.
 
+## Where the analogy breaks
+
+The notebook picture is right that the model has a bounded memory and must decide what to keep. It hides three things. First, the "notebook" is not text: it is a vector of $N$ numbers per channel, updated by multiplication and addition, so "ink" and "crossing out" are really multiplying by numbers between 0 and 1. Second, a real Mamba layer runs many such notebooks side by side (one per channel of the expanded width), each with its own decay speed. Third, the notebook rule is learned, not read from a rulebook: nobody tells the model which words are chatter. The smart note-taker is only as smart as the training made it.
+
+## What you need first
+
+- **Matrices, diagonal matrices and the exponential of a number** (Chapter 19, linear algebra): $\exp(\Delta A)$ for diagonal $A$ is just $e^{\Delta a_i}$ entry by entry.
+- **Recurrences and hidden states** (Chapter 36, time series and sequence models): $h_t$ depends on $h_{t-1}$, the same shape as an autoregressive or hidden-state model.
+- **Attention and its quadratic cost** (Chapter 29): the baseline Mamba is trying to avoid.
+- **Gates, activation functions and backprop in networks** (Chapter 25): sigmoid, SiLU and the gated update $h_t=(1-g)h_{t-1}+gx_t$ all appear.
+- **Why memory traffic dominates GPU speed** (Chapter 54): the selective scan reuses the same fused-kernel and recomputation ideas.
+
 ## The backstory
 
 Chapter 54 showed how to make attention run faster without changing its maths. Attention still stores every token (the "KV cache") and still does quadratic work to train. Mamba (arXiv 2312.00752) comes at it from the other side. In the paper's words, a fundamental problem of sequence modelling is **compressing context into a smaller state**: "attention is both effective and inefficient because it explicitly does not compress context at all", whereas "recurrent models are efficient because they have a finite state, implying constant-time inference and linear-time training", but they are only as good as how well that state has compressed the past.
@@ -36,6 +48,43 @@ unroll it:                       y = x * K ,  K = (C Bbar, C Abar Bbar, C Abar^2
 - The **convolution** sees the whole input at once, and can be done for all positions in parallel (good for training). It works only because the rule $(\bar A,\bar B,C)$ never changes.
 - **Selection** makes $\Delta$, $B$ and $C$ depend on the current token. The notebook rule now changes with content, which kills the convolution form (the kernel would no longer be fixed). The authors restore speed with a hardware-aware **parallel scan**, keeping the large expanded state in fast on-chip memory (the same SRAM idea as Chapter 54).
 
+## The architecture, as two diagrams
+
+The first diagram is the whole Mamba block: how a token tensor enters, splits into two branches, passes through the selective SSM, and leaves. The second shows what happens inside the SSM over time. Click any block for shapes, formulas and a numeric example.
+
+{{diagram:55_mamba_block|One Mamba block: normalise, expand into two branches, causal conv + SiLU + selective SSM on one, SiLU gate on the other, multiply, project back, add the residual.}}
+
+### Walking through the block diagram, layer by layer
+
+1. **Block input $(B,L,D)$.** A batch of $B$ sequences of $L$ token vectors of width $D$. It goes two ways: through the block, and along the dashed path to the residual add.
+2. **Normalisation.** Rescales each token vector so the numbers stay in a sane range; the paper says the blocks are stacked with standard normalisation and residual connections.
+3. **Expanding projection.** Two linear maps widen $D$ to $ED$ (the paper fixes $E=2$) and produce the main-branch input $x$ and the gate-branch input $z$. These two projections hold $2ED^2$ parameters, most of the block's $3ED^2$.
+4. **Causal conv1d (main branch).** A short convolution looking only at current and earlier tokens, for each channel. I could not check its exact width in the paper's Figure 3 (image only), so treat details as unverified; the paper notes that H3, the block it builds on, uses a local convolution before the SSM.
+5. **SiLU.** A smooth non-linearity, $\mathrm{SiLU}(u)=u\sigma(u)$.
+6. **Selection.** Linear layers read $x_t$ and produce $\Delta_t$, $B_t$, $C_t$. This is the new idea of the paper. A dashed side path also passes $x$ itself, unchanged, to the scan.
+7. **Selective scan.** Runs $h_t=\bar A_th_{t-1}+\bar B_tx_t$, $y_t=C_th_t$ over the sequence. The expanded state of size $N$ per channel is only formed in fast on-chip memory.
+8. **Gate branch.** The $z$ branch goes through SiLU.
+9. **Product.** The SSM output is multiplied elementwise by the gate, channel by channel: the gate can silence a whole channel for a token.
+10. **Output projection.** Maps $ED$ back to $D$ ($ED^2$ parameters).
+11. **Residual add.** The output is added to the block input.
+12. **Next block.** The same block is repeated (the paper's model has no separate MLP or attention block).
+
+**How the pieces fit together.** Follow the token "cat" through one block. After the norm it becomes a wider vector (twice the width). One copy goes down the left branch, gets a bit of local context from the convolution and SiLU, and meets the selection layers, which look at it and decide: "this token matters, $\Delta$ large" or "chatter, $\Delta$ tiny". The scan folds this token, scaled by that decision, into a fixed-size memory $h$ and reads back an output that depends on everything the memory kept. The other copy produces a gate that decides per channel how much of that output is allowed through. After projection back to width $D$ the result is added to what came in, so the block only has to learn a correction.
+
+{{diagram:55_ssm_unrolled|The SSM recurrence unrolled over three steps: selection (purple) sets the parameters per token; the state h_t is carried forward; the parallel scan computes all steps without a sequential loop.}}
+
+### Walking through the unrolled diagram, layer by layer
+
+1. **Selection.** Per token, small projections produce $\Delta_t,B_t,C_t$ (dashed line on the right: $C_t$ is used at every readout).
+2. **Discretisation.** $\bar A_t=\exp(\Delta_tA)$ and $\bar B_t$ for that token. With $A=-1$: $\Delta=0.1$ gives $\bar A=0.9048$ (half-life 6.9 steps), $\Delta=6$ gives $\bar A=0.0025$.
+3. **Initial state $h_0=0$.**
+4. **Step 1.** $h_1=\bar A_1h_0+\bar B_1x_1$ and $y_1=C_1h_1$.
+5. **Step 2.** The state from step 1 is shrunk by $\bar A_2$ and the new token is written in.
+6. **Step 3.** Same again; the chain continues for all $L$ tokens.
+7. **Parallel scan.** Rather than running steps 1..L one after another, step maps are composed in a tree, in about $\log_2L$ rounds.
+8. **Outputs.** $y_1\dots y_L$ go on to the gate and the output projection.
+
+
 ## The math, simplified
 
 ### The continuous system
@@ -53,6 +102,8 @@ y(t) &= \mathbf{C}\,h(t).
 - $h'(t)$ is the rate of change of the state: the notebook changes because of its own current contents ($\mathbf{A}h$) plus new input ($\mathbf{B}x$).
 - $\mathbf{A}$ controls how the old contents evolve (with negative entries, they decay). $\mathbf{B}$ controls how input enters. $\mathbf{C}$ controls how the state is read out. Set $\mathbf{B}=0$ and the system ignores input; set $\mathbf{C}=0$ and it outputs nothing.
 - In the paper the model is applied independently to each of the $D$ channels of the input, with a diagonal $\mathbf{A}$ so that it is represented by $N$ numbers per channel.
+
+**In numbers.** Toy: $A=-1$, $B=1$, $C=1$, and a constant input $x=1$ starting from $h=0$. The equation $h'=-h+1$ has the solution $h(t)=1-e^{-t}$, so $h(1)=0.632$ and $h$ creeps towards 1 (the state fills up and then saturates). Real structure (paper): $A$ is diagonal, so each channel needs only $N$ numbers for $A$, and the paper says the effective state expansion is "$N$ ($\approx10$-$100$)" per channel with no efficiency penalty in the time-invariant case.
 
 ### Discretisation (zero-order hold)
 
@@ -72,6 +123,8 @@ Where this comes from (my own short derivation, not copied from the paper): hold
 - $\bar{\mathbf{B}}$ is how much of the new token is written in. In the scalar case $N=1$, $A=-1$, $B=1$ it equals $1-e^{-\Delta}=1-\bar A$: the amount forgotten is exactly the amount written. This detail is the key to the gating connection below.
 - Take away the $\mathbf{I}$ or the inverse and the discrete system would no longer match the continuous one; the paper notes other discretisation rules exist and that mechanically this is just "the first step of the computation graph".
 
+**In numbers.** Scalar $A=-1$, $B=1$. Step $\Delta=0.5$: $\bar A=e^{-0.5}=0.6065$ and $\bar B=1-e^{-0.5}=0.3935$. Step $\Delta=0.01$: $\bar A=0.99005$, so after 100 steps the weight is $0.99005^{100}=0.3679=e^{-1}$: a slow step size remembers for about 100 steps. Step $\Delta=6$: $\bar A=0.0025$, so the old state is nearly erased in one step. The half-life of a stored note is $\ln2/\Delta$ steps: 69.3 steps at $\Delta=0.01$, 6.9 at $0.1$, 1.4 at $0.5$, 0.12 at $6$. Plain meaning: $\Delta$ is a dial from "long memory" to "forget now".
+
 The resulting recurrence (Eq. 2) and kernel (Eq. 3):
 
 $$\begin{aligned}
@@ -87,12 +140,16 @@ y &= x \ast \bar{\mathbf{K}}.
 - Unroll the recurrence: $y_t=\sum_{k\ge0}\mathbf{C}\bar{\mathbf{A}}^k\bar{\mathbf{B}}\,x_{t-k}$. The coefficient of the token $k$ steps in the past is $K_k=\mathbf{C}\bar{\mathbf{A}}^k\bar{\mathbf{B}}$, which depends only on the *lag* $k$, not on what was said. That is exactly a convolution with kernel $\bar{\mathbf K}$.
 - This equivalence needs **linear time invariance (LTI)**: $(\Delta,A,B,C)$ the same at every step. Commonly, as the paper puts it, convolution mode is used for parallelisable training and recurrent mode for efficient autoregressive inference.
 
+**In numbers.** The hand example below uses $\bar A=\mathrm{diag}(0.6065,0.3679)$, $\bar B=(0.3935,0.3161)$, inputs $(1,0,2)$ and produces $y=(0.7095,0.3549,1.6066)$ by either route. Scalar version: $\bar A=0.5$, $\bar B=1$, $C=1$ gives kernel $(1,0.5,0.25,\dots)$ - a token 3 steps back counts $0.125$ of a fresh one.
+
 ### Costs: recurrence vs attention vs convolution
 
 - **Attention**: scores between all pairs, $O(L^2)$ time during training, and $O(L)$ memory for the KV cache at inference (each new token looks at all stored ones).
 - **SSM recurrence**: one fixed-size update per token. The paper counts $O(BLDN)$ FLOPs for the naive recurrence ($B$ batch, $L$ length, $D$ channels, $N$ state size), linear in $L$; inference needs only the current state.
 - **SSM convolution** (LTI case): $O(BLD\log L)$ FLOPs via the FFT, and it avoids materialising the state of shape $(B,L,D,N)$, which is a factor $N$ larger than the input.
 - The paper observes that for long sequences and modest $N$ the recurrent mode can use *fewer* FLOPs than the convolution, though it has the sequential-dependency and memory problems discussed below.
+
+**In numbers (real-scale, our illustrative sizes).** Take $L=100{,}000$ tokens, width $D=2048$, expansion $E=2$ (paper) so $ED=4096$ channels, state $N=16$. Attention's KV cache for one layer (keys and values, $D=2048$, 16-bit) is $100{,}000\cdot2\cdot2048\cdot2$ bytes $=781$ MiB and grows with every new token. The SSM state is $ED\cdot N\cdot2=4096\cdot16\cdot2=128$ KiB and stays that size: 6,250 times smaller at this length. Training-time scores: $L^2=10^{10}$ per channel versus $L\cdot N=1.6\cdot10^6$ for the recurrence. And if the expanded state were written to HBM it would hold $L\cdot ED\cdot N=6.55\cdot10^9$ numbers (12.2 GiB in 16-bit), 16 times the size of the input - the reason the paper keeps it in SRAM.
 
 ### What "selective" means
 
@@ -113,6 +170,8 @@ $$\begin{aligned}
 - $\mathbf{B}_t$ decides whether the token is let into the state; $\mathbf{C}_t$ decides whether the state is let into the output.
 - Softplus keeps $\Delta>0$. Making all three constant again gives back S4.
 
+**In numbers.** One channel, three tokens whose projections give $\Delta=0.0025$ (chatter), $6.0$ (important), $0.0025$ (chatter), and $A=-1$. Then $\bar A=(0.9975,\,0.0025,\,0.9975)$ and $g=1-\bar A=(0.0025,\,0.9975,\,0.0025)$: the first token barely enters the state, the second overwrites almost everything, the third barely disturbs what the second left. $B_t$ and $C_t$ do the same for "let this in" and "let this out", per state dimension.
+
 **The link to RNN gates (the paper's Theorem 1).** When $N=1$, $A=-1$, $B=1$, $s_\Delta=\mathsf{Linear}(x)$, $\tau_\Delta=\mathsf{softplus}$:
 
 $$\begin{aligned}
@@ -127,6 +186,8 @@ h_t &= (1-g_t)\,h_{t-1} + g_t\,x_t .
 - If $g_t\to0$ the token is ignored (filtering noise tokens); if $g_t\to1$ the state is reset to the current token (the paper's "boundary resetting").
 - Remove the dependence on $x_t$ and $g$ is a constant: a fixed leaky average that cannot tell tokens apart.
 
+**In numbers.** $\mathsf{Linear}(x_t)=-3,0,3$ gives $g=\sigma=0.0474,\ 0.5,\ 0.9526$. Plain meaning: from "keep 95% of what I had" to "keep 5%". In the script's toy ($\Delta=6.0025$ for a flagged token, $0.00248$ otherwise) a flagged 5 followed by 100 noise tokens of value 1 is still $4.11$ in the state, while a fixed gate $g=0.5$ is back to 1.0000 after 40.
+
 ### Why selectivity breaks the convolution, and how the scan rescues it
 
 With a time-varying rule, unrolling gives $h_t=\sum_{s\le t}\Big(\prod_{k=s+1}^{t}\bar A_k\Big)\bar B_s x_s$. The weight on $x_s$ is now a product of factors from the tokens *in between*, so it depends on content, not just on the lag $t-s$. There is no single kernel $\bar K$, so the convolution form (and its FFT shortcut) disappears: the paper says the model "loses the equivalence to convolutions" and is computed only as a recurrence (scan).
@@ -140,6 +201,41 @@ $$(a_2,b_2)\circ(a_1,b_1) = (a_2a_1,\ a_2b_1+b_2).$$
 
 Composition is associative, so the prefix compositions for all $t$ can be computed in a tree with $O(\log L)$ parallel rounds instead of $L$ sequential steps. The script checks this against the sequential loop.
 - *Recomputation (the Chapter 54 idea again).* Do not store the intermediate states for backpropagation; recompute them in the backward pass. The paper says the fused layer then has the same memory requirements as an optimised Transformer with FlashAttention.
+
+**In numbers (the scan).** Composing $(0.5,1)$ then $(0.8,2)$ gives $(0.4,2.8)$: check with $h=1$: $0.5\cdot1+1=1.5$, then $0.8\cdot1.5+2=3.2$; and $0.4\cdot1+2.8=3.2$. Real scale: $L=100{,}000$ steps would take 100,000 sequential updates, but a balanced tree needs $\lceil\log_2100000\rceil=17$ rounds (each round doing parallel work). The paper reports its scan implementation is up to 3 times faster than previous methods on A100 GPUs (paper-reported).
+
+## Derive it step by step
+
+### (a) Where zero-order hold comes from
+
+Hold the input constant at $x_t$ for a duration $\Delta$ and solve $h'(s)=Ah(s)+Bx_t$ for $0\le s\le\Delta$.
+
+1. Multiply both sides by $e^{-As}$: $e^{-As}h'(s)-e^{-As}Ah(s)=e^{-As}Bx_t$.
+2. The left side is the derivative of a product: $\frac{d}{ds}\big(e^{-As}h(s)\big)=e^{-As}Bx_t$.
+3. Integrate from 0 to $\Delta$: $e^{-A\Delta}h(\Delta)-h(0)=\Big(\int_0^\Delta e^{-As}ds\Big)Bx_t$.
+4. The integral is $A^{-1}(I-e^{-A\Delta})$, so $e^{-A\Delta}h(\Delta)=h(0)+A^{-1}(I-e^{-A\Delta})Bx_t$.
+5. Multiply by $e^{A\Delta}$: $h(\Delta)=e^{A\Delta}h(0)+A^{-1}\big(e^{A\Delta}-I\big)Bx_t$.
+6. Compare with the paper: $\bar A=e^{\Delta A}$ and $\bar B=(\Delta A)^{-1}(e^{\Delta A}-I)\Delta B=A^{-1}(e^{\Delta A}-I)B$. Same thing.
+
+Numbers: $A=-2$, $B=1$, $\Delta=0.5$: $\bar A=e^{-1}=0.3679$, $\bar B=(-0.5)(-0.6321)=0.3161$ (the script checks the general case against an ODE solver).
+
+### (b) Why softplus makes $\Delta$ a gate (Theorem 1's identity)
+
+With $A=-1$, $B=1$: $\bar A=e^{-\Delta}$ and $\bar B=(-\Delta)^{-1}(e^{-\Delta}-1)\Delta=1-e^{-\Delta}$. Put $\Delta=\mathrm{softplus}(z)=\ln(1+e^z)$.
+
+1. $\bar A=e^{-\ln(1+e^z)}=\dfrac{1}{1+e^z}$.
+2. $\dfrac{1}{1+e^z}=1-\dfrac{e^z}{1+e^z}=1-\sigma(z)$.
+3. So $\bar B=1-\bar A=\sigma(z)=g$, and $h_t=(1-g)h_{t-1}+gx_t$.
+
+Numbers: $z=0$: $\bar A=1/2=0.5=1-\sigma(0)$. $z=3$: $1/(1+e^3)=0.0474=1-0.9526$.
+
+**Try to reconstruct it yourself.** Unroll a time-varying scalar recurrence $h_t=a_th_{t-1}+b_tx_t$ from $h_0=0$ for three steps. (a) Write $h_3$ in terms of $x_1,x_2,x_3$. (b) What is the weight of $x_1$? (c) With $a_2=0.5$, $a_3=0.8$, $b_1=0.4$, what number is it, and why is this not a function of the lag $3-1=2$ alone?
+
+<details><summary>Show solution</summary>
+
+(a) $h_1=b_1x_1$; $h_2=a_2b_1x_1+b_2x_2$; $h_3=a_3a_2b_1x_1+a_3b_2x_2+b_3x_3$. (b) $a_3a_2b_1$. (c) $0.8\cdot0.5\cdot0.4=0.16$. If $a_2$ were a different value, the weight changes while the lag stays 2, so there is no single kernel indexed by lag.
+
+</details>
 
 ## A tiny worked example by hand
 

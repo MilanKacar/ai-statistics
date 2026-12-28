@@ -61,3 +61,35 @@ C) $(0.4,\ 3.0)$
 D) $(0.8,\ 2.5)$
 ANSWER: B
 WHY: $a_2(a_1h+b_1)+b_2=a_2a_1h+(a_2b_1+b_2)=0.4h+2.8$. This pair composition is associative, which is what allows a parallel scan in about $\log_2 L$ rounds.
+---
+Q: In the Mamba block diagram, what does the gate branch (the $z$ branch with SiLU) do?
+A) It multiplies the selective-SSM output elementwise, deciding per channel how much passes
+B) It computes $\Delta$
+C) It stores the hidden state
+D) It replaces the residual connection
+ANSWER: A
+WHY: The block multiplies the SSM output by $\mathrm{SiLU}(z)$ channel by channel; $\Delta,B,C$ come from the main branch, and the residual add is a separate path.
+---
+Q: What are the shapes at the output projection of a Mamba block?
+A) $(B,L,N)\to(B,L,D)$
+B) $(B,L,D)\to(B,L,ED)$
+C) $(B,L,ED)\to(B,L,D)$
+D) $(B,L,D,N)\to(B,L,D)$
+ANSWER: C
+WHY: The expand projection widens $D$ to $ED$; after the product with the gate the output projection narrows back to $D$ so the residual add works. $N$ is the state size, which lives only inside the scan.
+---
+Q: The paper counts $3ED^2$ parameters per Mamba block (mostly linear projections). With $D=2048$ and $E=2$ (illustrative $D$), how many?
+A) 8.4 million
+B) 16.8 million
+C) 12.6 million
+D) 25.2 million
+ANSWER: D
+WHY: $3\cdot2\cdot2048^2=25{,}165{,}824\approx25.2$ M. Two such blocks give $50.3$ M, equal to $12D^2$, the parameter count of a Transformer attention-plus-MLP pair that the paper matches.
+---
+Q: A layer has $D=2048$, $E=2$, $N=16$, and 16-bit numbers. At $L=100{,}000$ tokens, roughly how much smaller is the SSM state ($ED\cdot N$ numbers) than an attention KV cache ($2\cdot L\cdot D$ numbers)?
+A) About 6,250 times
+B) About 16 times
+C) About 100 times
+D) They are the same size
+ANSWER: A
+WHY: SSM state: $4096\cdot16=65{,}536$ numbers. KV cache: $2\cdot100000\cdot2048=409.6$ M numbers. Ratio $\approx6250$. The SSM state does not grow with $L$ at all (illustrative sizes, our arithmetic).

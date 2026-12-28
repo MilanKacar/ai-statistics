@@ -61,3 +61,36 @@ C) $0.5$
 D) $2$
 ANSWER: D
 WHY: $f_1=\frac{4}{2\cdot3}\cdot3=2$. A perfectly balanced sequence would give $f_i=1$ for every expert.
+
+---
+Q: In the V3 block diagram, which of these receive the output of the RMSNorm that precedes the MoE layer?
+A) Only the router
+B) Only the shared expert
+C) The router, the shared expert and (once selected) the routed experts
+D) Only the output head
+ANSWER: C
+WHY: The normalised stream goes to the router (to decide who runs) and to the experts themselves; the shared expert always runs and routed experts run when selected.
+---
+Q: A V3 expert is a three-matrix gated FFN with width $7168$ and intermediate size $2048$ (an assumption). How many weights does one expert have, and what is that for the $256$ routed experts of one layer?
+A) $14.7$M per expert, $3.8$B per layer
+B) $44.0$M per expert, $11.3$B per layer
+C) $44.0$M per expert, $1.4$B per layer
+D) $88.1$M per expert, $22.5$B per layer
+ANSWER: B
+WHY: $3\cdot7168\cdot2048=44{,}040{,}192$ and $256\times44.04\text{M}=11.27$B.
+---
+Q: A sequence has $T=4096$ tokens, $K_r=8$, $N_r=256$. How many selections does each expert get under perfect balance, and what is the value of $f_i$ for an expert selected $512$ times?
+A) $128$ selections; $f_i=4$
+B) $16$ selections; $f_i=32$
+C) $512$ selections; $f_i=1$
+D) $128$ selections; $f_i=1$
+ANSWER: A
+WHY: $4096\cdot8/256=128$. For $512$ selections $f_i=\frac{256}{8\cdot4096}\cdot512=4$.
+---
+Q: For one sequence the identity $\sum_if_iP_i=1+N_r\,\mathrm{Cov}(f,P)$ holds. What does a value above $1$ tell you?
+A) The router is perfectly balanced
+B) Experts that are chosen more often are also the ones the router scores higher
+C) The bias $b_i$ is too small
+D) The multi-token loss is too large
+ANSWER: B
+WHY: The mean of $f$ is $1$ and the mean of $P$ is $1/N_r$, so the product sum equals $1$ plus $N_r$ times the covariance; positive covariance means over-chosen experts are also strongly preferred.

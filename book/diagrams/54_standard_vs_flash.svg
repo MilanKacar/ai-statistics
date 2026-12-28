@@ -1,0 +1,23 @@
+<svg viewBox="0 0 360 652" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Standard attention with three kernels and two N by N round trips to HBM versus one fused FlashAttention kernel">
+  <text class="tag" x="12" y="16">Standard attention (Algorithm 0)</text>
+  <g class="layer" data-layer="std_in"><rect class="blk blk-io" x="60" y="24" width="240" height="32" rx="8"/><text class="lbl" x="180" y="44">HBM: Q, K, V</text></g>
+  <path class="arrow" d="M180 56 V72"/>
+  <g class="layer" data-layer="std_k1"><rect class="blk blk-attn" x="60" y="72" width="240" height="30" rx="8"/><text class="lbl" x="180" y="92">Kernel 1: S = Q K^T</text></g>
+  <path class="arrow" d="M180 102 V116"/>
+  <g class="layer" data-layer="std_S"><rect class="blk blk-loss" x="60" y="116" width="240" height="32" rx="8"/><text class="lbl" x="180" y="136">HBM: S (N x N) written</text></g>
+  <path class="arrow" d="M180 148 V164"/>
+  <g class="layer" data-layer="std_k2"><rect class="blk blk-ffn" x="60" y="164" width="240" height="30" rx="8"/><text class="lbl" x="180" y="184">Kernel 2: P = softmax(S)</text></g>
+  <path class="arrow" d="M180 194 V208"/>
+  <g class="layer" data-layer="std_P"><rect class="blk blk-loss" x="60" y="208" width="240" height="32" rx="8"/><text class="lbl" x="180" y="228">HBM: P (N x N) written</text></g>
+  <path class="arrow" d="M180 240 V256"/>
+  <g class="layer" data-layer="std_k3"><rect class="blk blk-attn" x="60" y="256" width="240" height="44" rx="8"/><text class="lbl" x="180" y="276">Kernel 3: O = P V</text><text class="sub" x="180" y="291">reads P and V, writes O</text></g>
+  <rect class="group" x="8" y="330" width="344" height="316" rx="12"/>
+  <text class="tag" x="16" y="346">FlashAttention (Algorithm 1)</text>
+  <g class="layer" data-layer="fl_in"><rect class="blk blk-io" x="60" y="354" width="240" height="32" rx="8"/><text class="lbl" x="180" y="374">HBM: Q, K, V</text></g>
+  <path class="arrow" d="M180 386 V402"/>
+  <g class="layer" data-layer="fl_kernel"><rect class="blk blk-ffn" x="30" y="402" width="300" height="84" rx="10"/><text class="lbl" x="180" y="426">One fused kernel</text><text class="sub" x="180" y="444">tiles of Q, K, V live in SRAM</text><text class="sub" x="180" y="460">S and P tiles are never written</text><text class="sub" x="180" y="476">online softmax joins the tiles</text></g>
+  <path class="arrow" d="M180 486 V502"/>
+  <g class="layer" data-layer="fl_out"><rect class="blk blk-io" x="60" y="502" width="240" height="44" rx="8"/><text class="lbl" x="180" y="522">HBM: O, plus m and l</text><text class="sub" x="180" y="537">O(N) extra, no N x N table</text></g>
+  <path class="arrow" d="M180 546 V566"/>
+  <g class="layer" data-layer="bench"><rect class="blk blk-mem" x="24" y="566" width="312" height="66" rx="10"/><text class="lbl" x="180" y="586">Paper benchmark (A100)</text><text class="sub" x="180" y="601">GPT-2 medium, length 1024, fwd + bwd</text><text class="sub" x="180" y="614">HBM traffic 40.3 GB vs 4.4 GB</text><text class="sub" x="180" y="627">runtime 41.7 ms vs 7.3 ms</text></g>
+</svg>

@@ -162,6 +162,21 @@ def ops_factor(a, g, chat):
     return (1 - a) * (g * chat + g + 1) / (1 - a ** (g + 1))
 print("extra arithmetic (Thm 3.11), alpha=0.8, gamma=4, chat=0.05: x%.3f" % ops_factor(0.8, 4, 0.05))
 
+print()
+print("--- real-latency illustration (Chen et al. report 14.1 ms/token target, 1.8 ms/token draft) ---")
+c_real = 1.8 / 14.1
+print("c = 1.8/14.1 = %.4f" % c_real)
+print("alpha=0.8, gamma=4: E[N]=%.4f, round cost=%.1f ms, per token=%.2f ms, speedup=%.3f" % (
+    exp_tokens(0.8, 4), (1 + 4 * c_real) * 14.1, (1 + 4 * c_real) * 14.1 / exp_tokens(0.8, 4), speedup(0.8, 4, c_real)))
+print("6 tokens: normal = %.1f ms, speculative = %.1f ms" % (6 * 14.1, 6 * (1 + 4 * c_real) * 14.1 / exp_tokens(0.8, 4)))
+print("expected tokens per round, rows alpha, cols gamma = 1,2,4,8")
+for a in [0.5, 0.7, 0.8, 0.9]:
+    print("  alpha=%.1f: " % a + "  ".join("%.3f" % exp_tokens(a, g) for g in [1, 2, 4, 8]))
+print("alpha=0.5, c=0.1 speedup by gamma:", [(g, round(speedup(0.5, g, 0.1), 4)) for g in range(1, 8)])
+print("alpha=0.7, gamma=5, c=0.05: E[N]=%.3f speedup=%.3f" % (exp_tokens(0.7, 5), speedup(0.7, 5, 0.05)))
+print("timeline picture: c=0.16, gamma=4: round = %.2f T, 2 rounds = %.2f T for 6 tokens, speedup %.3f" % (1 + 4*0.16, 2*(1+4*0.16), 6/(2*(1+4*0.16))))
+print("P(N>=3) = alpha^2 = %.3f, P(N=gamma+1=3 for gamma=2) = %.3f" % (0.6**2, 0.6**2))
+
 fig, ax = plt.subplots(figsize=(5.5, 3.8))
 for g in [1, 3, 5, 10]:
     aa = np.linspace(0, 0.99, 100)

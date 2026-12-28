@@ -1,0 +1,72 @@
+ID: base
+TITLE: DeepSeek-V3-Base
+SHAPE: a pre-trained language model
+DOES: The starting point for both R1-Zero and R1. The paper lists a 671B-parameter mixture-of-experts model (DeepSeek-V3) among the larger bases on which RL worked. Example: 671 billion parameters at 2 bytes each is about 1.34 TB of weights (my arithmetic, not a paper figure).
+CONNECTS: Goes to R1-Zero (RL only) and, along the dashed path, to the cold-start SFT.
+WHY: The authors report that small bases (7B dense, 16B MoE) failed to improve under pure RL, so capacity matters.
+---
+ID: zero
+TITLE: R1-Zero: RL only
+SHAPE: policy $\pi_\theta$, trained with GRPO
+DOES: No SFT. Outputs are rewarded by rules: accuracy plus format, equally weighted. Reported setup: learning rate 3e-6, KL coefficient 0.001, 16 outputs per question, 32 questions per step (512 outputs per step), 10,400 steps. Example: one step samples 512 outputs of up to 32,768 tokens each, so at most 16.8 million tokens (my multiplication).
+MATH: $\text{Reward}_{\text{rule}}=\text{Reward}_{\text{acc}}+\text{Reward}_{\text{format}}$
+CONNECTS: Input: the base model. Its outputs are the raw material for the cold-start data.
+WHY: Shows that reasoning behaviour can be incentivised without human traces. On AIME 2024 pass@1 the paper reports a rise from 15.6% to 77.9%.
+---
+ID: cold
+TITLE: Cold-start data
+SHAPE: thousands of (question, long chain of thought, answer) examples
+DOES: Raw R1-Zero traces were rewritten by human annotators into a more natural first-person style, an LLM then rewrote more in that style, and humans verified. Example: a trace that mixes English and Chinese is rewritten in one language.
+CONNECTS: Comes from R1-Zero outputs; feeds the first SFT.
+WHY: Fixes readability and language mixing; the paper calls the motivation primarily product-driven.
+---
+ID: sft1
+TITLE: SFT on cold start (Dev1)
+SHAPE: supervised fine-tuning, next-token loss
+DOES: Fine-tunes the base model on the cold-start data to give RL a readable starting actor. Example: the paper's Table 3 shows AIME 2024 pass@1 of 59.0 for Dev1 against 77.9 for R1-Zero, a drop of 18.9 points, which the authors attribute to the small cold-start set.
+CONNECTS: Input: the base model (dashed path) and the cold-start data. Output: the checkpoint RL starts from.
+WHY: A stable, readable initial policy.
+---
+ID: rl1
+TITLE: Reasoning RL (Dev2)
+SHAPE: GRPO on reasoning prompts
+DOES: Same RL as R1-Zero (rules: accuracy and format) plus a language consistency reward, the fraction of target-language words in the chain of thought. Example: 108 of 120 words in the target language gives 0.9. Reported AIME 2024: 74.0.
+MATH: $\text{Reward}_{\text{language}}=\dfrac{\text{Num}(\text{Words}_{\text{target}})}{\text{Num}(\text{Words})}$
+CONNECTS: Takes the Dev1 checkpoint; its output checkpoint is used to sample the next dataset.
+WHY: Recovers and extends reasoning ability while repairing language mixing.
+---
+ID: rejs
+TITLE: Rejection sampling
+SHAPE: many prompts, several samples each, filtered
+DOES: Samples multiple responses per prompt from the stage-2 checkpoint and keeps only correct, readable ones. Sources: about 600k reasoning and about 200k non-reasoning samples. Example: 16 samples, 5 correct gives 5 kept; 0 correct gives nothing. Reasoning share: 600k out of 800k is 75%.
+CONNECTS: Input: the Dev2 policy and a prompt set. Output goes to the second SFT and (dashed path on the left) to distillation.
+WHY: Turns RL-found good behaviour into a clean supervised dataset, and widens it beyond rule-checkable tasks. The paper's appendix describes the 800k set as sampled from the first-stage RL checkpoint (B.3.3) and, in the distillation section, as generated with DeepSeek-R1; I do not resolve this.
+---
+ID: sft2
+TITLE: SFT on about 800k (Dev3)
+SHAPE: supervised fine-tuning on reasoning and non-reasoning data
+DOES: Fine-tunes on the combined set so the model writes well as well as reasons. Reported AIME 2024 for Dev3: 78.1.
+CONNECTS: Takes the 800k dataset; gives the Dev3 checkpoint to the final RL. (The paper text I read does not state precisely which checkpoint this SFT starts from.)
+WHY: Adds general capabilities (writing, factual QA, translation) that reasoning-only RL does not teach.
+---
+ID: rl2
+TITLE: Final RL
+SHAPE: GRPO with mixed rewards
+DOES: Reasoning prompts keep rule-based rewards; general prompts use a helpfulness reward model (66,000 preference pairs) and a safety reward model (106,000 labelled prompts). Reported: temperature 0.7, 1,700 steps, with general data used only in the last 400. Example: 400 of 1,700 is 23.5% of the steps.
+MATH: $\text{Reward}=\text{Reward}_{\text{reasoning}}+\text{Reward}_{\text{general}}+\text{Reward}_{\text{language}}$
+CONNECTS: Takes Dev3; outputs DeepSeek-R1.
+WHY: Aligns helpfulness and harmlessness; limited steps because more model-based reward steps risk reward hacking.
+---
+ID: r1
+TITLE: DeepSeek-R1
+SHAPE: the released reasoning model
+DOES: Reported AIME 2024 pass@1: 79.8 (Table 3). Compare R1-Zero 77.9: reasoning scores are similar, the gains are in readability, general tasks and preference benchmarks.
+CONNECTS: Output of the final RL; teacher for distillation.
+WHY: The product of the whole pipeline.
+---
+ID: distill
+TITLE: Distillation to small models
+SHAPE: SFT of Qwen and Llama students
+DOES: The students are fine-tuned only with SFT (no RL) on the 800k samples for 2-3 epochs, batch size 64. Example: 800,000 / 64 = 12,500 steps per epoch, so 25,000 to 37,500 steps in total (my arithmetic). Reported comparison: Qwen2.5-32B-Zero (RL only) 47.0 vs DeepSeek-R1-Distill-Qwen-32B 72.6 on AIME 2024 pass@1, a gap of 25.6 points.
+CONNECTS: Takes the 800k data (dashed path on the left); outputs the distilled models.
+WHY: Cheap transfer of reasoning to small models.

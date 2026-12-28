@@ -61,3 +61,35 @@ C) The benchmark used a smaller batch
 D) It used lower-precision numbers
 ANSWER: B
 WHY: The paper presents this as evidence that HBM access, not FLOP count, is the main determinant of attention runtime; the recomputation FLOPs are cheap compared with the saved memory traffic.
+---
+Q: In the tiling diagram, which loop is the OUTER loop and why?
+A) Over blocks of $\mathbf{Q}$, because queries are the output rows
+B) Over the rows of the softmax
+C) Over blocks of $\mathbf{K},\mathbf{V}$, so each loaded K/V block is reused for every block of $\mathbf{Q}$
+D) Over attention heads only
+ANSWER: C
+WHY: The paper's Algorithm 1 loads $\mathbf{K}_j,\mathbf{V}_j$ once per outer step and sweeps all $\mathbf{Q}_i$ blocks inside it; the number of outer steps sets the number of passes over $\mathbf{Q}$.
+---
+Q: After each inner step of Algorithm 1, what is written back to HBM?
+A) $\mathbf{O}_i$ together with the row statistics $\ell_i$ and $m_i$
+B) The score tile $\mathbf{S}_{ij}$
+C) The probability tile $\tilde{\mathbf{P}}_{ij}$
+D) The whole matrix $\mathbf{K}_j$
+ANSWER: A
+WHY: Only the partial output and two numbers per row leave the chip. Writing $\mathbf{S}_{ij}$ or $\tilde{\mathbf{P}}_{ij}$ would recreate the $N\times N$ traffic the algorithm avoids.
+---
+Q: With SRAM size $M=50{,}000$ numbers, head dimension $d=64$ and $N=1024$, what are $B_c=\lceil M/4d\rceil$ and $T_c=\lceil N/B_c\rceil$?
+A) $B_c=64$, $T_c=16$
+B) $B_c=782$, $T_c=2$
+C) $B_c=128$, $T_c=8$
+D) $B_c=196$, $T_c=6$
+ANSWER: D
+WHY: $50000/256=195.3\to196$ and $1024/196=5.2\to6$. $B_r=\min(196,64)=64$ gives $T_r=16$ (option A mixes up the two block sizes).
+---
+Q: How big is one $N\times N$ attention table for $N=16384$ in 16-bit numbers (one head, one sequence)?
+A) 32 MiB
+B) 512 MiB
+C) 64 MiB
+D) 8 GiB
+ANSWER: B
+WHY: $16384^2\cdot2=536{,}870{,}912$ bytes $=512$ MiB. $N=65536$ would give the 8 GiB of option D.

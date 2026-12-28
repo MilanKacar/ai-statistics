@@ -1,0 +1,95 @@
+ID: input
+TITLE: Hidden state $\mathbf h_t$
+SHAPE: $(d,)$ per token; $d$ is the embedding size
+DOES: The vector that enters the attention layer for token $t$. Everything in this diagram is computed from it (plus the cached past). Example: for the sentence "the cat sat", token 3 ("sat") has its own $\mathbf h_3$. Real scale (paper config): DeepSeek-V3 has $d=7168$, so $\mathbf h_t$ is 7168 numbers, which at 2 bytes each (my assumption) is 14,336 bytes.
+MATH: $\mathbf h_t\in\mathbb R^{d}$
+CONNECTS: Comes from the previous layer's residual stream. Feeds three projections: the query latent, the key/value latent and the decoupled key.
+WHY: A single input feeds all branches, so the only thing that must be stored per token is a small summary of it, not all derived vectors.
+---
+ID: cq
+TITLE: Query latent $\mathbf c^Q_t$
+SHAPE: $(d,)\to(d_c',)$; paper config $d_c'=1536$
+DOES: Squeezes $\mathbf h_t$ through a narrow bottleneck before the queries are built. This is not cached (queries are only needed now), it only saves memory during training. Example: $7168\to1536$ is a 4.7 times smaller vector; the matrix $W^{DQ}$ has $1536\cdot7168=11{,}010{,}048$ entries (my arithmetic).
+MATH: $\mathbf c^Q_t=W^{DQ}\mathbf h_t$
+CONNECTS: Input from $\mathbf h_t$; feeds $\mathbf q^C$ and $\mathbf q^R$.
+WHY: The paper says query compression "cannot reduce the KV cache" but reduces activation memory in training.
+---
+ID: kr
+TITLE: Decoupled RoPE key $\mathbf k^R_t$ (cached)
+SHAPE: $(d,)\to(d_h^R,)$, shared by all heads; paper config $d_h^R=64$
+DOES: Computes a small key straight from $\mathbf h_t$ and rotates it by the token's position (RoPE). It carries only position-aware matching, and one copy serves every head. Example: with $d_h^R=64$ it is 64 numbers per token per layer, versus 16,384 numbers for the full keys of 128 heads of size 128 (256 times smaller; my arithmetic).
+MATH: $\mathbf k_t^{R}=\operatorname{RoPE}(W^{KR}\mathbf h_t)$
+CONNECTS: Input from $\mathbf h_t$; stored in the cache; read when building $\mathbf k=[\mathbf k^C;\mathbf k^R]$.
+WHY: RoPE cannot sit on the up-projected key without blocking the absorption trick, so position travels on this separate thin key.
+---
+ID: ckv
+TITLE: KV latent $\mathbf c^{KV}_t$ (cached)
+SHAPE: $(d,)\to(d_c,)$; paper config $d_c=512$
+DOES: Down-projects the hidden state into one small vector from which both keys and values can be rebuilt. This is the main thing stored in the KV cache. Example: $7168\to512$ is 14 times smaller; full K and V for 128 heads of size 128 would be $2\cdot128\cdot128=32{,}768$ numbers, so the latent is 64 times smaller (my arithmetic from paper values).
+MATH: $\mathbf c_t^{KV}=W^{DKV}\mathbf h_t$
+CONNECTS: Input from $\mathbf h_t$; feeds the key and value up-projections and is stored in the cache.
+WHY: Sharing one latent for K and V, instead of caching them separately, is where the memory saving comes from.
+---
+ID: qc
+TITLE: Content queries $\mathbf q^C$
+SHAPE: $(d_c',)\to(n_hd_h,)$, split into $n_h$ heads of size $d_h$
+DOES: Expands the query latent into one content query per head. Example: $1536\to16{,}384$ numbers, which is 128 heads of 128; $W^{UQ}$ has $16384\cdot1536=25{,}165{,}824$ entries (my arithmetic).
+MATH: $\mathbf q_t^{C}=W^{UQ}\mathbf c^Q_t$
+CONNECTS: Input from $\mathbf c^Q$; goes into the concatenated query.
+WHY: This is the position-free half of the query, the half that can absorb $W^{UK}$ at inference.
+---
+ID: qr
+TITLE: RoPE queries $\mathbf q^R$
+SHAPE: $(d_c',)\to(n_hd_h^R,)$
+DOES: Builds one small position-carrying query per head and rotates it by position. Example: $128\cdot64=8192$ numbers per token (my arithmetic).
+MATH: $\mathbf q_t^{R}=\operatorname{RoPE}(W^{QR}\mathbf c^Q_t)$
+CONNECTS: Input from $\mathbf c^Q$; goes into the concatenated query, and matches against the cached $\mathbf k^R$.
+WHY: Gives attention a way to know how far apart two tokens are, without touching the compressed path.
+---
+ID: kc
+TITLE: Content keys $\mathbf k^C$ (recomputed, or absorbed)
+SHAPE: $(d_c,)\to(n_hd_h,)$
+DOES: Up-projects the cached latent into per-head keys. In the naive form you do this for every cached token at every step. With absorption you never build them: $W^{UK}$ is multiplied into the query instead. Example from the book's script: $W^{UK}=\begin{pmatrix}1&0\\1&1\end{pmatrix}$, $\mathbf c=(1,2)$ gives $\mathbf k=(1,3)$; with $\mathbf q=(2,1)$ the score is 5, and the absorbed route $(W^{UK})^T\mathbf q=(3,1)$ gives $3\cdot1+1\cdot2=5$.
+MATH: $\mathbf k_t^{C}=W^{UK}\mathbf c_t^{KV}$
+CONNECTS: Input from the latent; output joins $\mathbf k^R$ to form the key. At inference this box is skipped by absorption.
+WHY: It is the reason the model has full-width keys even though it stores only a narrow latent.
+---
+ID: vc
+TITLE: Content values $\mathbf v^C$ (recomputed, or absorbed)
+SHAPE: $(d_c,)\to(n_hd_h,)$
+DOES: Up-projects the same latent into per-head values. With absorption, the attention weights are applied to the latents and $W^{UV}$ is merged into $W^O$. Example: 3 cached tokens with weights $(0.665,0.245,0.090)$ average their 3 latents of size 512 first, and only that one average is expanded.
+MATH: $\mathbf v_t^{C}=W^{UV}\mathbf c_t^{KV}$
+CONNECTS: Input from the latent; feeds the attention weighted sum.
+WHY: Values come from the same latent as keys, so no separate value cache exists.
+---
+ID: concat_q
+TITLE: Query $\mathbf q_{t,i}=[\mathbf q^C_{t,i};\mathbf q^R_{t,i}]$
+SHAPE: per head $(d_h+d_h^R,)$; paper config $128+64=192$
+DOES: Glues the content part and the position part of each head's query into one vector. Example: size 192 per head, so the dot product with a 192-long key is a content score plus a position score.
+MATH: $\mathbf q_{t,i}=[\mathbf q_{t,i}^{C};\mathbf q_{t,i}^{R}]$
+CONNECTS: Inputs from $\mathbf q^C$ and $\mathbf q^R$; goes to attention.
+WHY: A dot product of concatenations equals the sum of two dot products, which keeps the two paths separate.
+---
+ID: concat_k
+TITLE: Key $\mathbf k_{j,i}=[\mathbf k^C_{j,i};\mathbf k^R_j]$
+SHAPE: per head $(d_h+d_h^R,)$; the $\mathbf k^R_j$ part is the same for every head
+DOES: Forms the full key for earlier token $j$ and head $i$: head-specific content plus the shared position key. Example: head 5 and head 77 see different content parts but the identical 64 numbers of $\mathbf k^R_j$.
+MATH: $\mathbf k_{j,i}=[\mathbf k_{j,i}^{C};\mathbf k_j^{R}]$
+CONNECTS: Inputs from $\mathbf k^C$ and the cached $\mathbf k^R$; goes to attention.
+WHY: Sharing the position key across heads keeps its cache cost at $d_h^R$ per token instead of $n_hd_h^R$.
+---
+ID: attn
+TITLE: Softmax attention
+SHAPE: queries $(n_h,192)$ against $j\le t$ cached tokens; output $(n_h,d_h)$
+DOES: Scores every earlier token, normalises with softmax, and averages values. Example with 3 tokens and toy scores $(5,3,1)$ divided by a toy scale 2: $(2.5,1.5,0.5)\to$ weights $(0.665,0.245,0.090)$. Real scale: the scale is $\sqrt{128+64}=13.86$ instead of $\sqrt{128}=11.31$ (my arithmetic from paper config).
+MATH: $\mathbf o_{t,i}=\sum_{j\le t}\operatorname{Softmax}_j\!\Big(\dfrac{\mathbf q_{t,i}^{T}\mathbf k_{j,i}}{\sqrt{d_h+d_h^R}}\Big)\mathbf v^C_{j,i}$
+CONNECTS: Takes concatenated queries, keys, and content values; its heads are concatenated and go to $W^O$.
+WHY: The only place where tokens exchange information; the causal sum over $j\le t$ means each step reads the whole cache.
+---
+ID: wo
+TITLE: Output projection $W^O$
+SHAPE: $(n_hd_h,)\to(d,)$
+DOES: Mixes the heads back into the model width; its result is added to the residual stream. With absorption, $W^{UV}$ is merged into this matrix. Example: $W^O$ has $7168\cdot16384=117{,}440{,}512$ entries (my arithmetic).
+MATH: $\mathbf u_t=W^O[\mathbf o_{t,1};\mathbf o_{t,2};\dots;\mathbf o_{t,n_h}]$
+CONNECTS: Input from attention; output goes to the residual add of the Transformer block.
+WHY: Brings the result back to width $d$ so layers can be stacked.

@@ -1,0 +1,19 @@
+<svg viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Timeline: normal decoding versus speculative decoding for the same six tokens">
+  <text class="tag" x="10" y="16">Normal decoding: one target pass per token</text>
+  <g class="layer" data-layer="normal"><rect class="blk blk-attn" x="10" y="24" width="48" height="30" rx="5"/><rect class="blk blk-attn" x="60" y="24" width="48" height="30" rx="5"/><rect class="blk blk-attn" x="110" y="24" width="48" height="30" rx="5"/><rect class="blk blk-attn" x="160" y="24" width="48" height="30" rx="5"/><rect class="blk blk-attn" x="210" y="24" width="48" height="30" rx="5"/><rect class="blk blk-attn" x="260" y="24" width="48" height="30" rx="5"/><text class="lbl" x="34" y="44">T</text><text class="lbl" x="84" y="44">T</text><text class="lbl" x="134" y="44">T</text><text class="lbl" x="184" y="44">T</text><text class="lbl" x="234" y="44">T</text><text class="lbl" x="284" y="44">T</text></g>
+  <text class="tag" x="10" y="86">Speculative, gamma = 4 (draft drawn too large)</text>
+  <g class="layer" data-layer="r1_draft"><rect class="blk blk-ffn" x="10" y="94" width="8" height="30" rx="2"/><rect class="blk blk-ffn" x="19" y="94" width="8" height="30" rx="2"/><rect class="blk blk-ffn" x="28" y="94" width="8" height="30" rx="2"/><rect class="blk blk-ffn" x="37" y="94" width="8" height="30" rx="2"/></g>
+  <g class="layer" data-layer="r1_verify"><rect class="blk blk-attn" x="47" y="94" width="50" height="30" rx="5"/><text class="lbl" x="72" y="114">T</text></g>
+  <g class="layer" data-layer="r2_draft"><rect class="blk blk-ffn" x="101" y="94" width="8" height="30" rx="2"/><rect class="blk blk-ffn" x="110" y="94" width="8" height="30" rx="2"/><rect class="blk blk-ffn" x="119" y="94" width="8" height="30" rx="2"/><rect class="blk blk-ffn" x="128" y="94" width="8" height="30" rx="2"/></g>
+  <g class="layer" data-layer="r2_verify"><rect class="blk blk-attn" x="138" y="94" width="50" height="30" rx="5"/><text class="lbl" x="163" y="114">T</text></g>
+  <g class="layer" data-layer="r1_out"><rect class="blk blk-io" x="10" y="130" width="87" height="26" rx="6"/><text class="lbl" x="53" y="148">3 tokens</text></g>
+  <g class="layer" data-layer="r2_out"><rect class="blk blk-io" x="101" y="130" width="87" height="26" rx="6"/><text class="lbl" x="144" y="148">3 tokens</text></g>
+  <path class="arrow" d="M10 176 H340"/>
+  <text class="tag" x="300" y="170">time</text>
+  <path class="arrow" d="M180 184 V204"/>
+  <g class="layer" data-layer="savings"><rect class="blk blk-io" x="40" y="204" width="280" height="44" rx="9"/><text class="lbl" x="180" y="224">Same 6 tokens, less time</text><text class="sub" x="180" y="240">6 T versus 3.28 T in this picture</text></g>
+  <path class="arrow" d="M180 248 V268"/>
+  <g class="layer" data-layer="formula"><rect class="blk blk-mem" x="20" y="268" width="320" height="44" rx="9"/><text class="lbl" x="180" y="288">Time per token</text><text class="sub" x="180" y="304">(c gamma + 1)(1 - a) / (1 - a^(gamma+1)) x T</text></g>
+  <path class="arrow" d="M180 312 V332"/>
+  <g class="layer" data-layer="assumption"><rect class="blk blk-norm" x="20" y="332" width="320" height="52" rx="9"/><text class="lbl" x="180" y="352">Needs spare compute</text><text class="sub" x="180" y="368">gamma+1 positions cost one memory-bound pass</text></g>
+</svg>

@@ -1,0 +1,23 @@
+<svg viewBox="0 0 360 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The multi-stage DeepSeek-R1 pipeline">
+  <g class="layer" data-layer="base"><rect class="blk blk-io" x="70" y="10" width="220" height="40" rx="9"/><text class="lbl" x="180" y="26">DeepSeek-V3-Base</text><text class="sub" x="180" y="41">pretrained, no post-training</text></g>
+  <g class="layer" data-layer="zero"><rect class="blk blk-moe" x="70" y="70" width="220" height="40" rx="9"/><text class="lbl" x="180" y="86">R1-Zero: RL only</text><text class="sub" x="180" y="101">GRPO, reward = acc + format</text></g>
+  <path class="arrow" d="M180 50 V70"/>
+  <g class="layer" data-layer="cold"><rect class="blk blk-io" x="70" y="130" width="220" height="40" rx="9"/><text class="lbl" x="180" y="146">Cold-start data</text><text class="sub" x="180" y="161">thousands of long CoTs</text></g>
+  <path class="arrow" d="M180 110 V130"/>
+  <g class="layer" data-layer="sft1"><rect class="blk blk-ffn" x="70" y="190" width="220" height="40" rx="9"/><text class="lbl" x="180" y="206">SFT (Dev1)</text><text class="sub" x="180" y="221">cold-start data only</text></g>
+  <path class="arrow" d="M180 170 V190"/>
+  <path class="skip" d="M290 30 H348 V210 H290"/>
+  <g class="layer" data-layer="rl1"><rect class="blk blk-moe" x="70" y="250" width="220" height="40" rx="9"/><text class="lbl" x="180" y="266">Reasoning RL (Dev2)</text><text class="sub" x="180" y="281">rules + language reward</text></g>
+  <path class="arrow" d="M180 230 V250"/>
+  <g class="layer" data-layer="rejs"><rect class="blk blk-io" x="70" y="310" width="220" height="40" rx="9"/><text class="lbl" x="180" y="326">Rejection sampling</text><text class="sub" x="180" y="341">~600k reasoning + ~200k other</text></g>
+  <path class="arrow" d="M180 290 V310"/>
+  <g class="layer" data-layer="sft2"><rect class="blk blk-ffn" x="70" y="370" width="220" height="40" rx="9"/><text class="lbl" x="180" y="386">SFT on ~800k (Dev3)</text><text class="sub" x="180" y="401">reasoning + non-reasoning</text></g>
+  <path class="arrow" d="M180 350 V370"/>
+  <g class="layer" data-layer="rl2"><rect class="blk blk-moe" x="70" y="430" width="220" height="40" rx="9"/><text class="lbl" x="180" y="446">Final RL</text><text class="sub" x="180" y="461">rules + reward models</text></g>
+  <path class="arrow" d="M180 410 V430"/>
+  <g class="layer" data-layer="r1"><rect class="blk blk-io" x="70" y="490" width="220" height="40" rx="9"/><text class="lbl" x="180" y="506">DeepSeek-R1</text><text class="sub" x="180" y="521">the released model</text></g>
+  <path class="arrow" d="M180 470 V490"/>
+  <g class="layer" data-layer="distill"><rect class="blk blk-ffn" x="70" y="550" width="220" height="40" rx="9"/><text class="lbl" x="180" y="566">Distillation (SFT only)</text><text class="sub" x="180" y="581">Qwen / Llama students</text></g>
+  <path class="arrow" d="M180 530 V550"/>
+  <path class="skip" d="M70 330 H16 V570 H70"/>
+</svg>

@@ -110,3 +110,28 @@ for k in range(1, D + 1):
     total += Lk
 print(f"L_MTP = (lambda/D) sum_k L^k = ({lam}/{D}) * {total:.4f} = {lam/D*total:.4f}")
 print("note: positions i=1..T hold the main-model targets t_{i+1}; MTP depth k targets t_{i+1+k}.")
+
+print("\n=== Part 5: the 'In numbers' examples used in the chapter ===")
+x = np.array([2.0, 0.5, -1.0, 1.5])
+s4 = sigmoid(x); top = np.argsort(-s4)[:2]
+print("(a) s =", np.round(s4, 4), " top-2 experts (1-based):", (top + 1).tolist(),
+      " gates:", np.round(s4[top] / s4[top].sum(), 4).tolist())
+sb = np.array([0.9, 0.6, 0.3, 0.8]); bb = np.array([-0.35, 0, 0, 0]); top = np.argsort(-(sb + bb))[:2]
+print("(b) with bias: ranking scores", (sb + bb).tolist(), "-> experts", (top + 1).tolist(), "gates", np.round(sb[top] / sb[top].sum(), 4).tolist())
+print("(c) 3*7168*2048 =", 3 * 7168 * 2048, "weights per expert (assumes a 3-matrix gated FFN)")
+pe = 3 * 7168 * 2048
+print("    routed weights per MoE layer (256 experts):", f"{256*pe/1e9:.2f}B; a token uses 8 of them: {8*pe/1e6:.1f}M")
+print("    58 MoE layers, routed only:", f"{58*256*pe/1e9:.1f}B (reported total 671B);  active routed+shared 9*58 experts: {9*58*pe/1e9:.1f}B (reported active 37B)")
+print("(d) active fraction 37/671 =", round(37 / 671, 4), "; rule of thumb 2 FLOPs/param/token:", 2 * 37e9 / 1e9, "GFLOPs active vs", 2 * 671e9 / 1e12, "TFLOPs if dense (my assumption)")
+print("(e) bias: gamma=0.001 -> 100 same-sign steps to move a bias by 0.1")
+T_, N_, K_ = 4096, 256, 8
+print("(f) one 4096-token sequence, perfect balance: each expert chosen", T_ * K_ / N_, "times (f_i=1); an expert chosen 512 times has f_i =", N_ / (K_ * T_) * 512)
+f = np.array([2., 2., 0., 0.]); P = np.array([0.4132, 0.3965, 0.1044, 0.0860])
+print("(g) sum f P =", round((f * P).sum(), 4), " = 1 + N*Cov :", round(1 + 4 * (np.mean(f * P) - f.mean() * P.mean()), 4), " Cov =", round(np.mean(f * P) - f.mean() * P.mean(), 4))
+print("(h) one training step in the paper config: if the batch is 15360 sequences of 4096 tokens (assumes batch size counts sequences):",
+      15360 * 4096, "tokens; perfect balance = ", 15360 * 4096 * 8 // 256, "routed slots per expert per MoE layer")
+print("(i) 2.788M GPU hours / 2048 GPUs =", round(2.788e6 / 2048, 1), "hours =", round(2.788e6 / 2048 / 24, 1), "days if all GPUs ran the whole time (my division)")
+print("(j) speculative decoding: acceptance 0.85-0.90 -> about", 1 + 0.85, "-", 1 + 0.90, "tokens per step with one extra token (paper reports 1.8x TPS)")
+print("(k) MTP losses: -ln0.25 =", round(-np.log(0.25), 3), " 0.3*that =", round(0.3 * -np.log(0.25), 3), " main -ln0.5 =", round(-np.log(0.5), 3), " sum =", round(-np.log(0.5) + 0.3 * -np.log(0.25), 3))
+print("    M_k entries: 7168*14336 =", 7168 * 14336)
+print("(l) RMSNorm of (3,4): rms =", round(np.sqrt((9 + 16) / 2), 4), "->", np.round(np.array([3, 4]) / np.sqrt(12.5), 3).tolist())

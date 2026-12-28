@@ -1,0 +1,24 @@
+<svg viewBox="0 0 360 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="DeepSeek Sparse Attention: lightning indexer, top-k selection, sparse attention">
+  <g class="layer" data-layer="query"><rect class="blk blk-io" x="10" y="10" width="150" height="42" rx="9"/><text class="lbl" x="85" y="29">Query token h_t</text><text class="sub" x="85" y="44">current position t</text></g>
+  <g class="layer" data-layer="kv"><rect class="blk blk-mem" x="200" y="10" width="150" height="42" rx="9"/><text class="lbl" x="275" y="29">Earlier tokens</text><text class="sub" x="275" y="44">entries c_s, s up to t</text></g>
+  <path class="arrow" d="M85 52 V92"/>
+  <path class="arrow" d="M275 52 V92"/>
+  <g class="layer" data-layer="indexer"><rect class="blk blk-attn" x="14" y="92" width="326" height="52" rx="9"/><text class="lbl" x="177" y="113">Lightning indexer</text><text class="sub" x="177" y="129">few small heads: q^I, w^I from h_t, k^I from h_s</text></g>
+  <path class="arrow" d="M180 144 V172"/>
+  <g class="layer" data-layer="scores"><rect class="blk blk-ffn" x="30" y="172" width="300" height="46" rx="9"/><text class="lbl" x="180" y="191">Index scores I(t,s)</text><text class="sub" x="180" y="207">sum_j w_j ReLU(q_j . k_s)</text></g>
+  <path class="arrow" d="M180 218 V246"/>
+  <g class="layer" data-layer="topk"><rect class="blk blk-moe" x="30" y="246" width="300" height="46" rx="9"/><text class="lbl" x="180" y="265">Top-k selection</text><text class="sub" x="180" y="281">keep k = 2048 best scores</text></g>
+  <path class="arrow" d="M180 292 V326"/>
+  <path class="skip" d="M275 52 V60 H346 V348 H330"/>
+  <g class="layer" data-layer="sparse"><rect class="blk blk-attn" x="30" y="326" width="300" height="56" rx="9"/><text class="lbl" x="180" y="347">Sparse attention (MQA mode of MLA)</text><text class="sub" x="180" y="363">query attends only to selected c_s</text></g>
+  <path class="arrow" d="M180 382 V412"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="80" y="412" width="200" height="40" rx="9"/><text class="lbl" x="180" y="430">Output u_t</text><text class="sub" x="180" y="445">cost per query O(k)</text></g>
+  <text class="tag" x="10" y="486">TRAINING THE INDEXER</text>
+  <g class="layer" data-layer="target"><rect class="blk blk-mem" x="10" y="496" width="160" height="56" rx="9"/><text class="lbl" x="90" y="517">Main attention p_t</text><text class="sub" x="90" y="533">summed over heads</text><text class="sub" x="90" y="546">L1-normalized</text></g>
+  <g class="layer" data-layer="softmax"><rect class="blk blk-ffn" x="200" y="496" width="150" height="56" rx="9"/><text class="lbl" x="275" y="517">Softmax(I)</text><text class="sub" x="275" y="533">indexer as a</text><text class="sub" x="275" y="546">distribution</text></g>
+  <path class="arrow" d="M90 552 V586 H140 V596"/>
+  <path class="arrow" d="M275 552 V586 H220 V596"/>
+  <g class="layer" data-layer="kl"><rect class="blk blk-loss" x="60" y="596" width="240" height="46" rx="9"/><text class="lbl" x="180" y="615">KL loss for the indexer</text><text class="sub" x="180" y="631">KL( p_t || Softmax(I) )</text></g>
+  <path class="arrow" d="M180 642 V664"/>
+  <g class="layer" data-layer="detach"><rect class="blk blk-norm" x="50" y="664" width="260" height="30" rx="8"/><text class="lbl" x="180" y="684">Indexer gets only this loss</text></g>
+</svg>

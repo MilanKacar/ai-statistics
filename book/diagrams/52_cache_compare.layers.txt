@@ -1,0 +1,62 @@
+ID: hidden
+TITLE: The new token
+SHAPE: $\mathbf h_t$ of size $d$
+DOES: Every variant below starts from the same hidden state; they differ only in what is kept for later. Example: for "the cat sat", all four variants must still be able to answer a question about "the" when "sat" arrives.
+CONNECTS: Feeds each of the four rows.
+WHY: The question is what is the cheapest thing to store that still lets future tokens attend to this one.
+---
+ID: mha
+TITLE: Multi-head attention (MHA)
+SHAPE: cache $2n_hd_hl$ numbers per token
+DOES: Stores a separate key and a separate value for every head. Example with $n_h=8$: 16 cells in the picture. Real scale: with the width used by DeepSeek-V3 ($n_h=128$, $d_h=128$) and $l=61$ layers, that would be $2\cdot128\cdot128\cdot61=1{,}998{,}848$ numbers per token, about 3.8 MiB at 2 bytes, so 488 GiB for one 128K-token sequence (my arithmetic; V3 itself does not use MHA).
+MATH: $2n_hd_hl$
+CONNECTS: The baseline in the paper's Table 1.
+WHY: Best quality but the largest cache; this is the problem MLA attacks.
+---
+ID: gqa
+TITLE: Grouped-query attention (GQA)
+SHAPE: cache $2n_gd_hl$ per token
+DOES: Query heads are split into $n_g$ groups; each group shares one key and one value. Example: 8 heads in 2 groups stores 4 cells instead of 16, a 4 times saving. Real scale: with 8 groups at width 128 and 61 layers that is $2\cdot8\cdot128\cdot61=124{,}928$ numbers per token, 244 KiB at 2 bytes (my arithmetic, illustrative $n_g=8$).
+MATH: $2n_gd_hl$
+CONNECTS: Between MHA and MQA.
+WHY: The paper says its performance is only moderate compared with MHA.
+---
+ID: mqa
+TITLE: Multi-query attention (MQA)
+SHAPE: cache $2d_hl$ per token
+DOES: All heads share one key and one value. Example: 2 cells, an 8 times saving versus the 16-cell MHA. Real scale: $2\cdot128\cdot61=15{,}616$ numbers per token (30.5 KiB at 2 bytes).
+MATH: $2d_hl$
+CONNECTS: The extreme case of GQA with $n_g=1$.
+WHY: Smallest of the three older variants, but the paper's table labels its capability as weak.
+---
+ID: mla_latent
+TITLE: MLA latent $\mathbf c^{KV}$
+SHAPE: $d_c$ per token per layer, with $d_c=4d_h$ in DeepSeek-V2
+DOES: One compressed vector rebuilds both K and V for all heads. Example: 4 cells in the picture. Real scale: 512 numbers per layer, 31,232 for 61 layers (my arithmetic).
+MATH: $d_cl$
+CONNECTS: Plus the RoPE key below gives the total.
+WHY: The compression is learned, so quality is not tied to head sharing.
+---
+ID: mla_rope
+TITLE: MLA decoupled RoPE key $\mathbf k^R$
+SHAPE: $d_h^R=d_h/2$ per token per layer in V2
+DOES: The small extra piece that carries position. Example: half a cell. Real scale: 64 numbers per layer, 3904 for 61 layers (my arithmetic).
+MATH: $(d_c+d_h^R)l$ in total
+CONNECTS: Added to the latent to give the total cache.
+WHY: Without it, RoPE would block absorption.
+---
+ID: totals
+TITLE: Cache per token, in units of $d_h$
+SHAPE: per layer
+DOES: MHA $2n_h$, GQA $2n_g$, MQA $2$, MLA $4.5$. With the illustrative $n_h=8$, $n_g=2$: 16, 4, 2, 4.5. MLA lands at the level of GQA with 2.25 groups. Real scale (V3 widths, 61 layers, 128K tokens, 2 bytes each, my arithmetic): MHA 488 GiB, MLA 8.6 GiB per sequence, so on an 80 GB card the cache alone would fit about 8 sequences with MLA and 0 with that hypothetical MHA.
+MATH: $(d_c+d_h^R)l\approx\tfrac92d_hl$
+CONNECTS: Summarises the four rows.
+WHY: Shows the memory ranking; the paper's claim is that MLA's quality is nevertheless stronger than MHA.
+---
+ID: absorb
+TITLE: Absorption at inference
+SHAPE: $d_c$-dimensional dot products instead of $n_hd_h$
+DOES: Because $\mathbf q^TW^{UK}\mathbf c=((W^{UK})^T\mathbf q)^T\mathbf c$, keys and values are never rebuilt. Example: with $\mathbf q=(1,2)$, $W^{UK}=\begin{pmatrix}2&0\\1&1\end{pmatrix}$, $\mathbf c=(1,1)$ both routes give 6.
+MATH: $\mathbf q^{T}W^{UK}\mathbf c=((W^{UK})^{T}\mathbf q)^{T}\mathbf c$
+CONNECTS: Works on the cached latent, not on K or V.
+WHY: Without it you would store little but compute a lot, because every step would rebuild K and V for the whole prefix.

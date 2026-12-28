@@ -10,6 +10,18 @@ The R1 team tried the second way with a language model on maths and coding probl
 
 **What problem did the authors have?** How to get strong step-by-step reasoning without paying humans to write thousands of reasoning traces - and without the reward cheating that learned judges invite.
 
+## Where the analogy breaks
+
+The chess story gets the key point right: the only feedback is win or lose, and good habits are discovered rather than taught. It hides three things. First, the model is not a blank kid: it starts from DeepSeek-V3-Base, which has already read an enormous amount of text and can already write chains of thought if prompted; RL mostly *elicits and reinforces* what is there. Second, "win or lose" only exists where an answer can be checked by a program, which is why the method is shown on maths, code and similar tasks. Third, the final R1 was not taught by RL alone: the tidy second round, the human-style examples and the teacher-student step are a large part of the product.
+
+## What you need first
+
+- **GRPO and the group advantage (Chapter 50):** the training algorithm used throughout; this chapter assumes you know $A_i=(r_i-\text{mean})/\text{std}$ and the KL estimator.
+- **Verifiable rewards (Chapter 39):** why checking a final answer by rule is a cleaner training signal than a learned reward model.
+- **Policy gradients and PPO (Chapter 30):** what the clip ratio $\varepsilon$ does.
+- **Preference data and DPO (Chapters 37-38):** the learned reward models R1 still uses for general prompts.
+- **Evaluating LLMs (Chapter 41):** pass@1, majority voting (cons@64) and why benchmark numbers carry error bars.
+
 ## The backstory
 
 Before this paper, the usual route to a reasoning model was: collect human-written chain-of-thought examples, fine-tune on them (SFT), then maybe polish with RLHF using a learned reward model (Chapters 37-38). The DeepSeek-R1 paper (arXiv 2501.12948, DeepSeek-AI) lists the drawbacks of the first step in its introduction: dependence on human-annotated reasoning traces "hinders scalability and introduces cognitive biases", and by copying human thought processes, "performance is inherently capped by the human-provided exemplars".
@@ -38,6 +50,25 @@ DeepSeek-V3-Base
 ```
 
 Pure RL (A) shows that **reasoning behaviour can be incentivised**. The pipeline (B) fixes what pure RL left rough and makes the model good at general tasks too. Distillation (C) shares the result cheaply.
+
+## The architecture as a picture
+
+{{diagram:51_r1_pipeline|The multi-stage DeepSeek-R1 pipeline. Boxes alternate between data (amber), SFT (green) and RL (purple). Tap a stage to see which data and which reward it uses.}}
+
+### Walking through the pipeline, stage by stage
+
+1. **DeepSeek-V3-Base.** The pre-trained starting point. The paper stresses that small bases (a 7B dense and a 16B MoE model) failed to improve on AIME under pure RL, and that larger bases (32B dense, 230B MoE and the 671B MoE) worked.
+2. **R1-Zero: RL only.** GRPO with the rule-based reward (accuracy plus format) applied directly to the base model, no SFT. This is the "second way of teaching chess". Its raw outputs are strong at reasoning but often hard to read.
+3. **Cold-start data.** Human annotators rewrite some R1-Zero traces into a natural, first-person, single-language style; an LLM rewrites more in that style; humans verify. The result is "thousands" of examples. Note the arrow: the cold-start data is derived from R1-Zero's outputs.
+4. **SFT on cold start (Dev1).** The base model (dashed path) is fine-tuned on this small set so that RL starts from a readable policy. The paper's Table 3 shows this checkpoint lower on AIME than R1-Zero.
+5. **Reasoning RL (Dev2).** GRPO again, with rule-based rewards plus a language-consistency reward. Reasoning scores recover and surpass Dev1.
+6. **Rejection sampling.** From the Dev2 checkpoint, sample several answers per prompt and keep only the correct and readable ones: about 600k reasoning samples, plus about 200k non-reasoning samples (writing, factual QA, translation and so on) taken from the DeepSeek-V3 pipeline.
+7. **SFT on about 800k (Dev3).** Supervised fine-tuning on that combined set. This widens the model beyond maths and code.
+8. **Final RL.** Reasoning prompts: rule-based rewards. General prompts: reward models for helpfulness and harmlessness. A language reward is added. Short: 1,700 steps, with the general data in the last 400 only.
+9. **DeepSeek-R1.** The released model.
+10. **Distillation.** Smaller Qwen and Llama models are fine-tuned (SFT only) on the 800k samples; the dashed path on the left shows the data going straight to them.
+
+**How the pieces fit together.** Stage 2 proves the idea and produces raw reasoning behaviour. Stages 3-5 turn that into a readable model that still reasons well. Stages 6-8 broaden it and align it with preferences. Stage 10 copies the result into cheaper models. Each arrow carries either a checkpoint or a dataset, never both silently: that is what the diagram's box colours (data, SFT, RL) are for.
 
 ## The math, simplified
 
@@ -69,6 +100,8 @@ $$
 - $A_i$ is the z-score of output $i$'s reward within its group. It says "better or worse than your siblings, in units of their spread". No critic is needed.
 - If you change std to a constant, questions with a wide spread of rewards would dominate the update.
 
+**In numbers.** One question, four sampled outputs with total rewards (accuracy plus format) $(2,1,1,0)$. Mean $1$, std $0.7071$, advantages $(1.414,0,0,-1.414)$. Suppose whole-output ratios are $\rho=(1.3,0.9,1.1,1.0)$ with $\varepsilon=0.2$ and $\beta=0.001$ (the paper's R1-Zero value). The clipped terms are: output 1: $\min(1.3\times1.414,\,1.2\times1.414)=1.697$; outputs 2 and 3: $0$ (zero advantage); output 4: $-1.414$. Average: $(1.697+0-1.414)/4=0.0707$. The KL estimate for a ratio $\pi_{ref}/\pi_\theta=0.9$ is $0.9-\ln0.9-1=0.00536$, times $\beta$ that is $0.0000054$, so it barely changes $J$ here: the leash only matters over many steps. **Real-scale settings reported for R1-Zero:** $G=16$, learning rate $3\times10^{-6}$, KL coefficient $0.001$, 32 questions per step.
+
 ### The reward of R1-Zero (Equation 4)
 
 $$
@@ -81,6 +114,8 @@ $$
 - The paper says the two are "combined with the same weight".
 - No neural reward model is used for reasoning tasks, "whether outcome-based or process-based", because the authors observed that "neural reward models are susceptible to reward hacking during large-scale reinforcement learning" and that retraining them is costly.
 - If you removed the accuracy term the model could earn full reward by emitting empty tags; if you removed the format term the thinking would no longer be delimited and analysable.
+
+**In numbers.** A correct, tagged answer scores $1+1=2$; a correct answer with no tags $1$; a wrong answer with tags $1$; a wrong, untagged answer $0$. Equal weights mean the middle two are indistinguishable: both $1$. If the format weight were $0.1$ instead, the four rewards in a group $(2\to1.1,\ 1,\ 0.1,\ 0)$ would give advantages $(1.095,0.896,-0.896,-1.095)$ and correctness would clearly outrank tags (computed in my own check, not a paper setting). **Real-scale:** the model was asked to use the paper's Table 1 template, and the paper says the two terms are "combined with the same weight".
 
 ### Rewards added in the later stages (Equations 7 and 8-10)
 
@@ -101,9 +136,58 @@ $$
 - In the final RL stage, reasoning prompts are still scored by rules, while general prompts (helpfulness, harmlessness) are scored by learned reward models: a helpfulness model trained on 66,000 preference pairs and a safety model trained on 106,000 labelled prompts (numbers as reported).
 - Learned reward models are used only for non-reasoning data and for a limited number of steps. The paper says that more steps with the model-based preference reward "may lead to reward hacking".
 
+**In numbers.** Language: 108 of 120 words in the target language gives $0.9$. Total reward (my toy values; I assume $\text{Reward}_{\text{general}}=0$ for a reasoning prompt): a reasoning prompt with accuracy $1$, format $1$ and language $0.9$ gets $2+0+0.9=2.9$. A general prompt with reward-model score $0.8$, format $1$ and language $0.95$ gets $0.8+1+0.95=2.75$. **Real-scale:** the second RL stage has 1,700 steps in total, of which only the last 400 ($23.5\%$) include general preference data, and the helpfulness reward model was trained on 66,000 pairs, the safety model on 106,000 labelled prompts (as reported).
+
 ### Reported training settings
 
 For R1-Zero: learning rate 3e-6, KL coefficient 0.001, sampling temperature 1, 16 sampled outputs per question, maximum length 32,768 tokens (raised to 65,536 after step 8.2k), 32 unique questions per step (a batch of 512 outputs), 10,400 steps (1.6 epochs), reference model replaced by the latest policy every 400 steps. For the first stage of R1 the paper also states a GRPO clip ratio $\varepsilon$ of 10 (as printed; it explains that a lower value truncates the gradient of many tokens and a higher one can destabilise training). The second RL stage lowers the temperature to 0.7 and runs 1,700 steps, with the general preference data used only in the last 400.
+
+## Derive it step by step
+
+### Derivation 1 - the group advantage does not care about the reward's units
+
+Let every reward be rescaled as $r_i'=a\,r_i+b$ with $a>0$. We show $A_i'=A_i$.
+
+1. Mean: $\operatorname{mean}(r')=\frac1G\sum_i(a r_i+b)=a\,\operatorname{mean}(r)+b$.
+2. Deviation: $r_i'-\operatorname{mean}(r')=a r_i+b-a\operatorname{mean}(r)-b=a\,(r_i-\operatorname{mean}(r))$. The $b$ cancels.
+3. Std: $\operatorname{std}(r')=\sqrt{\frac1G\sum_i a^2(r_i-\operatorname{mean}(r))^2}=a\operatorname{std}(r)$ (for $a>0$).
+4. Divide: $A_i'=\dfrac{a(r_i-\text{mean})}{a\operatorname{std}}=A_i$. $\blacksquare$
+
+**What it means.** Doubling every reward, or adding a constant, changes nothing. What matters is the *relative weights between* the terms, such as accuracy versus format.
+
+**In numbers.** Rewards $(2,1,1,0)$: advantages $(1.414,0,0,-1.414)$. Rewards $3r+5=(11,8,8,5)$: the same. Rewards $0.5r-2=(-1,-1.5,-1.5,-2)$: the same. A negative $a$ would flip all signs (the best answer would look worst), which is why reward design never multiplies by a negative.
+
+### Derivation 2 - what a clip ratio of 10 really does
+
+The paper reports $\varepsilon=10$ in the first RL stage. Taken literally, the clip interval for the ratio is $[1-\varepsilon,1+\varepsilon]=[-9,11]$.
+
+1. A probability ratio $\rho=\pi_\theta/\pi_{\theta_{old}}$ is always positive, so $\rho\ge0>-9$ and the lower clip bound is never active.
+2. For $\hat A>0$: $\min(\rho\hat A,\,\text{clip}(\rho)\hat A)=\hat A\min(\rho,\text{clip}(\rho))$; the clipped value only differs when $\rho>11$, where it equals $11\hat A$.
+3. For $\hat A<0$: the min picks the *more negative* of $\rho\hat A$ and $\text{clip}(\rho)\hat A$, which is the unclipped $\rho\hat A$ when $\rho>11$ and equal otherwise. So no clipping ever shows in the value.
+
+**In numbers.** $\rho=12$, $\hat A=+1$: term $=\min(12,11)=11$. $\rho=12$, $\hat A=-1$: $\min(-12,-11)=-12$. $\rho=0.01$, $\hat A=-1$: $-0.01$ either way. The paper explains that a *lower* clip value truncates the gradients of many tokens and hurts performance while a higher one can destabilise training. The paper reports 16 minibatch updates per rollout with a single inner epoch, so $\rho$ starts at $1$ and drifts only gradually within a rollout; I could not verify the details of how this value is used in the implementation, only the number as printed.
+
+### Derivation 3 - how big is one R1-Zero step, in samples and tokens
+
+1. Questions per step: $32$. Outputs per question: $G=16$. So outputs per step: $32\times16=512$.
+2. The rollout generates $8{,}192$ outputs and splits them into $16$ minibatches: $8192/16=512$ per minibatch, which matches one step above.
+3. Steps: $10{,}400$. Outputs sampled in total: $10{,}400\times512=5{,}324{,}800$.
+4. Question draws: $10{,}400\times32=332{,}800$. The paper says this is $1.6$ epochs, so the training set has about $332{,}800/1.6=208{,}000$ questions (my inference from the reported numbers).
+5. Token bound: at most $32{,}768$ tokens per output before step $8.2$k, so at most $512\times32{,}768=16{,}777{,}216$ tokens per step (about 16.8 million).
+
+6. Compare with distillation: $800{,}000$ samples, batch size $64$, gives $800{,}000/64=12{,}500$ steps per epoch, so $25{,}000$ to $37{,}500$ steps for the reported 2-3 epochs (my arithmetic). Supervised steps on fixed data, with no sampling inside the loop, versus $10{,}400$ RL steps that each sample $512$ long outputs.
+
+**In numbers.** The bound is an upper limit; the paper reports average response lengths growing during training but I read no exact average. In the toy script the same pattern appears: with $G=16$ and 16 prompts per step the mean reward rises from $1.10$ to $1.83$.
+
+### Try to reconstruct it yourself
+
+(a) Show that adding a constant to all rewards does not change GRPO advantages. (b) Compute the advantages for rewards $(3,1,1,1)$. (c) With $\varepsilon=10$ and $\rho=5$, $\hat A=+2$, what is the clipped term?
+
+<details><summary>Show solution</summary>
+
+(a) Mean shifts by the constant, so the deviations are unchanged; std is unchanged. (b) Mean $1.5$, variance $\frac14(2.25+0.25\times3)=0.75$, std $0.866$; the high one gets $1.5/0.866=1.732$, each low one $-0.5/0.866=-0.577$. (c) $5\times2=10$ and $\text{clip}(5,-9,11)=5$, so the term is $10$; no clipping occurs.
+
+</details>
 
 ## A tiny worked example by hand
 

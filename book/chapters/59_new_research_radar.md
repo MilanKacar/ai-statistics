@@ -14,6 +14,19 @@ Each section below is one page: an ELI5, the backstory, the real formulas read l
 
 **What problem did the authors have?** The earlier algorithms (AdamW, GRPO, dense attention) work, but at the scale of long reasoning chains and long contexts they show specific, measurable flaws - slow optimization, length bias, instability, quadratic cost - and each paper targets one flaw.
 
+### Where the analogy breaks
+
+The kitchen picture is right that each paper is a small, local upgrade of a working recipe. It hides that the "upgrades" are mathematical: a different update rule, a different weighting of training signals, a different way to choose which tokens to read. It also hides that the evidence is thin: each result below is the authors' own experiment on one family of models, so "upgrade" means "worked for them", not "guaranteed for you".
+
+### What you need first
+
+- **Chapter 19 (linear algebra) and Chapter 20 (PCA/SVD):** Muon works with singular values of a matrix.
+- **Chapter 21 (information theory):** the KL divergence trains the DSA indexer.
+- **Chapter 29 (transformers and attention):** DSA changes which keys attention reads.
+- **Chapter 30 (policy gradients) and Chapter 50 (GRPO):** Dr. GRPO, DAPO and GSPO are edits of the GRPO objective.
+- **Chapter 52 (MLA):** DSA is built on MLA's compressed key-value entries.
+- **Chapter 35 (optimization):** Muon replaces the AdamW update rule.
+
 ## The backstory
 
 Chapter 50 covers GRPO (group-relative advantages, no value network), Chapter 38 covers DPO/PPO-style preference optimization, Chapter 30 covers policy gradients and PPO clipping, and Chapter 52 covers MLA (compressed KV cache). All five papers below build directly on these. Four of five are about reinforcement learning with verifiable rewards for reasoning models (after the R1-style recipes became public), and the fifth pair (Muon and DSA) are about the two main costs of pretraining and long-context inference: the optimizer and attention.
@@ -27,6 +40,22 @@ All five arXiv pages and HTML texts were fetched and read for this chapter. Date
 **ELI5.** Imagine pushing a heavy wardrobe. If you push mostly in one direction the wardrobe just slides that way. Adam gives each weight its own step size; Muon treats a whole weight *matrix* as one object and makes its push "round": every direction the matrix can move in gets a push of the same strength.
 
 **Backstory.** Muon was proposed by Jordan et al. (2024, a blog post cited by the paper) and worked on small language models. The Moonshot AI paper says the open questions were scaling it to billions of parameters, running it in a distributed setting, and using it in both pretraining and fine-tuning. It reports two ingredients for scaling: weight decay and a per-matrix update scale.
+
+{{diagram:59_muon_step|One Muon step for a weight matrix: momentum, Newton-Schulz orthogonalization, rescale, weight decay, update.}}
+
+### Walking through the diagram, layer by layer
+
+1. **Gradient matrix.** Backprop gives one gradient per weight matrix, of the same shape $A\times B$.
+2. **Momentum.** A running sum of past gradients.
+3. **Frobenius normalization.** Divides by the matrix's overall size so all singular values are at most 1.
+4. **Newton-Schulz iteration.** Five rounds of matrix products push every singular value toward 1.
+5. **Orthogonalized update.** About $\mathbf U\mathbf V^\top$: the same directions, equal strength.
+6. **RMS rescale.** Multiply by $0.2\sqrt{\max(A,B)}$ so entries have the size AdamW's would.
+7. **Weight decay.** Add $\lambda\mathbf W_{t-1}$, taken from the old weights (dashed path).
+8. **Apply step.** Subtract $\eta$ times the result from the old weights.
+9. **New weights.** Used in the next forward pass.
+
+**How the pieces fit together.** One step takes the gradient of one matrix, smooths it, equalizes its strength across directions, fixes the overall scale and applies it with decay. Non-matrix parameters (norms, embeddings, LM head) skip all of this and use AdamW, per the paper.
 
 **The formulas (paper eq. 1-4).**
 
@@ -42,6 +71,8 @@ $$\begin{aligned}
 - Computing an SVD each step is expensive, so Newton-Schulz approximates it with matrix multiplications only.
 - Remove the orthogonalization and you are back to SGD with momentum, where a few dominant directions take most of each step.
 
+**In numbers.** One entry with $\mu=0.95$, previous momentum $2.0$ and gradient $1.0$: $\mathbf M=0.95\cdot2.0+1.0=2.9$. For $\mathbf M=\mathrm{diag}(4,1)$ the exact $\mathbf U\mathbf V^\top$ is the identity (both singular values 1). Shape check: $\mathbf G,\mathbf M,\mathbf O$ and $\mathbf W$ are all $A\times B$.
+
 **The Newton-Schulz iteration (eq. 2).**
 
 $$\begin{aligned}
@@ -56,6 +87,8 @@ with $a=3.4445,\ b=-4.7750,\ c=2.0315$ and $N=5$ steps in the paper.
 - Dividing by the Frobenius norm first puts every singular value at most 1, which the iteration needs in order to behave.
 - The paper says $N=10$ gives a more accurate orthogonalization than $N=5$ but not better performance, so it uses 5. Our toy shows why this is only approximate: values land near, not at, 1.
 
+**In numbers.** $\|\mathrm{diag}(4,1)\|_F=\sqrt{17}=4.123$, so $\mathbf X_0$ has singular values $(0.9701,0.2425)$. One step: $f(0.9701)=0.7275$ and $f(0.2425)=0.7690$, now nearly equal. After 5 steps: $(0.7374,0.7429)$. So a 4:1 imbalance became about 1:1, but not exactly 1 - the band near 1 is intended. Real-world cost: for one $4096\times11008$ matrix (an illustrative LLM MLP shape; our assumption, not a paper configuration), 5 iterations cost about $5\cdot(6\cdot4096^2\cdot11008+2\cdot4096^3)\approx6.2\times10^{12}$ FLOPs, versus $6\cdot4096\cdot11008\cdot10^6=2.7\times10^{14}$ FLOPs for the forward and backward pass of that matrix on a batch of 1 million tokens (assumed), i.e. about $2.3\%$ overhead.
+
 **What the paper adds for scale (eq. 3, 4 and Lemma 1).**
 
 $$\begin{aligned}
@@ -69,11 +102,52 @@ $$\begin{aligned}
 - Line 2: a full-rank $A\times B$ matrix with all singular values 1 has Frobenius norm$^2$ equal to $\min(A,B)$ spread over $AB$ entries, so entries are smaller for bigger matrices. Muon's step size would therefore depend on matrix shape.
 - Line 3: multiply by $\sqrt{\max(A,B)}$ to cancel that, and by 0.2 to match the update RMS the paper says AdamW usually has (0.2 to 0.4). The payoff stated by the authors: Muon can reuse AdamW's learning rate and weight decay.
 
-**Tiny numeric example.** Take $\mathbf M=\mathrm{diag}(4,1)$. Then $\|\mathbf M\|_F=\sqrt{17}$ and the singular values of $\mathbf X_0$ are $(0.9701,\ 0.2425)$, a ratio of 4:1. After one Newton-Schulz step they are $(0.7275,\ 0.7690)$ - nearly equal - and after five steps $(0.7374,\ 0.7429)$. (Exactly orthogonalizing would give $(1,1)$; the iteration lands in a band near 1, not at 1.) Shape check from the script: for a $256\times1024$ matrix $\mathrm{RMS}(\mathbf U\mathbf V^{\top})=0.0312=\sqrt{1/1024}$, and after the $0.2\sqrt{\max}$ rescale it is exactly $0.2000$.
+**In numbers (scale rule).** Take $\mathbf M=\mathrm{diag}(4,1)$. Then $\|\mathbf M\|_F=\sqrt{17}$ and the singular values of $\mathbf X_0$ are $(0.9701,\ 0.2425)$, a ratio of 4:1. After one Newton-Schulz step they are $(0.7275,\ 0.7690)$ - nearly equal - and after five steps $(0.7374,\ 0.7429)$. (Exactly orthogonalizing would give $(1,1)$; the iteration lands in a band near 1, not at 1.) Shape check from the script: for a $256\times1024$ matrix $\mathrm{RMS}(\mathbf U\mathbf V^{\top})=0.0312=\sqrt{1/1024}$, and after the $0.2\sqrt{\max}$ rescale it is exactly $0.2000$.
+
+**In numbers (weight decay and step).** With $\lambda=0.1$, a weight $W=5$ and a rescaled update entry $0.2$, the decay adds $0.1\cdot5=0.5$, so the total step is $0.7$; with $\eta=0.02$ the weight becomes $5-0.014=4.986$. Real-scale rescale: for the illustrative $4096\times11008$ matrix, $\mathrm{RMS}(\mathbf U\mathbf V^\top)=1/\sqrt{11008}=0.0095$ and the rescale factor $0.2\sqrt{11008}=21.0$ lifts it to $0.2$.
+
+### Derive it step by step: Lemma 1 (RMS of $\mathbf U\mathbf V^\top$)
+
+Claim: a full-rank $A\times B$ matrix with all singular values equal to 1 has entry RMS $\sqrt{1/\max(A,B)}$. Toy check with $A=3,B=2$.
+
+1. **Define RMS.** $\mathrm{RMS}(\mathbf O)=\sqrt{\tfrac1{AB}\sum_{i,j}O_{ij}^2}=\|\mathbf O\|_F/\sqrt{AB}$. (Just the definition of root mean square over all $AB$ entries.)
+2. **Frobenius norm from singular values.** $\|\mathbf O\|_F^2=\sum_k\sigma_k^2$ (sum over the singular values). Justification: $\|\mathbf O\|_F^2=\mathrm{tr}(\mathbf O^\top\mathbf O)$ and $\mathbf O^\top\mathbf O$ has eigenvalues $\sigma_k^2$.
+3. **Count the singular values.** A full-rank $A\times B$ matrix has $\min(A,B)$ of them, all 1 here, so $\|\mathbf O\|_F^2=\min(A,B)$. For $3\times2$: $2$.
+4. **Combine.** $\mathrm{RMS}=\sqrt{\min(A,B)/(AB)}$. For $3\times2$: $\sqrt{2/6}=0.577$.
+5. **Simplify.** $AB=\min(A,B)\max(A,B)$, so $\mathrm{RMS}=\sqrt{1/\max(A,B)}$. For $3\times2$: $\sqrt{1/3}=0.577$ - the same.
+6. **Fix the scale.** Multiplying by $\sqrt{\max(A,B)}$ makes the RMS exactly 1, and by $0.2\sqrt{\max(A,B)}$ exactly 0.2 (eq. 4).
+
+**Try to reconstruct it yourself.** What is the RMS of $\mathbf U\mathbf V^\top$ for a $100\times400$ matrix, and by what factor must it be scaled to reach 0.2? Which step of the derivation breaks if the matrix is not full rank?
+
+<details><summary>Show solution</summary>
+
+RMS $=\sqrt{1/400}=0.05$; the factor is $0.2/0.05=4$, which equals $0.2\sqrt{400}$. If the matrix has rank $r<\min(A,B)$, step 3 gives $r$ instead of $\min(A,B)$, so the RMS is $\sqrt{r/(AB)}$, smaller than the lemma says (the paper's lemma is for full-rank matrices).
+</details>
 
 **Reported results (not independently verified).** The paper reports about 2x compute efficiency versus AdamW in scaling-law experiments, equivalently roughly 52% of the training FLOPs for comparable performance, and releases Moonlight (3B/16B-parameter MoE, 5.7T tokens).
 
 ---
+
+## The GRPO pipeline and where each paper changes it
+
+Papers 2 to 4 are edits of one pipeline. The diagram shows the GRPO training step and marks (purple) the steps they modify. Click a box for details.
+
+{{diagram:59_grpo_family|One GRPO training step. Purple boxes are modified by Dr. GRPO, DAPO or GSPO; the dashed arrow returns the updated policy as the next old policy.}}
+
+### Walking through the diagram, layer by layer
+
+1. **Prompt.** A question with a checkable answer.
+2. **Sample $G$ responses.** The old policy writes $G$ answers to the same prompt (DAPO: 512 prompts times 16 responses $=8192$ responses per rollout step).
+3. **Verifier reward.** A program checks each final answer. DAPO also ramps a penalty for truncated answers between 16,384 and 20,480 tokens.
+4. **Dynamic sampling filter (DAPO).** Groups with all-equal rewards give zero gradient and are discarded and replaced.
+5. **Group advantage.** Each reward is centered on the group mean; GRPO also divides by the std (Dr. GRPO removes that).
+6. **Importance ratio.** New-versus-old probability, per token in GRPO and DAPO, once per whole response in GSPO.
+7. **Clip.** The ratio is limited for stability; DAPO uses an asymmetric range, GSPO tiny ranges.
+8. **Loss aggregation.** Tokens are averaged: per response (GRPO), by a constant (Dr. GRPO), or over all tokens (DAPO).
+9. **Policy-gradient loss.** Positive-advantage responses are made more likely, negative less likely.
+10. **Update policy.** An optimizer step; the result is the old policy for the next rollout.
+
+**How the pieces fit together.** For one prompt the model proposes several answers, a checker scores them, scores are turned into "better or worse than my siblings" numbers, and those numbers weight the log-probability of each answer's tokens. Each paper fixes one weighting step along that line.
 
 ## Paper 2 - Understanding R1-Zero-Like Training: A Critical Perspective, "Dr. GRPO" (arXiv 2503.20783)
 
@@ -96,7 +170,7 @@ Dr. GRPO is obtained by deleting the two marked terms (the paper's Section 3.2),
 - The std term: questions where almost all samples are right or all wrong have a small std, so they get a larger weight. The paper calls this a question-level difficulty bias.
 - After the deletion the objective matches PPO with a Monte-Carlo return and an unbiased baseline. In code, the paper replaces the mask-sum divisor by a constant such as the generation budget.
 
-**Tiny numeric example.** One group of 4 responses with rewards $(1,1,0,0)$ and lengths $(10,40,10,40)$. GRPO advantages are $(1,1,-1,-1)$ (population std 0.5), so the per-token coefficients $\hat A_i/|\mathbf o_i|$ are $(0.1,\ 0.025,\ -0.1,\ -0.025)$: the short correct answer gets 4x the per-token push of the long correct answer, and the long wrong answer is penalized 4x less per token than the short wrong one. Dr. GRPO with a constant divisor of 100: all four coefficients are $\pm0.005$. Difficulty bias with a group of 8: one correct sample gets GRPO advantage $2.646$ versus $0.875$ unnormalized; seven correct gets $0.378$ versus $0.125$.
+**In numbers.** One group of 4 responses with rewards $(1,1,0,0)$ and lengths $(10,40,10,40)$. GRPO advantages are $(1,1,-1,-1)$ (population std 0.5), so the per-token coefficients $\hat A_i/|\mathbf o_i|$ are $(0.1,\ 0.025,\ -0.1,\ -0.025)$: the short correct answer gets 4x the per-token push of the long correct answer, and the long wrong answer is penalized 4x less per token than the short wrong one. Dr. GRPO with a constant divisor of 100: all four coefficients are $\pm0.005$. Difficulty bias with a group of 8: one correct sample gets GRPO advantage $2.646$ versus $0.875$ unnormalized; seven correct gets $0.378$ versus $0.125$. Real-world meaning: a question the model almost always gets wrong gets a $2.646/0.378=7\times$ larger push per correct sample than one it almost always gets right (our arithmetic on this toy group size). Shape check: one $\hat A_i$ per response, shared by all its tokens, so it is a vector of length $G$.
 
 **Reported results (not independently verified).** The paper reports 43.3% on AIME 2024 with a 7B base model using its minimal R1-Zero recipe.
 
@@ -121,7 +195,7 @@ $$\begin{aligned}
 - The single division by $\sum_i|o_i|$ is the **token-level loss**: every token counts equally, so long responses have more total influence (the opposite of GRPO's per-sample averaging).
 - The paper also drops the KL term for long-CoT reasoning, uses a rule-based reward of +1/-1, and adds **Soft Overlong Punishment**: zero penalty up to $L_{\max}-L_{\text{cache}}$, a linear ramp down to $-1$ at $L_{\max}$ (settings: 16,384 expected, 4,096 cache, 20,480 max tokens).
 
-**Tiny numeric example.** Clip-Higher with the paper's numbers: ratio caps $0.01\to0.0120$ and $0.9\to1.08$ at $\varepsilon=0.2$; with $\varepsilon_{\text{high}}=0.28$ the caps become $0.0128$ and $1.152$ (script). Overlong penalty: with $L_{\max}=20480$, $L_{\text{cache}}=4096$, a response of 18,432 tokens gets $\frac{16384-18432}{4096}=-0.5$.
+**In numbers.** Clip-Higher with the paper's numbers: ratio caps $0.01\to0.0120$ and $0.9\to1.08$ at $\varepsilon=0.2$; with $\varepsilon_{\text{high}}=0.28$ the caps become $0.0128$ and $1.152$ (script). Overlong penalty: with $L_{\max}=20480$, $L_{\text{cache}}=4096$, a response of 18,432 tokens gets $\frac{16384-18432}{4096}=-0.5$. Dynamic sampling: groups of 4 with rewards $(1,1,1,1)$ or $(-1,-1,-1,-1)$ have $\hat A=0$ (std 0, handled as no gradient) and are dropped; $(1,-1,-1,1)$ is kept. Token-level loss: responses of 10 and 40 tokens both have per-token weight $1/50=0.02$, so the long one has $4\times$ the total influence. Real scale (paper): prompt batch 512 with 16 responses each is $512\cdot16=8192$ responses per rollout step (our multiplication); generation limit 20,480 tokens.
 
 **Reported results (not independently verified).** 50 points on AIME 2024 with Qwen2.5-32B base, compared with 47 for DeepSeek-R1-Zero-Qwen-32B, using 50% of the training steps (paper's abstract and introduction).
 
@@ -148,7 +222,7 @@ s_i(\theta) &= \Bigg(\frac{\pi_\theta(y_i\mid x)}{\pi_{\theta_{\text{old}}}(y_i\
 - Gradient view (paper eq. 10 vs 12): GRPO weights each token's log-likelihood gradient by its own ratio, which varies from token to token; GSPO weights all tokens in a response equally by $s_i$.
 - The paper also gives a token-level variant, GSPO-token, that is numerically identical when advantages are equal across tokens and allows per-token advantages.
 
-**Tiny numeric example.** Four tokens with ratios $(1.3,\ 0.9,\ 1.1,\ 0.8)$. The full-sequence ratio is $1.3\cdot0.9\cdot1.1\cdot0.8=1.0296$ and $s=1.0296^{1/4}=1.0073$. GRPO-style clipping at $\varepsilon=0.2$ with positive advantage flags the first token alone; GSPO with the right range $4\times10^{-4}$ would flag the entire response since $1.0073>1.0004$. Variance check (toy: each token log-ratio $\sim\mathcal N(0,0.05^2)$): the standard deviation of the raw sequence ratio is 0.161, 0.607, 10.759 at lengths 10, 100, 1000, while the length-normalized $s$ has 0.0157, 0.0050, 0.0016.
+**In numbers.** Four tokens with ratios $(1.3,\ 0.9,\ 1.1,\ 0.8)$. The full-sequence ratio is $1.3\cdot0.9\cdot1.1\cdot0.8=1.0296$ and $s=1.0296^{1/4}=1.0073$. GRPO-style clipping at $\varepsilon=0.2$ with positive advantage flags the first token alone; GSPO with the right range $4\times10^{-4}$ would flag the entire response since $1.0073>1.0004$. Variance check (toy: each token log-ratio $\sim\mathcal N(0,0.05^2)$): the standard deviation of the raw sequence ratio is 0.161, 0.607, 10.759 at lengths 10, 100, 1000, while the length-normalized $s$ has 0.0157, 0.0050, 0.0016.
 
 **Reported results (not independently verified).** Experiments on a cold-start model fine-tuned from Qwen3-30B-A3B-Base; GSPO shows higher training efficiency than GRPO under the same compute (curves only; we quote no numbers).
 
@@ -176,9 +250,27 @@ I_{t,s} &= \sum_{j=1}^{H^I} w^I_{t,j}\cdot\mathrm{ReLU}\big(\mathbf q^I_{t,j}\cd
 - $\mathcal L^I$ (sparse stage): the same imitation, restricted to the selected tokens; the indexer input is detached so it learns only from this loss while the main model learns only from the language-modeling loss.
 - Cost: core attention goes from $O(L^2)$ to $O(Lk)$; the indexer is still $O(L^2)$ but much cheaper than MLA per the paper.
 
-**Tiny numeric example.** Indexer with 2 heads, weights $(0.5,1.0)$, head dot products for token $A$: $(2,-1)$ gives $I=0.5\cdot2+1.0\cdot0=1.0$ (ReLU kills $-1$); for token $B$: $(-3,4)$ gives $I=0+4=4.0$, so $B$ ranks higher. Distribution matching: a true attention $p=(0.7,0.2,0.1)$ versus indexer scores $(2,0,-1)$ whose softmax is $(0.844,0.114,0.042)$ has $D_{KL}=0.068$, and the loss is 0 if the indexer scores equal $\log p$. Training budgets quoted in the paper: warm-up 1000 steps of 16 sequences of 128K tokens (2.1B tokens, learning rate $10^{-3}$); sparse stage 15,000 steps of 480 sequences (943.7B tokens, learning rate $7.3\times10^{-6}$).
+**In numbers.** Indexer with 2 heads, weights $(0.5,1.0)$, head dot products for token $A$: $(2,-1)$ gives $I=0.5\cdot2+1.0\cdot0=1.0$ (ReLU kills $-1$); for token $B$: $(-3,4)$ gives $I=0+4=4.0$, so $B$ ranks higher. Distribution matching: a true attention $p=(0.7,0.2,0.1)$ versus indexer scores $(2,0,-1)$ whose softmax is $(0.844,0.114,0.042)$ has $D_{KL}=0.068$, and the loss is 0 if the indexer scores equal $\log p$. Training budgets quoted in the paper: warm-up 1000 steps of 16 sequences of 128K tokens (2.1B tokens, learning rate $10^{-3}$); sparse stage 15,000 steps of 480 sequences (943.7B tokens, learning rate $7.3\times10^{-6}$).
 
-**Reported results (not independently verified).** The paper says benchmark performance of V3.2-Exp is on par with V3.1-Terminus and reports an "end-to-end speedup in long-context scenarios" without a single headline number we quote here. Plain arithmetic: at position 131,072 a query attends to 2,048 instead of 131,072 entries, a 64x reduction in per-query attended tokens, not a measured speedup.
+{{diagram:59_dsa|DeepSeek Sparse Attention: the lightning indexer scores earlier tokens, top-k selects, attention reads only the selection; the bottom half shows how the indexer is trained.}}
+
+### Walking through the diagram, layer by layer
+
+1. **Query token $\mathbf h_t$.** The token being processed now.
+2. **Earlier tokens.** Their MLA latent key-value entries $\mathbf c_s$ and indexer keys $\mathbf k^I_s$.
+3. **Lightning indexer.** A few tiny heads compute cheap query-key products (FP8 capable).
+4. **Index scores.** ReLU of each product, weighted and summed over heads: one score per earlier token.
+5. **Top-$k$.** Keep the $k=2048$ highest scores.
+6. **Sparse attention.** Ordinary attention, only over the selected entries, in MLA's MQA mode.
+7. **Output $\mathbf u_t$.** Goes on to the rest of the block.
+8. **Main attention $p_t$ (training only).** The dense attention summed over heads and normalized: the teacher.
+9. **Softmax of the scores.** The indexer as a probability distribution.
+10. **KL loss.** Pulls the indexer's distribution toward the teacher's.
+11. **Separate optimization.** The indexer learns only from the KL loss; the main model only from the language-modeling loss.
+
+**How the pieces fit together.** For one token, a cheap scorer picks 2048 candidates, the real attention reads just those and the answer continues down the network. During training the scorer is taught by comparison with what full attention would have read.
+
+**Reported results (not independently verified).** The paper says benchmark performance of V3.2-Exp is on par with V3.1-Terminus and reports an "end-to-end speedup in long-context scenarios" without a single headline number we quote here. Plain arithmetic: at position 131,072 a query attends to 2,048 instead of 131,072 entries, a 64x reduction in per-query attended tokens, not a measured speedup. Real-world cost (our arithmetic, indexer cost excluded): summed over a whole causal 131,072-token sequence, dense attention scores $\approx131072\cdot131073/2=8.59\times10^9$ query-key pairs per head-layer versus about $2.66\times10^8$ with top-2048 (the first 2048 tokens are still dense), a $32\times$ reduction; the indexer adds its own $O(L^2)$ term, which the paper says is much cheaper.
 
 ---
 

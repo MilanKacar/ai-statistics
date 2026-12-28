@@ -1,0 +1,31 @@
+<svg viewBox="0 0 360 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="GRPO training pipeline and where Dr. GRPO, DAPO and GSPO modify it">
+  <g class="layer" data-layer="prompt"><rect class="blk blk-io" x="60" y="10" width="240" height="34" rx="9"/><text class="lbl" x="180" y="31">Prompt q (with answer a)</text></g>
+  <path class="arrow" d="M180 44 V66"/>
+  <g class="layer" data-layer="rollout"><rect class="blk blk-attn" x="40" y="66" width="280" height="46" rx="9"/><text class="lbl" x="180" y="85">Sample G responses o_i</text><text class="sub" x="180" y="101">from the old policy</text></g>
+  <path class="arrow" d="M180 112 V136"/>
+  <g class="layer" data-layer="reward"><rect class="blk blk-moe" x="40" y="136" width="200" height="46" rx="9"/><text class="lbl" x="140" y="155">Verifier reward R_i</text><text class="sub" x="140" y="171">+ soft overlong penalty</text></g>
+  <text class="tag" x="250" y="163">DAPO</text>
+  <path class="arrow" d="M140 182 V206"/>
+  <g class="layer" data-layer="filter"><rect class="blk blk-moe" x="40" y="206" width="200" height="46" rx="9"/><text class="lbl" x="140" y="225">Dynamic sampling filter</text><text class="sub" x="140" y="241">drop all-right, all-wrong</text></g>
+  <text class="tag" x="250" y="233">DAPO</text>
+  <path class="arrow" d="M140 252 V276"/>
+  <g class="layer" data-layer="adv"><rect class="blk blk-moe" x="40" y="276" width="200" height="46" rx="9"/><text class="lbl" x="140" y="295">Group advantage A_i</text><text class="sub" x="140" y="311">(R_i - mean) / std ?</text></g>
+  <text class="tag" x="250" y="303">Dr.GRPO</text>
+  <path class="arrow" d="M140 322 V346"/>
+  <g class="layer" data-layer="ratio"><rect class="blk blk-moe" x="40" y="346" width="200" height="56" rx="9"/><text class="lbl" x="140" y="365">Importance ratio</text><text class="sub" x="140" y="381">token rho_it, or</text><text class="sub" x="140" y="394">sequence s_i</text></g>
+  <text class="tag" x="250" y="378">GSPO</text>
+  <path class="arrow" d="M140 402 V426"/>
+  <g class="layer" data-layer="clip"><rect class="blk blk-moe" x="40" y="426" width="200" height="46" rx="9"/><text class="lbl" x="140" y="445">Clip the ratio</text><text class="sub" x="140" y="461">eps_low, eps_high</text></g>
+  <text class="tag" x="250" y="453">DAPO</text>
+  <path class="arrow" d="M140 472 V496"/>
+  <g class="layer" data-layer="agg"><rect class="blk blk-moe" x="40" y="496" width="200" height="56" rx="9"/><text class="lbl" x="140" y="515">Aggregate the loss</text><text class="sub" x="140" y="531">1/|o_i|, constant, or</text><text class="sub" x="140" y="544">1/sum|o_i|</text></g>
+  <text class="tag" x="250" y="519">Dr.GRPO</text>
+  <text class="tag" x="250" y="535">DAPO</text>
+  <path class="arrow" d="M140 552 V580"/>
+  <g class="layer" data-layer="loss"><rect class="blk blk-loss" x="40" y="580" width="200" height="40" rx="9"/><text class="lbl" x="140" y="604">Policy-gradient loss</text></g>
+  <path class="arrow" d="M140 620 V648"/>
+  <g class="layer" data-layer="update"><rect class="blk blk-norm" x="40" y="648" width="200" height="34" rx="8"/><text class="lbl" x="140" y="669">Update policy</text></g>
+  <path class="skip" d="M240 665 H328 V89 H320"/>
+  <text class="tag" x="10" y="712">Purple boxes are the steps these papers change.</text>
+  <text class="tag" x="10" y="730">GRPO itself: std division, 1/|o_i|, token ratio.</text>
+</svg>

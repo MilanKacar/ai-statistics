@@ -140,3 +140,30 @@ for name, nh_, dh_, l_, dc_, dr_ in [("DeepSeek-V2 (n_h=128,d_h=128,d_c=512,d_hR
         print(f"  {k_} cache for ONE 128K-token sequence: {c_[k_]*2*131072/2**30:7.1f} GiB (2 bytes/element)")
     print(f"  MHA / MLA ratio = {c_['MHA']/c_['MLA']:.1f}x   (the GQA row uses an illustrative n_g=8)")
 print("Paper rule: d_c=4 d_h, d_h^R=d_h/2  ->  (d_c+d_h^R) l = 4.5 d_h l  = GQA with n_g =", 4.5 / 2, "groups")
+
+# ---------------------------------------------------------------------------
+print("\n=== Part 5: the 'In numbers' examples used in the chapter ===")
+# (a) one head, d_h=2, three cached tokens "the cat sat", query from "sat"
+q = np.array([1., 0.]); K = np.array([[1., 0.], [0., 1.], [1., 1.]]); V = np.array([[1., 0.], [0., 1.], [1., 1.]])
+sc = K @ q / np.sqrt(2); a = softmax(sc)
+print("(a) scores/sqrt(d_h) =", np.round(sc, 4), " weights =", np.round(a, 4), " output =", np.round(a @ V, 4))
+print("    cache per layer for n_h=2, d_h=2, 3 tokens:", 2 * 2 * 2 * 3, "numbers")
+# (b) toy compression d=4 -> d_c=2
+h = np.array([1., 2., 0., 1.]); WDKV_t = np.array([[1, 0, 1, 0], [0, 1, 0, 1.]])
+WUK_t = np.array([[1, 0], [0, 1], [1, 1], [1, -1.]]); WUV_t = np.array([[2, 0], [0, 2], [1, 0], [0, 1.]])
+c_t = WDKV_t @ h
+print("(b) c =", c_t, " k =", WUK_t @ c_t, " v =", WUV_t @ c_t, " stored 2 numbers instead of", 4 + 4)
+# (c) real-scale cost of scoring ONE new token against t cached tokens (content part only)
+nhdh, dc_, nh_, t_ = 128 * 128, 512, 128, 4096
+naive = nhdh * dc_ * t_                       # rebuild all keys from latents
+absorbed = nh_ * 128 * dc_ + t_ * nh_ * dc_   # build absorbed queries once + latent dot products
+print(f"(c) multiply-adds, t={t_}: rebuild keys {naive:,}  vs absorbed {absorbed:,}  ratio {naive/absorbed:.1f}x")
+# (d) RoPE: 2-D, 30 degrees per position, q = k = (1,0): score depends only on the gap
+for g in range(4):
+    th = np.deg2rad(30) * g
+    print(f"(d) gap {g}: score = {np.cos(th):.4f}")
+# (e) per-layer cache numbers at the paper widths
+print("(e) per layer, n_h=128, d_h=128:", dict(MHA=2*128*128, GQA_8groups=2*8*128, MQA=2*128, MLA=512+64))
+print("    scale sqrt(d_h+d_h^R) =", round(np.sqrt(192), 3), " vs sqrt(d_h) =", round(np.sqrt(128), 3))
+print("    latent reduction h->c^KV: 7168/512 =", 7168 / 512, " (V2 d=5120:", round(5120 / 512, 1), ")")
+print("    V3 cache for 128K tokens, MLA:", round(35136 * 2 * 131072 / 2**30, 2), "GiB;  80 GB card holds about", int(80e9 / (35136 * 2 * 131072)), "such sequences (cache only, 2 bytes/element)")

@@ -1,0 +1,61 @@
+ID: sel
+TITLE: Selection computes the per-token parameters
+SHAPE: $x_t\to(\Delta_t,B_t,C_t)$
+DOES: For every token a small projection produces its own step size and input/output vectors. Example: a "noise" token gets $\Delta\approx0.0025$, an important token $\Delta\approx6$ (toy values used by the chapter script).
+MATH: $B_t=\mathsf{Linear}_N(x_t),\ C_t=\mathsf{Linear}_N(x_t),\ \Delta_t=\mathsf{softplus}(\cdots+\mathsf{Linear}_1(x_t))$
+CONNECTS: Feeds the discretisation (for $\Delta_t,B_t$) and the readout (for $C_t$, dashed line on the right).
+WHY: In the time-invariant model these three would be constants; here they change at every step, so the model chooses what to keep.
+---
+ID: disc
+TITLE: Discretisation
+SHAPE: $(\Delta_t,A,B_t)\to(\bar A_t,\bar B_t)$
+DOES: Turns the continuous system into one step of the recurrence. Example ($A=-1$): $\Delta=0.1$ gives $\bar A=0.9048$ (remember 90% of the state per step, half-life 6.9 steps); $\Delta=6$ gives $\bar A=0.0025$ (almost a full reset).
+MATH: $\bar A_t=\exp(\Delta_tA),\quad \bar B_t=(\Delta_tA)^{-1}(\exp(\Delta_tA)-I)\Delta_tB_t$
+CONNECTS: Receives $\Delta_t,B_t$; supplies $\bar A_t,\bar B_t$ to each step.
+WHY: Large $\Delta$ = reset and focus on this token; small $\Delta$ = persist and ignore it.
+---
+ID: h0
+TITLE: Initial state
+SHAPE: $h_0\in\mathbb{R}^{N}$ per channel
+DOES: The notebook starts empty (zeros).
+CONNECTS: First input to step 1 through $\bar A_1$.
+WHY: Nothing has been read yet.
+---
+ID: step1
+TITLE: Step 1
+SHAPE: $h_1\in\mathbb{R}^N,\ y_1\in\mathbb{R}$ per channel
+DOES: Shrinks the old state by $\bar A_1$, writes the token via $\bar B_1x_1$, reads out with $C_1$. Example (time-invariant chapter toy): $h_1=(0.3935,0.3161)$, $y_1=0.7095$.
+MATH: $h_1=\bar A_1h_0+\bar B_1x_1,\quad y_1=C_1h_1$
+CONNECTS: Gets $h_0$ and $x_1$; passes $h_1$ down to step 2 and $y_1$ to the output.
+WHY: The first instance of the loop.
+---
+ID: step2
+TITLE: Step 2
+SHAPE: same
+DOES: The same operation with token 2's own parameters. Example: $h_2=(0.2387,0.1163)$, $y_2=0.3549$ for input $x_2=0$: the state just decays.
+MATH: $h_2=\bar A_2h_1+\bar B_2x_2,\quad y_2=C_2h_2$
+CONNECTS: Takes $h_1$ from above; passes $h_2$ on.
+WHY: Because $\bar A_2$ may differ from $\bar A_1$ this is not a convolution any more.
+---
+ID: step3
+TITLE: Step 3
+SHAPE: same
+DOES: Repeats. Example: input $x_3=2$ gives $h_3=(0.9317,0.6749)$, $y_3=1.6066$. The weight of $x_1$ in $y_3$ is $C\bar A^2\bar B=0.1875$ in the time-invariant toy.
+MATH: $h_3=\bar A_3h_2+\bar B_3x_3,\quad y_3=C_3h_3$
+CONNECTS: Takes $h_2$; the chain continues for $L$ steps.
+WHY: One fixed-size state is carried instead of storing all tokens.
+---
+ID: scan
+TITLE: Parallel scan
+SHAPE: $L$ pairs $(a_t,b_t)\to L$ prefix states
+DOES: Instead of $L$ sequential steps, step maps are composed in a balanced tree. Example: composing $(0.5,1)$ then $(0.8,2)$ gives $(0.4,2.8)$; $L=37$ steps need $\lceil\log_2 37\rceil=6$ rounds.
+MATH: $(a_2,b_2)\circ(a_1,b_1)=(a_2a_1,\ a_2b_1+b_2)$
+CONNECTS: Equivalent to the unrolled loop above; the paper's hardware-aware kernel runs it in SRAM.
+WHY: Selectivity removes the convolution shortcut; the scan restores parallelism.
+---
+ID: out
+TITLE: Outputs
+SHAPE: $y\in\mathbb{R}^{L}$ per channel
+DOES: The full output sequence, then back to the Mamba block diagram (gate and output projection).
+CONNECTS: To the elementwise product with the gate branch.
+WHY: The SSM is a sequence-to-sequence layer: same length in and out.

@@ -1,0 +1,29 @@
+<svg viewBox="0 0 360 604" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FlashAttention forward pass: tiled loops moving blocks between HBM and on-chip SRAM">
+  <g class="layer" data-layer="hbm"><rect class="blk blk-io" x="40" y="10" width="280" height="42" rx="9"/><text class="lbl" x="180" y="29">HBM (slow, big)</text><text class="sub" x="180" y="44">Q, K, V, O (N x d); m, l (N)</text></g>
+  <path class="arrow" d="M180 52 V70"/>
+  <g class="layer" data-layer="outer"><rect class="blk blk-norm" x="100" y="70" width="160" height="30" rx="8"/><text class="lbl" x="180" y="90">Outer loop j = 1..Tc</text></g>
+  <rect class="group" x="24" y="108" width="312" height="388" rx="12"/>
+  <text class="tag" x="32" y="124">SRAM</text>
+  <path class="arrow" d="M180 100 V120"/>
+  <g class="layer" data-layer="load_kv"><rect class="blk blk-mem" x="70" y="120" width="220" height="36" rx="8"/><text class="lbl" x="180" y="139">Load K_j, V_j to SRAM</text><text class="sub" x="180" y="151">Bc rows each</text></g>
+  <path class="arrow" d="M180 156 V172"/>
+  <g class="layer" data-layer="inner"><rect class="blk blk-norm" x="95" y="172" width="170" height="30" rx="8"/><text class="lbl" x="180" y="192">Inner loop i = 1..Tr</text></g>
+  <path class="arrow" d="M180 202 V218"/>
+  <g class="layer" data-layer="load_q"><rect class="blk blk-mem" x="70" y="218" width="220" height="36" rx="8"/><text class="lbl" x="180" y="237">Load Q_i, O_i, l_i, m_i</text><text class="sub" x="180" y="249">Br rows each</text></g>
+  <path class="arrow" d="M180 254 V272"/>
+  <g class="layer" data-layer="scores"><rect class="blk blk-attn" x="70" y="272" width="220" height="40" rx="9"/><text class="lbl" x="180" y="291">S_ij = Q_i K_j^T</text><text class="sub" x="180" y="305">Br x Bc tile, on chip only</text></g>
+  <path class="arrow" d="M180 312 V328"/>
+  <g class="layer" data-layer="blockstats"><rect class="blk blk-ffn" x="70" y="328" width="220" height="40" rx="9"/><text class="lbl" x="180" y="347">m~, P~ = exp(S - m~), l~</text><text class="sub" x="180" y="361">this block's max and sums</text></g>
+  <path class="arrow" d="M180 368 V384"/>
+  <g class="layer" data-layer="newstats"><rect class="blk blk-ffn" x="70" y="384" width="220" height="40" rx="9"/><text class="lbl" x="180" y="403">m_new, l_new</text><text class="sub" x="180" y="417">merge with running m, l</text></g>
+  <path class="arrow" d="M180 424 V438"/>
+  <g class="layer" data-layer="update"><rect class="blk blk-attn" x="50" y="438" width="260" height="48" rx="9"/><text class="lbl" x="180" y="457">Rescale old O_i, add P~ V_j</text><text class="sub" x="180" y="471">then divide by l_new</text></g>
+  <path class="arrow" d="M180 486 V508"/>
+  <g class="layer" data-layer="write"><rect class="blk blk-io" x="60" y="508" width="240" height="36" rx="8"/><text class="lbl" x="180" y="527">Write O_i, l_i, m_i to HBM</text><text class="sub" x="180" y="539">only O(N) values leave</text></g>
+  <path class="skip" d="M300 526 H348 V187 H265"/>
+  <text class="tag" x="304" y="560">next i</text>
+  <path class="skip" d="M60 526 H14 V85 H100"/>
+  <text class="tag" x="18" y="560">next j</text>
+  <path class="arrow" d="M180 544 V566"/>
+  <g class="layer" data-layer="result"><rect class="blk blk-io" x="50" y="566" width="260" height="30" rx="8"/><text class="lbl" x="180" y="586">O = softmax(Q K^T) V</text></g>
+</svg>

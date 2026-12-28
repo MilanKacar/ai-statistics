@@ -61,3 +61,36 @@ C) Rule-based accuracy rewards
 D) Rejection sampling
 ANSWER: B
 WHY: Appendix G.2 describes PRM (hard to define steps, hard to label, reward hacking) and MCTS (huge token search space, hard value model). The authors caution that this does not imply they cannot work.
+---
+Q: In the R1 pipeline diagram, which dataset is derived from R1-Zero's own outputs?
+A) The 800k rejection-sampled set
+B) The cold-start data of thousands of long chains of thought
+C) The helpfulness preference pairs
+D) The AIME test set
+ANSWER: B
+WHY: The paper describes humans rewriting raw R1-Zero traces into a conversational style, then an LLM extending it, then human verification. The 800k set is sampled later from an RL checkpoint.
+---
+Q: Which stage uses learned reward models, and for which prompts?
+A) R1-Zero, for maths prompts
+B) The cold-start SFT, for code prompts
+C) Distillation, for all prompts
+D) The final RL stage, for general (non-reasoning) prompts such as helpfulness and harmlessness
+ANSWER: D
+WHY: Reasoning prompts keep rule-based rewards in every RL stage; helpfulness and safety reward models are added for general data in the last stage, and only for its final 400 of 1,700 steps.
+---
+Q: R1-Zero samples 16 outputs per question, 32 questions per step, with 10,400 steps. How many outputs were sampled in total?
+A) 332,800
+B) 16,384
+C) 5,324,800
+D) 8,192
+ANSWER: C
+WHY: $32\times16=512$ outputs per step, times $10{,}400$ steps is $5{,}324{,}800$. Option A is the number of question draws ($32\times10{,}400$).
+---
+Q: Rewards in a group are $(2,1,1,0)$. They are rescaled to $3r+5$. What happens to the GRPO advantages?
+A) They are unchanged, because the z-score removes shift and positive scale
+B) They triple
+C) They shift by 5
+D) They flip sign
+ANSWER: A
+WHY: Mean becomes $3\,\text{mean}+5$ and std becomes $3\,\text{std}$, so each $(r_i'-\text{mean}')/\text{std}'$ equals the original advantage.
+

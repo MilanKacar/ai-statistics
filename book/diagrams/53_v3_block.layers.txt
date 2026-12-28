@@ -1,0 +1,98 @@
+ID: tokens
+TITLE: Input tokens
+SHAPE: $(T,)$ integer ids
+DOES: The text, cut into word pieces. Example: "the cat sat" becomes three ids. Training uses sequences up to 4K tokens (paper: maximum sequence length 4K during pre-training).
+CONNECTS: Goes to the embedding layer.
+WHY: The model works on numbers, not letters.
+---
+ID: embed
+TITLE: Embedding
+SHAPE: $(T,)\to(T,d)$; paper config $d=7168$
+DOES: Looks up one vector of $d$ numbers per token. Example: 3 tokens become a $3\times7168$ table, about 43 KB at 2 bytes (my arithmetic). The embedding is shared with the multi-token-prediction module.
+CONNECTS: Feeds the first block; also read by the MTP module.
+WHY: Turns ids into vectors that can be added, rotated and projected.
+---
+ID: norm1
+TITLE: RMSNorm before attention
+SHAPE: $(T,d)\to(T,d)$
+DOES: Rescales each token vector to unit typical size. Example: $(3,4)$ has root mean square $\sqrt{(9+16)/2}=3.54$, so it becomes about $(0.85,1.13)$ before learned gains. Placement note: the report's text mentions RMSNorm operations and extra RMSNorms after the compressed latents, but I could not verify the exact pre-norm placement from the text alone (it is drawn in the report's architecture figure).
+MATH: $\operatorname{RMSNorm}(x)=x/\sqrt{\tfrac1d\sum_ix_i^2+\epsilon}\odot g$
+CONNECTS: Input is the residual stream; output feeds MLA.
+WHY: Keeps activations in a range where deep stacks train stably.
+---
+ID: mla
+TITLE: Multi-head Latent Attention
+SHAPE: $(T,d)\to(T,d)$
+DOES: Attention with a compressed KV cache (previous chapter). Per token and layer it stores a 512-number latent plus a 64-number RoPE key. Example: $61\cdot576=35{,}136$ numbers per token over all layers (my arithmetic from paper config).
+MATH: $\mathbf u_t=W^O[\mathbf o_{t,1};\dots;\mathbf o_{t,n_h}]$
+CONNECTS: Input from RMSNorm; output goes to the first residual add.
+WHY: Makes long context and large batches affordable at inference.
+---
+ID: add1
+TITLE: Residual add after attention
+SHAPE: $(T,d)+(T,d)\to(T,d)$
+DOES: Adds the attention output to the block input. Example: input $(1,2)$ plus attention output $(0.5,-1)$ gives $(1.5,1)$.
+CONNECTS: Takes the dashed skip path from the block input and the MLA output.
+WHY: Gives gradients a direct path and lets each layer make small edits.
+---
+ID: norm2
+TITLE: RMSNorm before the MoE layer
+SHAPE: $(T,d)\to(T,d)$
+DOES: Same operation as before, on the stream after attention. It feeds both the router and every expert. See the placement note above.
+CONNECTS: Output goes to the router and to the experts (shared and routed).
+WHY: Same stabilisation as before.
+---
+ID: router
+TITLE: Router (affinities and top-K)
+SHAPE: $(d,)\to(N_r,)$ scores; paper config $N_r=256$, $K_r=8$
+DOES: Scores each routed expert for this token with a sigmoid, then picks the $K_r$ best by score plus bias. Toy example, 4 experts, $K_r=2$: $\mathbf u^T\mathbf e=(2,0.5,-1,1.5)$ gives $s=(0.8808,0.6225,0.2689,0.8176)$; experts 1 and 4 win.
+MATH: $s_{i,t}=\operatorname{Sigmoid}(\mathbf u_t^T\mathbf e_i)$
+CONNECTS: Input from RMSNorm; selection goes to the routed experts and the gates to the combine step.
+WHY: Without a router every token would use every expert and the compute saving disappears.
+---
+ID: bias
+TITLE: Load-balancing bias $b_i$
+SHAPE: one number per routed expert
+DOES: Added to $s_i$ only when ranking experts; after each training step it moves by $\pm\gamma$ depending on whether the expert was over or under loaded. Example: $\gamma=0.001$, so moving a bias by 0.1 takes 100 steps of the same sign. Paper config: $\gamma=0.001$ for the first 14.3T tokens, then 0.
+MATH: $g'_{i,t}=s_{i,t}$ if $s_{i,t}+b_i\in\operatorname{Topk}(\{s_{j,t}+b_j\},K_r)$
+CONNECTS: Feeds only the top-K selection, not the gate value.
+WHY: Balances expert load without adding a loss term that hurts quality.
+---
+ID: shared
+TITLE: Shared expert
+SHAPE: $(T,d)\to(T,d)$; paper config: 1 shared expert, intermediate width 2048
+DOES: A feed-forward network that every token goes through. If an expert is a three-matrix gated FFN (my assumption, not verified in the text), it has $3\cdot7168\cdot2048=44{,}040{,}192$ weights.
+MATH: $\sum_{i=1}^{N_s}\operatorname{FFN}^{(s)}_i(\mathbf u_t)$
+CONNECTS: Input from RMSNorm; output added in the combine step.
+WHY: Holds common knowledge so the routed experts can specialise.
+---
+ID: routed
+TITLE: Routed experts
+SHAPE: $N_r=256$ experts, 8 run per token
+DOES: Only the selected experts compute. With the same assumption of 44.0M weights each, one layer holds $256\cdot44.0\text{M}=11.27$B routed weights but a token uses only $8\cdot44.0\text{M}=352$M of them. Across 58 MoE layers, routed weights come to about 654B, close to the reported 671B total (my arithmetic).
+MATH: $\sum_{i=1}^{N_r}g_{i,t}\operatorname{FFN}^{(r)}_i(\mathbf u_t)$
+CONNECTS: Selected by the router; outputs weighted by gates and summed.
+WHY: Lots of capacity, small per-token compute: the paper reports 37B of 671B parameters active per token.
+---
+ID: combine
+TITLE: Gate-weighted sum
+SHAPE: $(T,d)\to(T,d)$
+DOES: Multiplies each selected routed expert's output by its gate and adds the shared experts. Toy example: raw scores $0.8808$ and $0.8176$ become gates $0.5186$ and $0.4814$ after normalising among the selected experts.
+MATH: $g_{i,t}=g'_{i,t}/\sum_jg'_{j,t}$
+CONNECTS: Gate values come from the raw $s_i$, never from $s_i+b_i$.
+WHY: Normalisation keeps the total weight at 1 with sigmoid scores.
+---
+ID: add2
+TITLE: Residual add after the MoE layer
+SHAPE: $(T,d)+(T,d)\to(T,d)$
+DOES: Adds the layer output to the stream (the paper's formula starts with $\mathbf u_t+\dots$). The result goes to the next layer. The paper uses 61 layers; the first three use a dense FFN, the other 58 use MoE.
+MATH: $\mathbf h_t'=\mathbf u_t+\sum_i\operatorname{FFN}^{(s)}_i+\sum_ig_{i,t}\operatorname{FFN}^{(r)}_i$
+CONNECTS: Skip path from after attention, and the combined expert output.
+WHY: Same gradient highway as above.
+---
+ID: head
+TITLE: Output head
+SHAPE: $(T,d)\to(T,V)$
+DOES: Turns the last vector into one score per vocabulary word, then softmax gives next-token probabilities. Example: scores $(2,1,0)$ give probabilities $(0.665,0.245,0.090)$. The head is shared with the multi-token-prediction module.
+CONNECTS: Input from the last block; output to the loss or to sampling.
+WHY: This is where the model finally says which token comes next.

@@ -61,3 +61,35 @@ C) Base weights stored in 4 bits (NF4) and frozen; 16-bit adapters updated
 D) Only the optimizer states are 4-bit
 ANSWER: C
 WHY: The frozen base model uses the 4-bit storage type and is dequantized to BFloat16 for compute; gradients flow through it but only the 16-bit LoRA adapters are updated.
+---
+Q: In the LoRA diagram, a layer has $d=4096$ outputs and $k=1024$ inputs and uses $r=8$. What are the shapes of $B$ and $A$, and how many trainable numbers is that?
+A) $B$: $8\times4096$, $A$: $1024\times8$; 40,960 numbers
+B) $B$: $4096\times8$, $A$: $8\times1024$; 40,960 numbers
+C) $B$: $4096\times8$, $A$: $8\times1024$; 4,194,304 numbers
+D) $B$: $4096\times1024$, $A$: $8\times8$; 32,832 numbers
+ANSWER: B
+WHY: $A$ squeezes the $k=1024$ input to $r=8$, so it is $8\times1024$; $B$ expands $r=8$ back to $d=4096$, so it is $4096\times8$. Total $r(d+k)=8\times5120=40{,}960$. Option C is the full matrix $dk$.
+---
+Q: In the LoRA diagram at step zero ($B=0$), which gradient is nonzero?
+A) Both $\partial L/\partial A$ and $\partial L/\partial B$
+B) Only $\partial L/\partial A$
+C) Only $\partial L/\partial B$
+D) Neither, so training cannot start
+ANSWER: C
+WHY: $\partial L/\partial B=\tfrac{\alpha}{r}\,g\,(Ax)^\top$ does not contain $B$, while $\partial L/\partial A=\tfrac{\alpha}{r}B^\top g\,x^\top$ is zero when $B=0$. After the first update $B\neq0$ and $A$ learns too.
+---
+Q: In the QLoRA diagram, when does the doubleDequant block produce 16-bit weights, and what happens to the 4-bit codes?
+A) Once before training; the 4-bit codes are then deleted
+B) Just in time for each matrix multiply; the 4-bit codes stay in memory and are never updated
+C) Only at the end of training, to export the model
+D) Never; the matrix multiply runs directly in 4-bit
+ANSWER: B
+WHY: Storage is 4-bit, compute is BFloat16. The weights are dequantized when needed, while the stored NF4 codes (and their constants) stay frozen.
+---
+Q: Weights only, a 7B-parameter model stored as NF4 with double quantization (4.127 bits per parameter) needs about how much memory?
+A) 14.0 GB
+B) 7.0 GB
+C) 3.61 GB
+D) 0.88 GB
+ANSWER: C
+WHY: $7\times10^{9}\times4.127/8\approx3.61\times10^{9}$ bytes. Option A is the 16-bit size ($7\times10^9\times2$ bytes).

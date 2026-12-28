@@ -1,0 +1,31 @@
+<svg viewBox="0 0 360 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MLA data flow for one token: down-projection to a cached latent, decoupled RoPE key, queries, attention, output projection">
+  <g class="layer" data-layer="input"><rect class="blk blk-io" x="100" y="8" width="160" height="34" rx="9"/><text class="lbl" x="180" y="25">h_t</text><text class="sub" x="180" y="38">hidden state, size d</text></g>
+  <path class="arrow" d="M120 42 V60"/>
+  <path class="arrow" d="M230 42 V60"/>
+  <path class="arrow" d="M255 42 V50 H311 V60"/>
+  <g class="layer" data-layer="cq"><rect class="blk blk-attn" x="10" y="60" width="160" height="32" rx="8"/><text class="lbl" x="90" y="75">c^Q (query latent)</text><text class="sub" x="90" y="88">W^DQ h_t, size d_c'</text></g>
+  <g class="layer" data-layer="kr"><rect class="blk blk-mem" x="190" y="60" width="75" height="32" rx="8"/><text class="lbl" x="227" y="75">k^R</text><text class="sub" x="227" y="88">CACHED</text></g>
+  <g class="layer" data-layer="ckv"><rect class="blk blk-mem" x="273" y="60" width="77" height="32" rx="8"/><text class="lbl" x="311" y="75">c^KV</text><text class="sub" x="311" y="88">CACHED</text></g>
+  <path class="arrow" d="M50 92 V108"/>
+  <path class="arrow" d="M132 92 V108"/>
+  <path class="arrow" d="M290 92 V100 H227 V108"/>
+  <path class="arrow" d="M311 92 V108"/>
+  <path class="skip" d="M190 76 H180 V172 H190"/>
+  <g class="layer" data-layer="qc"><rect class="blk blk-attn" x="10" y="108" width="78" height="32" rx="8"/><text class="lbl" x="49" y="123">q^C</text><text class="sub" x="49" y="136">W^UQ c^Q</text></g>
+  <g class="layer" data-layer="qr"><rect class="blk blk-attn" x="94" y="108" width="76" height="32" rx="8"/><text class="lbl" x="132" y="123">q^R</text><text class="sub" x="132" y="136">RoPE</text></g>
+  <g class="layer" data-layer="kc"><rect class="blk blk-attn" x="190" y="108" width="75" height="32" rx="8"/><text class="lbl" x="227" y="123">k^C</text><text class="sub" x="227" y="136">W^UK c^KV</text></g>
+  <g class="layer" data-layer="vc"><rect class="blk blk-ffn" x="273" y="108" width="77" height="32" rx="8"/><text class="lbl" x="311" y="123">v^C</text><text class="sub" x="311" y="136">W^UV c^KV</text></g>
+  <path class="arrow" d="M50 140 V156"/>
+  <path class="arrow" d="M132 140 V156"/>
+  <path class="arrow" d="M227 140 V156"/>
+  <g class="layer" data-layer="concat_q"><rect class="blk blk-attn" x="10" y="156" width="160" height="32" rx="8"/><text class="lbl" x="90" y="171">q = [q^C ; q^R]</text><text class="sub" x="90" y="184">one per head</text></g>
+  <g class="layer" data-layer="concat_k"><rect class="blk blk-attn" x="190" y="156" width="75" height="32" rx="8"/><text class="lbl" x="227" y="171">[k^C;k^R]</text><text class="sub" x="227" y="184">k_j,i</text></g>
+  <path class="arrow" d="M90 188 V220"/>
+  <path class="arrow" d="M227 188 V220"/>
+  <path class="arrow" d="M311 140 V220"/>
+  <g class="layer" data-layer="attn"><rect class="blk blk-attn" x="10" y="220" width="340" height="46" rx="9"/><text class="lbl" x="180" y="240">Softmax attention over cached tokens j</text><text class="sub" x="180" y="257">scale sqrt(d_h + d_h^R), causal mask</text></g>
+  <path class="arrow" d="M180 266 V292"/>
+  <g class="layer" data-layer="wo"><rect class="blk blk-attn" x="50" y="292" width="260" height="34" rx="8"/><text class="lbl" x="180" y="308">u_t = W^O [o_1; ...; o_nh]</text><text class="sub" x="180" y="321">output projection, size d</text></g>
+  <rect class="blk blk-mem" x="10" y="346" width="14" height="12" rx="3"/><text class="tag" x="30" y="356">cyan = stored in the KV cache (c^KV and k^R)</text>
+  <rect class="blk blk-attn" x="10" y="368" width="14" height="12" rx="3"/><text class="tag" x="30" y="378">other boxes: recomputed or absorbed away</text>
+</svg>

@@ -8,6 +8,17 @@ The magic is in the checking rule. It is not "does this look okay?" - it is a ca
 
 **What problem did the authors have?** Large language models produce text one token at a time, and each token needs a full pass through a huge model, so generation is slow - and they wanted it faster without changing a single output probability.
 
+### Where the analogy breaks
+
+The professor-and-student picture gets the main thing right: cheap guesses, one expensive check, and the check is designed to keep the final text exactly what the professor alone would write. What it hides: the "professor" does not read the five guesses and decide whether they sound good. The big model computes a full probability for *every* possible next word at each position, and the check is a numerical coin flip using those probabilities. Also, in the real system the student and the professor are both language models that never get tired, and the saving comes from a hardware fact (reading weights from memory is the slow part), not from the professor being "lazy".
+
+### What you need first
+
+- **Probability and conditional probability (Chapter 3 and Chapter 4).** The proof splits one event into "accepted" and "rejected" and adds the two pieces (law of total probability, Chapter 4).
+- **Discrete random variables and expectation (Chapters 5 and 7).** Expected tokens per round is an expectation of a count.
+- **Metropolis accept/reject (Chapter 24).** The rule "accept with probability equal to a ratio, capped at 1" is the same trick.
+- **Transformers and attention (Chapter 29).** Why one forward pass produces a next-token distribution at every position at once.
+
 ## The backstory
 
 A modern language model generates by *autoregressive sampling*: given the text so far, compute a probability distribution over the next token, sample one, append it, repeat. Each step needs the whole model's weights to be read from memory. Both papers stress that for large models this is **memory-bandwidth bound**: the chip spends its time waiting for weights to arrive rather than doing arithmetic. Chen et al. put it as a hard ceiling - model size divided by total memory bandwidth bounds the sampling speed.
@@ -35,6 +46,32 @@ all accepted : bonus token from the target's last distribution
 
 Every round yields at least one token (the target's own), at most $\gamma+1$, where $\gamma$ is the number of guesses. So in the worst case you never need more target passes than ordinary decoding.
 
+{{diagram:57_spec_loop|One round of speculative decoding: draft gamma tokens, verify them all in one target pass, accept or reject left to right, repair or add a bonus token, repeat. Click any block.}}
+
+{{diagram:57_spec_timeline|Timeline for the same 6 tokens: normal decoding versus two speculative rounds (draft cost drawn larger than real). Click any block.}}
+
+### Walking through the loop diagram, layer by layer
+
+1. **Prefix.** The tokens so far. Both models will condition on exactly this text. In the next round it is longer by $n+1$ tokens.
+2. **Draft model $M_q$.** Takes the prefix and writes $\gamma$ guesses one after another, each conditioned on the previous guess. It is a small model, so each call is cheap. It also records the distribution $q_i$ it sampled each guess from.
+3. **Guesses.** The list $x_1,\dots,x_\gamma$ together with $q_1,\dots,q_\gamma$. These are what the target must judge. The $q_i$ are needed because the acceptance rule divides by $q_i(x_i)$.
+4. **Target model $M_p$, one pass.** The large model reads the prefix followed by all $\gamma$ guesses in a single forward pass. Because a transformer produces a next-token distribution at every position in parallel, this yields $p_1,\dots,p_{\gamma+1}$: the distribution it would use at the original position, after $x_1$, after $x_2$, and so on, plus one for after $x_\gamma$.
+5. **Accept test.** Left to right: for guess $i$ draw $r_i\sim U(0,1)$ and keep it if $r_i\le p_i(x_i)/q_i(x_i)$. The first failure ends the loop; later guesses are discarded, because they were conditioned on a token that is now rejected.
+6. **Accepted prefix.** The $n$ guesses before the first failure ($0\le n\le\gamma$) join the text.
+7. **Repair token** (if $n<\gamma$). Draw one token from $\operatorname{norm}(\max(0,p_{n+1}-q_{n+1}))$ at the failed position.
+8. **Bonus token** (if $n=\gamma$). Draw one token from $p_{\gamma+1}$, which the same pass already computed.
+9. **Append and repeat.** The text grows by $n+1$ tokens, between $1$ and $\gamma+1$, and the loop restarts from the longer prefix (dashed arrow).
+
+*How the pieces fit.* One round in one sentence: the cheap model guesses, the expensive model grades all guesses with one weight read, a probability-matched test keeps the good prefix, and exactly one extra token is always produced, so the worst case is plain decoding speed.
+
+### Walking through the timeline diagram
+
+1. **Normal decoding** is six boxes of length $T$ (one target pass each): $6T$ for 6 tokens.
+2. **Round 1 draft** (small boxes) and **round 1 verify** (one box of length $T$): about $(4c+1)T$ and, in this picture, 3 tokens (two accepted, one repaired).
+3. **Round 2** repeats it: another 3 tokens. Total $2\times1.64\,T=3.28\,T$ for the same 6 tokens, with the draft drawn as $c=0.16$ so you can see it.
+4. **Savings and formula.** The general cost per token is $\frac{(c\gamma+1)(1-\alpha)}{1-\alpha^{\gamma+1}}T$.
+5. **What has to be true.** One verify pass must cost about one normal pass (memory-bound decoding), and the draft must be cheap and decent.
+
 ## The math, simplified
 
 **Notation warning.** I use Leviathan et al.'s letters: $p(x)$ is the **target** distribution, $q(x)$ is the **draft** distribution, $\gamma$ is the number of guesses. Chen et al. use the *opposite* letters ($q$ = target, $p$ = draft) and call the number of guesses $K$. Everything below is the same math with the letters swapped.
@@ -54,6 +91,8 @@ $$p'(x)=\operatorname{norm}\big(\max(0,\ p(x)-q(x))\big)=\frac{\max(0,\,p(x)-q(x
 - $\min(1,\cdot)$ - cap the probability at 1. If the draft over-proposes a token ($q>p$), keep it only with probability $p/q$, so it is not over-represented. Same "accept with probability = ratio" idea as the Metropolis rule in Chapter 24.
 - $\max(0,p-q)$ - the tokens the draft *under*-proposes, with their shortfall. Rejection is the only way those tokens can ever make up the difference, so the repair sample must come from exactly these shortfalls.
 - $\operatorname{norm}$ - divide by the total so it sums to 1. Remove the whole rejection branch and the output becomes the draft's distribution (wrong). Replace the residual by $p$ itself and the output is also wrong (shown below).
+
+**In numbers.** Suppose the draft proposes token B, where $p(B)=0.3$ and $q(B)=0.5$. The ratio is $0.3/0.5=0.6$, so B is kept with probability $0.6$. Draw $r=0.45$: $0.45\le0.6$, accept. Draw $r=0.8$: reject, and the replacement comes from the residual. If the draft proposes A with $p(A)=0.6$, $q(A)=0.2$: the ratio is $3$, capped at $1$, so A is always kept. A real model has tens of thousands of possible tokens at each position, but the arithmetic per token is exactly this.
 
 ### 2. Proof that the output is exactly $p$ (general vocabulary)
 
@@ -84,6 +123,8 @@ $$P(X=x)=\min(p(x),q(x))+p(x)-\min(p(x),q(x))=p(x)\qquad\blacksquare$$
 - The second term is "the missing part", $p(x)-\min(p,q)=\max(0,p-q)$, delivered through the repair branch.
 - The normalizer is exactly the rejection probability, so the two factors $(1-\beta)$ and $1/(1-\beta)$ cancel. That cancellation is the whole design: it is why the residual must be $\operatorname{norm}(\max(0,p-q))$ and nothing else.
 - This holds for *any* $q$ with $q(x)>0$ wherever $p(x)>0$ (a draft that can never propose a token the target wants needs care in practice; in the paper's setting both are full softmax distributions). A bad draft makes more rejections, not wrong answers.
+
+**In numbers.** For token A in the example below: $\min(p,q)=0.2$ comes from the accepted branch, $\max(0,p-q)=0.4$ from the rejection branch, total $0.6=p(A)$.
 
 ### 3. The same proof on a 3-token vocabulary
 
@@ -120,6 +161,8 @@ where $D_{LK}(p,q)=\sum_x|p(x)-M(x)|$ with $M=\tfrac12(p+q)$, which simplifies t
 
 Averaging over prefixes, $\alpha=E(\beta)$. Under the **simplifying assumption that the $\beta$'s are i.i.d.** across positions (the paper's assumption), $\alpha$ is a single number describing how good the draft is.
 
+**In numbers.** With $\alpha=0.6$: $\beta=\sum\min(p,q)=0.2+0.3+0.1=0.6$. Total variation $\tfrac12\sum|p-q|=\tfrac12(0.4+0.2+0.2)=0.4$, and $1-0.4=0.6$. Plain English: the two bar charts overlap by 60%, so a draft guess survives 60% of the time. If the draft were perfect ($q=p$) the overlap would be $1$; if the models used disjoint tokens it would be $0$.
+
 ### 5. Expected tokens per step
 
 Run Algorithm 1 with $\gamma$ guesses. Let $N$ be the number of tokens produced. Guess $i$ is only examined if guesses $1..i-1$ were accepted, so under the i.i.d. assumption:
@@ -140,6 +183,17 @@ This is Equation 1 of Leviathan et al.
 - Each $\alpha^n$ is "the chance that at least $n$ guesses in a row were good", worth one extra token.
 - $\alpha\to0$: the sum is $1$ (no help, no harm). $\alpha\to1$: the sum is $\gamma+1$ (everything accepted). $\gamma\to\infty$ with $\alpha<1$: the ceiling is $1/(1-\alpha)$ (e.g. $\alpha=0.8$ gives 5).
 
+**In numbers.** *Toy:* $\alpha=0.6$, $\gamma=2$: $1+0.6+0.36=1.96$ (hand-checked in the table below). *Table (expected tokens per round, from the script):*
+
+| $\alpha$ | $\gamma=1$ | $\gamma=2$ | $\gamma=4$ | $\gamma=8$ |
+|---|---|---|---|---|
+| 0.5 | 1.500 | 1.750 | 1.938 | 1.996 |
+| 0.7 | 1.700 | 2.190 | 2.773 | 3.199 |
+| 0.8 | 1.800 | 2.440 | 3.362 | 4.329 |
+| 0.9 | 1.900 | 2.710 | 4.095 | 6.126 |
+
+*Real scale:* the ceiling $1/(1-\alpha)$ is $2$ at $\alpha=0.5$ and $10$ at $\alpha=0.9$. So a draft that agrees 90% of the time can in principle give up to ten tokens per big-model pass, but only with large $\gamma$ and a free draft.
+
 ### 6. Speedup
 
 Let $c$ be the cost coefficient: the time of one draft call divided by the time of one target call (Definition 3.7). One round costs $\gamma c T+T$ (draft $\gamma$ times, target once, where $T$ is one target pass) and yields $\mathbb E[N]$ tokens, whereas plain decoding spends $T$ per token. So (Theorem 3.8):
@@ -154,9 +208,48 @@ $$\text{improvement factor}=\frac{1-\alpha^{\gamma+1}}{(1-\alpha)(\gamma c+1)}$$
 
 The paper also analyzes arithmetic: the total operations rise by the factor $\frac{(1-\alpha)(\gamma\hat c+\gamma+1)}{1-\alpha^{\gamma+1}}$ (Theorem 3.11, where $\hat c$ is the ratio of arithmetic per token of draft to target), because rejected guesses waste computation. Fewer memory reads, more arithmetic - a good trade only when memory bandwidth is the bottleneck.
 
+**In numbers.** *Toy:* $\alpha=0.8$, $\gamma=4$, $c=0.05$: tokens per round $3.3616$, round cost $1+4\cdot0.05=1.2$ passes, speedup $3.3616/1.2=2.80$. *Real latencies:* Chen et al. report Chinchilla 70B at $14.1$ ms/token and their 4B draft at $1.8$ ms/token, so $c=1.8/14.1=0.128$. With my assumed $\alpha=0.8$, $\gamma=4$ (an illustration, not their measurement): a round costs $(1+4\times0.128)\times14.1=21.3$ ms and yields $3.36$ tokens, i.e. $6.34$ ms per token instead of $14.1$: a $2.23\times$ speedup (their reported measured speedups were 2-2.5x). Reading weights from memory also drops: target weights are read once per round, so $3.36\times$ fewer reads per token. *Extra arithmetic* (Theorem 3.11, $\alpha=0.8,\gamma=4,\hat c=0.05$): $\frac{0.2\,(0.2+4+1)}{1-0.8^5}=1.547$, so about $55\%$ more arithmetic, bought to save memory traffic. *When it fails:* $\alpha=0.1$, $c=0.2$ gives $(1+0.1)/(1+0.2)=0.917$: slower than plain decoding.
+
 ### 7. Chen et al.'s version
 
 Chen et al. state the same scheme (their Algorithm 2). Draft tokens $\tilde x_t\sim p$ (draft), accept with probability $\min\big(1,\frac{q(\tilde x)}{p(\tilde x)}\big)$ (target $q$ over draft $p$), and on rejection sample from $(q-p)_+$ where $(f(x))_+=\dfrac{\max(0,f(x))}{\sum_x\max(0,f(x))}$. If all $K$ tokens are accepted, they sample an extra token from the target. Their Theorem 1 is the proof of Section 2 above with swapped letters: $P(X=x)=\min(p,q)+\max(0,q-p)=q(x)$.
+
+**In numbers.** With letters swapped (target $q=(0.6,0.3,0.1)$, draft $p=(0.2,0.5,0.3)$) the acceptance probabilities $\min(1,q/p)=(1,0.6,1/3)$ are the same as before, because only the names changed.
+
+## Derive it step by step
+
+**Derivation 1: the expected number of tokens.** Let $N$ be the tokens produced by one round, with i.i.d. acceptance probability $\alpha$ per guess.
+
+1. $N\ge1$ always (a repair or bonus token is produced): $P(N\ge1)=1=\alpha^0$.
+2. $N\ge2$ requires the first guess to be accepted: $P(N\ge2)=\alpha$.
+3. $N\ge3$ requires the first two accepted: $P(N\ge3)=\alpha^2$ (independence). In general $P(N\ge n+1)=\alpha^{n}$ for $n\le\gamma$ and $0$ beyond, since $N\le\gamma+1$.
+4. For a non-negative integer variable, $\mathbb E[N]=\sum_{m\ge1}P(N\ge m)$. *(Why: write $N=\sum_{m\ge1}\mathbf 1[N\ge m]$ and take expectations term by term.)*
+5. So $\mathbb E[N]=\sum_{n=0}^{\gamma}\alpha^{n}$.
+6. Geometric series: let $S=1+\alpha+\dots+\alpha^\gamma$. Then $\alpha S=\alpha+\dots+\alpha^{\gamma+1}$. Subtract: $S-\alpha S=1-\alpha^{\gamma+1}$, so $S=\dfrac{1-\alpha^{\gamma+1}}{1-\alpha}$.
+7. Speedup: round cost is $\gamma cT+T$; tokens per round are $S$; plain decoding costs $T$ per token. Cost per token $=\dfrac{(\gamma c+1)T}{S}$, so the improvement factor is $T\big/\tfrac{(\gamma c+1)T}{S}=\dfrac{S}{\gamma c+1}$.
+
+*Units check:* $c$ is a ratio of times, so $\gamma c+1$ is "target passes per round" and $S$ is "tokens per round": tokens per pass, a speed.
+
+*In numbers:* $\alpha=0.6$, $\gamma=2$: $P(N\ge2)=0.6$, $P(N\ge3)=0.36$, $\mathbb E[N]=1+0.6+0.36=1.96$. Check against the outcome table below: $0.4\cdot1+0.24\cdot2+0.36\cdot3=1.96$.
+
+**Derivation 2: correctness for the whole round (induction).** Section 2 proved that one position produces $x\sim p$ given the prefix. For the full round we need more: the joint distribution of all produced tokens equals the target's. Following the papers' sequential argument:
+
+1. Position 1: the output token has distribution $p_1(\cdot\mid\text{prefix})$ by Section 2, whatever $q_1$ is.
+2. Condition on that token having a given value $t_1$. If it was an *accepted draft token*, the draft's next guess was sampled from $q_2(\cdot\mid\text{prefix},t_1)$, which is exactly the draft distribution at the next position for that text. Section 2 applies again at position 2 with $p_2(\cdot\mid\text{prefix},t_1)$ computed in the same parallel pass (the pass computed $p_2$ for exactly this context). If it was a *repair token*, the round ends and the next round starts afresh from prefix plus $t_1$.
+3. So at each position the next token is distributed as the target's conditional given the tokens already produced. By the chain rule of probability, $P(t_1,t_2,\dots)=\prod_jp_j(t_j\mid t_{<j})$, which is the target's joint distribution.
+4. A bonus token is drawn from $p_{\gamma+1}$ computed with all $\gamma$ guesses as context, which are by then all accepted and hence legitimately in the text.
+
+*In numbers:* the script's Markov test uses two $3\times3$ transition matrices; the target's probability of the first two tokens starting from token 0 and sequence $(0,1)$ is $p(0\mid0)\cdot p(1\mid0)=0.6\cdot0.3=0.18$, and the measured frequency over 60,000 runs is $0.1826$.
+
+### Try to reconstruct it yourself
+
+For $\alpha=0.5$ and $c=0.1$, find the best $\gamma$ among $1,\dots,7$ by computing $S/(\gamma c+1)$ for each. Do you expect the best $\gamma$ to be larger or smaller than for $\alpha=0.8$?
+
+<details><summary>Show solution</summary>
+
+$S$ for $\alpha=0.5$: $1.5,\ 1.75,\ 1.875,\ 1.9375,\ 1.96875,\ 1.984,\ 1.992$. Divide by $1+0.1\gamma$: $1.364,\ 1.458,\ 1.442,\ 1.384,\ 1.313,\ 1.240,\ 1.172$. Best is $\gamma=2$ with $1.458\times$. For $\alpha=0.8$ (same $c=0.1$) a longer draft pays: the extra guesses are accepted more often. (The script prints the same row.)
+
+</details>
 
 ## A tiny worked example by hand
 

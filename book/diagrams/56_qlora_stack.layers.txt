@@ -1,0 +1,75 @@
+ID: input
+TITLE: Activations X
+SHAPE: $\mathbf X\in\mathbb R^{b\times h}$ (BFloat16)
+DOES: The layer input in 16-bit BrainFloat. It goes down two paths: the frozen base path and the LoRA path. Example: a batch of $b=8$ token vectors each of length $h=4096$ is a $8\times4096$ table.
+CONNECTS: Comes from the previous layer; feeds both the base matrix multiply and the adapter.
+WHY: Computation stays in 16 bits, only the storage of the frozen weights is 4 bits.
+---
+ID: w_nf4
+TITLE: Frozen weights in NF4
+SHAPE: $\mathbf W\in\mathbb R^{h\times o}$ stored as 4-bit codes, blocks of 64
+DOES: Each weight is stored as an index (0 to 15) into the 16-value NormalFloat table, scaled by its block's absmax. Example: a weight at $0.6$ of its block's absmax is stored as the code for $0.5626$. Real scale: 65B weights take $65\times10^9\times4/8=32.5$ GB at exactly 4 bits, versus $130$ GB in 16-bit (my arithmetic).
+MATH: $q_i=\tfrac12\big(Q_X(\tfrac{i}{2^k+1})+Q_X(\tfrac{i+1}{2^k+1})\big)$
+CONNECTS: Read by the dequantizer; never updated.
+WHY: Weights are roughly normal, so putting codes at normal quantiles wastes fewer of the 16 values than an evenly spaced grid.
+---
+ID: consts
+TITLE: Quantization constants (double quantization)
+SHAPE: one FP32 absmax per 64 weights, itself stored as FP8 per 256 constants
+DOES: Each block needs its scale. Double quantization stores those scales in 8 bits and keeps a second-level 32-bit constant for every 256 of them. Example: $32/64=0.5$ bits per weight becomes $8/64+32/(64\cdot256)=0.127$ bits per weight. Real scale: for 65B weights, $0.5$ bits is $4.06$ GB and $0.127$ bits is $1.03$ GB, a saving of about $3.0$ GB (my arithmetic).
+MATH: $\dfrac{8}{64}+\dfrac{32}{64\cdot256}=0.127$
+CONNECTS: Feeds the dequantizer together with the 4-bit codes.
+WHY: At block size 64 the scales alone would cost an extra half bit per weight.
+---
+ID: dequant
+TITLE: doubleDequant to BFloat16
+SHAPE: 4-bit codes plus constants to $\mathbf W^{\text{BF16}}\in\mathbb R^{h\times o}$
+DOES: Just in time, restore the scale of each block, look up each code in the NF4 table, and multiply. The 16-bit copy exists only briefly. Example: code for $0.5626$ with block absmax $0.05$ becomes $0.0281$.
+MATH: $\operatorname{doubleDequant}(c_1,c_2,\mathbf W^{\text{NF4}})=\mathbf W^{\text{BF16}}$
+CONNECTS: Takes codes and constants; output goes to the matrix multiply (forward) and is reused in backward.
+WHY: Matrix multiplication hardware works in 16-bit; the 4-bit format is only for storage.
+---
+ID: matmul
+TITLE: Base path X times W
+SHAPE: $(b,h)\times(h,o)\to(b,o)$
+DOES: An ordinary 16-bit matrix multiplication with the dequantized weights. No weight gradient is computed for $\mathbf W$. Example: $8\times4096$ times $4096\times4096$ gives an $8\times4096$ table.
+MATH: $\mathbf X\,\operatorname{doubleDequant}(\cdot)$
+CONNECTS: $\mathbf X$ and dequantized $\mathbf W$ in; result goes to the add node.
+WHY: This is the pretrained model's knowledge, used as it is.
+---
+ID: lora
+TITLE: LoRA adapters L1 and L2
+SHAPE: $\mathbf L_1\in\mathbb R^{h\times r}$, $\mathbf L_2\in\mathbb R^{r\times o}$ (BFloat16)
+DOES: The only trainable weights. They run in parallel to the base path. Example: $h=o=4096$, $r=8$ gives $65{,}536$ numbers, about $131$ KB in 16-bit (my arithmetic). QLoRA's paper notes that for a 7B model with LoRA weights equal to about $0.2\%$ of the model, adapters take only $26$ MB while the 4-bit base takes $5{,}048$ MB.
+MATH: $\mathbf X\mathbf L_1\mathbf L_2$ (times scale $s$)
+CONNECTS: Takes $\mathbf X$; output goes to the add node; receives gradients from the loss.
+WHY: Adapter training recovers the accuracy lost to 4-bit rounding.
+---
+ID: add
+TITLE: Sum of the two paths
+SHAPE: $(b,o)+(b,o)\to(b,o)$
+DOES: Adds the base output and the adapter output. Example: base $(2.0,0.0)$ plus adapter $(0.5,0.3)$ gives $(2.5,0.3)$.
+MATH: $\mathbf Y=\mathbf X\mathbf W+\mathbf X\mathbf L_1\mathbf L_2$
+CONNECTS: Two paths in; $\mathbf Y$ out.
+WHY: The same additive structure as plain LoRA.
+---
+ID: out
+TITLE: Output Y
+SHAPE: $\mathbf Y\in\mathbb R^{b\times o}$ (BFloat16)
+DOES: The layer output, in 16 bits, passed to the next layer.
+CONNECTS: From the add node; to the next layer and finally the loss.
+WHY: Nothing downstream needs to know the base weights were 4-bit.
+---
+ID: loss
+TITLE: Loss and backward pass
+SHAPE: scalar loss; adapter gradients only
+DOES: Gradients flow back through the dequantized frozen weights (they are needed to pass the error to earlier layers) but weight gradients are only computed for the adapters. Example: for $h=o=4096$ a gradient for $\mathbf W$ would be $16{,}777{,}216$ numbers per layer, but only $65{,}536$ are computed for $r=8$.
+CONNECTS: Takes $\mathbf Y$; dashed path to the LoRA adapters; then to the optimizer.
+WHY: This is why 4-bit storage does not stop learning.
+---
+ID: optim
+TITLE: Paged optimizer states
+SHAPE: Adam moments for the adapter weights
+DOES: Optimizer states live in NVIDIA unified memory. When a long sequence causes a memory spike the system moves pages to CPU RAM and back, like swapping to disk. Example: Adam moments in fp32 for $65{,}536$ adapter numbers are $0.5$ MB (my arithmetic); the spikes come from activations, not from these states, which is why paging prevents out-of-memory crashes instead of saving a fixed amount.
+CONNECTS: Takes adapter gradients; updates $\mathbf L_1,\mathbf L_2$.
+WHY: Turns an out-of-memory crash into a short slowdown.

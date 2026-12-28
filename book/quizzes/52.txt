@@ -61,3 +61,36 @@ C) It replaces RoPE
 D) It removes the need for the output projection
 ANSWER: B
 WHY: Queries are never cached, so compressing them cannot shrink the KV cache. The paper includes it to reduce activation memory during training.
+
+---
+Q: In the diagram of one MLA token, which two tensors are stored in the KV cache?
+A) $\mathbf q^C$ and $\mathbf q^R$
+B) $\mathbf k^C$ and $\mathbf v^C$
+C) The latent $\mathbf c^{KV}_t$ and the decoupled RoPE key $\mathbf k^R_t$
+D) The query latent $\mathbf c^Q_t$ and $W^O$
+ANSWER: C
+WHY: Only $\mathbf c^{KV}_t$ and $\mathbf k^R_t$ are cached; keys and values are rebuilt (or absorbed away) and queries are only needed at the current step.
+---
+Q: With $d=7168$, $d_c=512$, $n_h=d_h=128$, what is the shape of the up-projection $W^{UK}$ and how many numbers does it output per token?
+A) $512\times7168$, output $512$
+B) $16384\times512$, output $16384$
+C) $128\times512$, output $128$
+D) $7168\times16384$, output $7168$
+ANSWER: B
+WHY: $W^{UK}\in\mathbb R^{d_hn_h\times d_c}=16384\times512$ and it produces $n_hd_h=16384$ numbers: one 128-vector per head.
+---
+Q: What is the size of each head's concatenated query $[\mathbf q^C;\mathbf q^R]$ in the paper config ($d_h=128$, $d_h^R=64$), and the attention scaling divisor?
+A) $128$ and $\sqrt{128}\approx11.31$
+B) $64$ and $8$
+C) $192$ and $\sqrt{192}\approx13.86$
+D) $192$ and $\sqrt{128}\approx11.31$
+ANSWER: C
+WHY: The glued vector has $d_h+d_h^R=192$ entries and the paper scales by $\sqrt{d_h+d_h^R}$.
+---
+Q: Scoring one new token against $4096$ cached tokens, content part only, how much cheaper is the absorbed form than rebuilding all keys from the latents (paper config: $n_hd_h=16384$, $d_c=512$, $n_h=128$, $d_h=128$)?
+A) About $2$ times
+B) About $14$ times
+C) It is the same cost
+D) About $124$ times
+ANSWER: D
+WHY: Rebuilding keys: $16384\cdot512\cdot4096=34{,}359{,}738{,}368$ multiply-adds. Absorbed: $128\cdot128\cdot512+4096\cdot128\cdot512=276{,}824{,}064$. Ratio $\approx124$.

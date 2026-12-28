@@ -1,0 +1,72 @@
+ID: std_in
+TITLE: Standard attention inputs
+SHAPE: $\mathbf{Q},\mathbf{K},\mathbf{V}\in\mathbb{R}^{N\times d}$ in HBM
+DOES: The starting point of the paper's Algorithm 0. Example: $N=1024$, $d=64$: each of the three matrices is 128 KiB in 16-bit numbers.
+CONNECTS: Read by kernel 1 (Q,K) and kernel 3 (V).
+WHY: Small compared with what comes next: the intermediate tables are $N/d=16$ times larger each.
+---
+ID: std_k1
+TITLE: Kernel 1 - scores
+SHAPE: $(N,d)\times(d,N)\to(N,N)$
+DOES: A big matrix multiply producing every pairwise score, then the result is sent to memory.
+MATH: $\mathbf{S}=\mathbf{Q}\mathbf{K}^\top$
+CONNECTS: Reads Q,K from HBM and writes S to HBM.
+WHY: Matmul is compute-bound, so this step itself is fine; the cost is what happens to its output.
+---
+ID: std_S
+TITLE: Score table in HBM
+SHAPE: $N\times N$
+DOES: The full table of scores sits in slow memory. Example: $N=1024$: 2 MiB per head per sequence in 16-bit; $N=16384$: 512 MiB; $N=65536$: 8 GiB.
+CONNECTS: Written by kernel 1, read back by kernel 2.
+WHY: This write plus the read-back is the first of two quadratic round trips the paper wants to avoid.
+---
+ID: std_k2
+TITLE: Kernel 2 - softmax
+SHAPE: $(N,N)\to(N,N)$
+DOES: Reads every score, exponentiates and normalises each row. Softmax does almost no arithmetic per number moved, so it is memory-bound (paper, Section 2.1).
+MATH: $\mathbf{P}=\mathrm{softmax}(\mathbf{S})$
+CONNECTS: Reads S from HBM, writes P to HBM. Masking and dropout are further passes over the same table.
+WHY: Row-wise softmax needs the whole row, which is why it was never fused into the matmul before the online-softmax trick.
+---
+ID: std_P
+TITLE: Probability table in HBM
+SHAPE: $N\times N$
+DOES: A second table of the same size. Example (GPT-2 medium benchmark: $N=1024$, 16 heads, batch 64): S alone is 2 GiB and S plus P is 4 GiB in 16-bit; moving them (write S, read S, write P, read P) is 8 GiB, i.e. at least 4.3-5.7 ms at 2.0-1.5 TB/s for the forward pass alone.
+CONNECTS: Written by kernel 2, read by kernel 3.
+WHY: The quadratic memory and the second round trip. These are our arithmetic from the paper's quoted bandwidths, not the paper's own numbers.
+---
+ID: std_k3
+TITLE: Kernel 3 - weighted values
+SHAPE: $(N,N)\times(N,d)\to(N,d)$
+DOES: Reads P and V and writes the output $\mathbf{O}$, a skinny $N\times d$ matrix.
+MATH: $\mathbf{O}=\mathbf{P}\mathbf{V}$
+CONNECTS: Takes the table P from HBM; hands $\mathbf{O}$ on to the next layer.
+WHY: Three kernels means three trips through slow memory with no chance to reuse data on chip.
+---
+ID: fl_in
+TITLE: FlashAttention inputs
+SHAPE: same $N\times d$ matrices
+DOES: The same inputs, but now only blocks of them are streamed in.
+CONNECTS: Read block by block by the one fused kernel.
+WHY: Same data, far less traffic: no table is ever created in HBM.
+---
+ID: fl_kernel
+TITLE: The single fused kernel
+SHAPE: tiles of size $B_r\times d$ and $B_c\times d$ in SRAM
+DOES: Matmul, (optional mask and dropout), online softmax and the second matmul all happen on chip, tile by tile. Example (tile level, see the other diagram): $64\times196$ tiles instead of a $1024\times1024$ table.
+CONNECTS: Reads Q,K,V blocks; writes only $\mathbf{O}$ and $(m,\ell)$.
+WHY: The paper's Algorithm 1; tiling needs the rescaled running softmax, recomputation replaces storage for the backward pass.
+---
+ID: fl_out
+TITLE: Output and softmax statistics
+SHAPE: $\mathbf{O}\in\mathbb{R}^{N\times d}$, $m,\ell\in\mathbb{R}^N$
+DOES: Writes the answer plus two numbers per row. Example: for $N=1024$ that is $2\cdot1024$ extra numbers, versus $1024^2=1{,}048{,}576$ for P: 512 times fewer.
+CONNECTS: Goes to the next layer; $(m,\ell)$ are kept for the backward pass.
+WHY: This is the paper's "O(N) additional memory beyond inputs and output" (Theorem 1).
+---
+ID: bench
+TITLE: What the paper measured
+SHAPE: forward + backward, GPT-2 medium, length 1024, head dim 64, 16 heads, batch 64, A100
+DOES: Standard: 66.6 GFLOPs, 40.3 GB HBM traffic, 41.7 ms. FlashAttention: 75.2 GFLOPs, 4.4 GB, 7.3 ms. In ratios (our division): 1.13x the FLOPs, 9.2x less traffic, 5.7x faster.
+CONNECTS: Figure 2 (left) of the paper.
+WHY: Shows that runtime follows memory traffic, not FLOP count: more arithmetic (recomputation) yet much faster.

@@ -1,0 +1,89 @@
+ID: input
+TITLE: Block input
+SHAPE: $(B,L,D)$ - batch, sequence length, model width
+DOES: The stream of token vectors coming from the embedding or the previous Mamba block. Example: a batch of 1 sentence of $L=3$ tokens with $D=4$ is a $1\times3\times4$ table.
+CONNECTS: Goes into the normalisation and, along the dashed path, straight to the residual add.
+WHY: Keeping $(B,L,D)$ constant lets identical blocks be stacked.
+---
+ID: norm
+TITLE: Normalisation
+SHAPE: $(B,L,D)\to(B,L,D)$
+DOES: Rescales each token vector before the block, as in a Transformer (the paper says it stacks the block "interleaved with standard normalization and residual connections").
+CONNECTS: From the input; to the expand projection.
+WHY: Keeps activations well-scaled in a deep stack.
+---
+ID: in_proj
+TITLE: Expanding input projection
+SHAPE: $(B,L,D)\to(B,L,ED)$ twice
+DOES: Two linear maps produce the main-branch input $x$ and the gate-branch input $z$, each widened by the expansion factor $E$ (paper: $E=2$). Example for an illustrative $D=2048$: $2\cdot E\cdot D^2=2\cdot2\cdot2048^2=16.8$ M parameters in these two projections ($2ED^2$ is the paper's count).
+MATH: $2ED^2$ parameters for the input projections (paper, Section 3.4)
+CONNECTS: Splits into the conv/SSM branch (left) and the gate branch (right).
+WHY: Most of a Mamba block's parameters ($3ED^2$ per block) sit in the linear projections, not in the SSM itself.
+---
+ID: conv
+TITLE: Causal 1-D convolution
+SHAPE: $(B,L,ED)\to(B,L,ED)$
+DOES: A short convolution over the last few tokens of each channel, looking only backwards in time. Note: this layer is part of the architecture picture in the paper's Figure 3, which this chapter's text pass could not see as an image; check Figure 3 for its exact kernel width.
+CONNECTS: From the expand projection; to SiLU.
+WHY: Gives each position a little local context before the selective SSM (the paper mentions that H3 inserts a standard local convolution before its SSM).
+---
+ID: silu_x
+TITLE: SiLU activation on the main branch
+SHAPE: $(B,L,ED)\to(B,L,ED)$
+DOES: A smooth non-linearity (SiLU / Swish). Example: $\mathrm{SiLU}(1)=1\cdot\sigma(1)=0.7311$; $\mathrm{SiLU}(-1)=-0.2689$.
+MATH: $\mathrm{SiLU}(u)=u\,\sigma(u)$
+CONNECTS: Output $x$ goes both to the selection projections and directly to the scan (dashed side path).
+WHY: The paper says it uses SiLU/Swish so that the gated block becomes the popular SwiGLU-style variant.
+---
+ID: select
+TITLE: Selection - $\Delta,B,C$ from the token
+SHAPE: $x:(B,L,ED)\to B,C:(B,L,N),\ \Delta:(B,L,ED)$
+DOES: Small linear layers read each token and output its personal step size $\Delta_t$ and input/output matrices $B_t,C_t$. This is the one idea that makes the model selective. Example: if $\mathsf{Linear}(x_t)=3$ then $g=\sigma(3)=0.9526$ (write the token almost fully); if $-3$ then $g=0.0474$ (nearly ignore it).
+MATH: $B=\mathsf{Linear}_N(x),\ C=\mathsf{Linear}_N(x),\ \Delta=\mathsf{softplus}(\text{Parameter}+\mathsf{Broadcast}_D(\mathsf{Linear}_1(x)))$
+CONNECTS: Input is the SiLU output; the three outputs go into the scan.
+WHY: Fixed parameters cannot choose what to remember by content; the paper's synthetic Selective Copying and Induction Heads tasks need exactly this.
+---
+ID: scan
+TITLE: Selective scan (the SSM)
+SHAPE: $(B,L,ED)\to(B,L,ED)$ with hidden state $h\in\mathbb{R}^{N}$ per channel
+DOES: Runs the recurrence over the sequence with the per-token parameters. The expanded state is only built in fast on-chip memory (kernel fusion), computed with a parallel scan, and recomputed in the backward pass. Example (illustrative sizes, our arithmetic): at $L=100{,}000$, $ED=4096$, $N=16$ the expanded state would be 6.55 billion numbers (12.2 GiB in 16-bit) if written to HBM; the fused kernel never writes it.
+MATH: $h_t=\bar A_t h_{t-1}+\bar B_t x_t,\quad y_t=C_t h_t$
+CONNECTS: Receives $x$ and $(\Delta,B,C)$; sends $y$ to the product with the gate.
+WHY: This keeps cost linear in $L$ and the state a fixed size $N$ per channel.
+---
+ID: gate
+TITLE: Gate branch
+SHAPE: $(B,L,ED)\to(B,L,ED)$
+DOES: The second projection $z$ passes through SiLU and later multiplies the SSM output element by element, deciding how much of each channel passes. Example: gate value 0.05 on a channel suppresses an SSM output of 2.0 to 0.1.
+MATH: $\mathrm{SiLU}(z)$
+CONNECTS: From the expand projection; to the elementwise product.
+WHY: The paper describes Mamba as the H3 block with the first multiplicative gate replaced by an activation, merged with the gated MLP.
+---
+ID: mult
+TITLE: Elementwise product
+SHAPE: $(B,L,ED)\odot(B,L,ED)\to(B,L,ED)$
+DOES: Multiplies the SSM output by the gate, channel by channel.
+CONNECTS: Takes the scan output and the gate output; feeds the output projection.
+WHY: Combines the sequence-mixing branch and the per-token gating, replacing the separate MLP block of a Transformer.
+---
+ID: out_proj
+TITLE: Output projection
+SHAPE: $(B,L,ED)\to(B,L,D)$
+DOES: Brings the width back from $ED$ to $D$. Example for $D=2048$, $E=2$: $E D^2=8.4$ M parameters; the whole block has $3ED^2=25.2$ M.
+MATH: $ED^2$ parameters (paper, Section 3.4)
+CONNECTS: From the product; to the residual add.
+WHY: Restores the width so blocks can be stacked and added to the residual stream.
+---
+ID: add
+TITLE: Residual add
+SHAPE: $(B,L,D)+(B,L,D)\to(B,L,D)$
+DOES: Adds the block's output to its own input.
+CONNECTS: The dashed path from the block input meets the output projection here.
+WHY: Lets gradients flow through deep stacks and lets each block make a small edit.
+---
+ID: out
+TITLE: To the next block
+SHAPE: $(B,L,D)$
+DOES: Repeated homogeneously. The paper uses two stacks of the block to match the $12D^2$ parameters of a Transformer's attention plus MLP pair: $2\cdot3ED^2=12D^2$ at $E=2$ (for $D=2048$: 50.3 M each).
+CONNECTS: Next normalisation, or the final language-model head.
+WHY: A single uniform block is simpler than alternating attention and MLP blocks.

@@ -12,6 +12,18 @@ On top, every doctor in the hospital also has one **generalist** who sees everyo
 
 **What problem did the authors have?** How to train a huge, sparse model where each token activates only a small part of the network, without the experts becoming unbalanced and without balancing penalties hurting quality.
 
+## Where the analogy breaks
+
+The hospital picture gets the sparsity right: a token only ever meets a few experts. What it hides is that "experts" are not human specialties chosen in advance. They are small neural networks that start identical in kind and become specialised only through training, and what they specialise in (a topic, a syntax pattern, a language) is learned, not assigned. The sticky notes are also not learned by the loss: they are changed by a simple counting rule after every step. And the "generalist who sees everyone" is not a person on top of the pyramid but one more expert FFN whose output is simply added to the others.
+
+## What you need first
+
+- **Feed-forward layers and the transformer block** (Chapter 29 and Chapter 25): the MoE layer replaces the FFN inside the block, the attention half is unchanged (Chapter 52).
+- **Softmax versus sigmoid** (Chapter 21 for softmax and cross-entropy): the router scores each expert; softmax makes scores compete, sigmoid does not.
+- **Covariance and expectation** (Chapter 7): the balance loss turns out to be $1+N\cdot\text{Cov}$ and the derivation below uses it.
+- **Cross-entropy as a loss** (Chapter 21 and Chapter 10): the multi-token objective is a cross-entropy at each depth.
+- **Multi-head Latent Attention** (Chapter 52): the block diagram below reuses it as a black box.
+
 ## The backstory
 
 A dense transformer uses all its parameters for every token. A **Mixture-of-Experts (MoE)** layer replaces the single feed-forward network (FFN) by many small FFNs ("experts") and a router that picks a few per token. You get a large parameter count for the compute cost of a small model. DeepSeek-V3 has 671B total parameters, of which 37B are activated for each token (so roughly 5.5% are used; the arithmetic is mine, the two numbers are from the V3 abstract).
@@ -44,6 +56,30 @@ Three ideas:
 2. **Balance by steering, not by penalising.** The bias changes *who is chosen*, but is invisible to the gradient of the loss and to the gate value, so no gradient noise is added to the language-modelling objective.
 3. **Predict further ahead.** Multi-token prediction (MTP) asks the model to also predict a token beyond the next one, giving denser training signals.
 
+## The full picture, one DeepSeek-V3 block
+
+{{diagram:53_v3_block|One DeepSeek-V3 Transformer block, stacked N times between the embedding and the output head. Click a box for shapes, formula and numeric example.}}
+
+## Walking through the diagram, layer by layer
+
+Click the boxes while you read; "paper config" means values in the DeepSeek-V3 report.
+
+1. **Input tokens.** The text is cut into integer ids. Training sequences are at most 4K tokens long in pre-training.
+2. **Embedding.** A lookup table turns each id into a vector of $d=7168$ numbers, giving a table of shape $(T,d)$. The same table is used by the multi-token-prediction module.
+3. **RMSNorm (before attention).** Rescales each vector to unit typical size. The report mentions RMSNorm operations and extra RMSNorms after the compressed latents; the exact pre-norm placement is drawn in its figure, which I could not check in the text version.
+4. **Multi-head Latent Attention.** Tokens exchange information; per token it stores a 512-number latent and a 64-number RoPE key (Chapter 52).
+5. **Residual add.** The attention output is added to the block input, so the layer only has to learn a correction (dashed skip path).
+6. **RMSNorm (before the MoE layer).** Same operation on the updated stream. Its output goes to two places at once: the router and all experts.
+7. **Router.** For each token it computes one sigmoid score per routed expert ($N_r=256$ in V3) and selects the $K_r=8$ best after adding the bias. It outputs which experts run and the raw scores that become gates.
+8. **Bias $b_i$.** One number per routed expert, added to the score only for the ranking. It is nudged by $\pm\gamma$ after each training step. It never touches the gate value.
+9. **Shared expert.** One feed-forward network (V3 has one shared expert) that every token goes through. It stores knowledge useful for everything.
+10. **Routed experts.** The selected 8 of 256 feed-forward networks run on the token; the others do nothing for this token, which is where the compute saving comes from.
+11. **Gate-weighted sum.** Each selected routed expert's output is multiplied by its normalised gate and added to the shared expert output.
+12. **Residual add.** The result is added to the stream (dashed skip path). The first three layers of the 61 use a dense FFN instead of this MoE branch.
+13. **Output head.** After the last layer, a linear map plus softmax gives next-token probabilities. It is shared with the MTP module.
+
+**How the pieces fit together.** One token enters as an id, becomes a vector, and passes 61 times through the same pattern: normalise, attend (with a compact memory), add; normalise, get routed to 8 specialists plus the always-on generalist, blend their answers with gates, add. At the end the head turns the vector into next-token probabilities. During training, after each step, the router's bias is nudged so that no expert is overloaded, and an extra module (second diagram) asks the model to also predict one token further.
+
 ## The math, simplified
 
 Notation follows the V3 report. $\mathbf u_t$ is the FFN input of token $t$, $N_s$ and $N_r$ the numbers of shared and routed experts, $K_r$ the number of activated routed experts, $\mathbf e_i$ the centroid vector of routed expert $i$.
@@ -68,6 +104,8 @@ $$
 - $g'_{i,t}$ keeps the affinity only for the top $K_r$ experts, zero elsewhere. That is the sparsity.
 - $g_{i,t}$ renormalises the kept affinities so the gates sum to one. V3 says "applies a normalization among all selected affinity scores". With sigmoid scores this step matters: without it the gate total would swing with the raw scores.
 
+**In numbers.** Four experts, $K_r=2$, token scores $\mathbf u^T\mathbf e=(2,0.5,-1,1.5)$. Sigmoids: $s=(0.8808,\,0.6225,\,0.2689,\,0.8176)$. Top two: experts 1 and 4. Gates: $0.8808/(0.8808+0.8176)=0.5186$ and $0.8176/1.6984=0.4814$. The layer output is $\mathbf u+\text{shared}(\mathbf u)+0.5186\,\text{FFN}_1(\mathbf u)+0.4814\,\text{FFN}_4(\mathbf u)$. Real scale (paper config): $N_r=256$, $K_r=8$, so $8/256=3.125\%$ of routed experts run per token. If an expert is a three-matrix gated FFN with width $7168$ and intermediate size $2048$ (my assumption), it has $3\cdot7168\cdot2048=44{,}040{,}192$ weights; a layer holds $256\cdot44.04\text{M}=11.27$B routed weights and a token touches $352$M of them. Over the 58 MoE layers that makes $\approx654$B routed weights, consistent with the reported 671B total; the 9 expert FFNs a token uses (8 routed plus 1 shared) in 58 layers are $\approx23$B, and the reported 37B active parameters would also include attention, the three dense layers, the embedding and head (breakdown not in the text I read). **Shape check:** $\mathbf e_i\in\mathbb R^{7168}$, scores $\in\mathbb R^{256}$.
+
 ### Auxiliary-loss-free balancing (V3 equation 16 and text)
 
 $$
@@ -82,6 +120,8 @@ $$
 - Written as a formula (my notation): $b_i\leftarrow b_i-\gamma$ if $\text{load}_i>\overline{\text{load}}$, and $b_i\leftarrow b_i+\gamma$ if $\text{load}_i<\overline{\text{load}}$. The paper does not spell out the exact threshold for "overloaded", I use the mean load, which is the natural reading.
 - If $\gamma$ is too large the routing jitters; if it is $0$ no balancing happens. V3 reports $\gamma=0.001$ for the first 14.3T tokens and $0.0$ for the remaining 500B.
 - The bias is a controller, not a learned parameter: it receives no gradient from the loss.
+
+**In numbers.** Scores $s=(0.9,0.6,0.3,0.8)$ with bias $b=(-0.35,0,0,0)$ rank as $(0.55,0.6,0.3,0.8)$, so experts 4 and 2 are chosen (not 1 and 4) and the gates are $0.8/1.4=0.5714$ and $0.6/1.4=0.4286$. With $\gamma=0.001$ it takes 100 steps of the same sign to move a bias by $0.1$, so the controller is slow and smooth. After a step with loads $(60,20,10,10)$ (mean 25) the biases become $(-0.001,+0.001,+0.001,+0.001)$. Real-scale: in the paper's setting, if the batch is 15360 sequences of 4096 tokens (my assumption that the batch size counts sequences), that is $62{,}914{,}560$ tokens, and perfect balance means each expert receives $1{,}966{,}080$ routed token slots per MoE layer per step. The bias update looks at those counts once per step.
 
 ### Complementary sequence-wise balance loss (V3 equations 17-20)
 
@@ -102,6 +142,11 @@ $$
 - The product $f_iP_i$ is large only if the expert is both often chosen and strongly wanted, and the sum is smallest (value 1) when both are spread evenly. Because $f_i$ is a hard count, the gradient flows through $P_i$.
 - $\alpha$ is "extremely small": V3 sets $\alpha=0.0001$ "just to avoid extreme imbalance within any single sequence". Set $\alpha=0$ and you rely on the bias alone, which balances whole batches but not each sequence.
 - It has the same $f_iP_i$ shape as the V2 expert-level balance loss (V2 eqs. 23-25); V3 normalises the affinities in $P_i$ because they come from sigmoids.
+
+
+
+
+**In numbers.** One sequence of 4096 tokens, $K_r=8$, $N_r=256$: perfect balance means each expert is chosen $4096\cdot8/256=128$ times and $f_i=1$. An expert chosen $512$ times has $f_i=\frac{256}{8\cdot4096}\cdot512=4$. In the toy of the worked example below the loss is $1.6193$ against the balanced value $1$, and multiplying by $\alpha=0.0001$ gives $0.000162$: the penalty is tiny in absolute terms because its job is only to stop extreme cases. **Shape check:** $f,P\in\mathbb R^{N_r}$; $\sum_if_i=N_r$ and $\sum_iP_i=1$.
 
 ### Multi-token prediction (V3 equations 21-25)
 
@@ -131,6 +176,52 @@ $$
 - $\mathcal L^k_{\mathrm{MTP}}$ is an ordinary cross-entropy against the ground-truth token at depth $k$.
 - $\lambda/D$ averages over depths and weights the extra loss relative to the main next-token loss. V3 uses $D=1$ and $\lambda=0.3$ for the first 10T tokens, then $0.1$ for the remaining 4.8T.
 - At inference the MTP modules can simply be discarded: the main model works on its own. They can also be reused for speculative decoding.
+
+**In numbers.** Sentence "the cat sat on mat", $t_1..t_5$ = the, cat, sat, on, mat, depth $k=1$. At position $i=2$ ("cat") the main model predicts $t_3$ = "sat". The MTP module takes $\mathbf h_2^{0}$ and $\operatorname{Emb}(t_3)$ = "sat", and must predict $t_4$ = "on". If the main model gives "sat" probability $0.5$ its loss is $-\ln0.5=0.693$; if the module gives "on" probability $0.25$ then $\mathcal L^1=-\ln0.25=1.386$ (before averaging over positions) and $\mathcal L_{\text{MTP}}=0.3\cdot1.386=0.416$. The combined toy loss is $0.693+0.416=1.109$ (my addition; the paper calls MTP "an additional training objective"). Real scale: with $d=7168$ the matrix $M_k\in\mathbb R^{d\times2d}$ has $7168\cdot14336=102{,}760{,}448$ entries. If the second token is accepted 85-90% of the time (the paper's reported range), then roughly $1.85$-$1.9$ tokens are produced per decoding step (my arithmetic); the paper reports $1.8$ times tokens per second, consistent with some overhead. **Shape check:** $[\mathbf h;\mathrm{Emb}]\in\mathbb R^{2d}\to\mathbb R^{d}$.
+
+{{diagram:53_mtp|The multi-token prediction module chain (depth k=1 shown) and how its loss joins the main loss.}}
+
+## Walking through the multi-token-prediction diagram
+
+1. **Training sequence.** Tokens $t_1..t_{T+1}$; the true text supplies all targets.
+2. **Embedding (shared).** One table serves the main model and the MTP module.
+3. **Main model.** The full 61-layer stack (previous diagram).
+4. **Representation $\mathbf h^{k-1}$.** For $k=1$ this is the main model's final vector at each position; it feeds the main loss (dashed path) and the MTP module.
+5. **Embedding of the true future token.** At position $i$ the module is told what token sits $k$ places ahead.
+6. and 7. **Two RMSNorms.** One for each half so neither dominates.
+8. **Concatenate and project with $M_k$.** $2d\to d$.
+9. **MTP Transformer block $\mathrm{TRM}_k$.** One extra block, positions $1..T-k$.
+10. **Shared output head.** Probabilities over the vocabulary.
+11. **Cross-entropy $\mathcal L^k_{\text{MTP}}$.** Penalty for the true token at depth $k$.
+12. **Main next-token loss.** The usual objective.
+13. **Weighted MTP loss.** $(\lambda/D)\sum_k\mathcal L^k$.
+14. **Total.** Both losses train the shared embedding, the main model and the MTP block. At inference the module is dropped or reused for speculative decoding.
+
+**How the pieces fit together.** The main model is still trained to predict the next token. In parallel, a small extra module receives the main model's vector and the true next token and must guess the token after it; its error is added with a small weight. The gradient of that extra error flows back into the shared embedding and the main model, so the main model learns representations that also help look further ahead.
+
+## Derive it step by step
+
+**The balance loss is one plus a covariance.** Let $N=N_r$ and $K=K_r$, $T$ tokens.
+
+1. Each token selects exactly $K$ experts, so $\sum_i\#\{t:\text{token }t\text{ selects }i\}=KT$.
+2. Therefore $\sum_if_i=\frac{N}{KT}\cdot KT=N$ and the mean of $f_i$ over experts is $\bar f=1$.
+3. $P_i=\frac1T\sum_ts'_{i,t}$ with $\sum_is'_{i,t}=1$, so $\sum_iP_i=1$ and the mean over experts is $\bar P=1/N$.
+4. For any two lists of $N$ numbers, $\sum_if_iP_i=N\cdot\overline{fP}$, and $\overline{fP}=\bar f\bar P+\mathrm{Cov}(f,P)$.
+5. Substitute: $\sum_if_iP_i=N\big(1\cdot\tfrac1N+\mathrm{Cov}(f,P)\big)=1+N\,\mathrm{Cov}(f,P)$.
+6. Perfect balance has $f_i=1$ for all $i$, so the covariance is 0 and the loss is exactly 1 times $\alpha$. The loss exceeds $1$ when the experts that are chosen more often are also the ones the router scores higher. Since $f_i$ comes from a hard top-$K$ count, it carries no gradient, so (my reading) the gradient flows through $P_i$ and pushes the scores of over-chosen experts down.
+7. Toy check: $f=(2,2,0,0)$, $P=(0.4132,0.3965,0.1044,0.0860)$ gives $\bar f=1$, $\bar P=0.25$, $\overline{fP}=0.4048$, $\mathrm{Cov}=0.4048-0.25=0.1548$ and $1+4\cdot0.1548=1.619$, which matches $\sum_if_iP_i=1.6193$.
+
+**The gates always sum to 1.** From $g_{i,t}=g'_{i,t}/\sum_jg'_{j,t}$ we get $\sum_ig_{i,t}=\sum_ig'_{i,t}/\sum_jg'_{j,t}=1$ (the denominator does not depend on $i$). Without the normalisation, the sum would equal the sum of the $K_r$ sigmoids, which can range from near $0$ to near $K_r$, changing the scale of the layer from token to token.
+
+**Why the bias cannot disturb the gradient.** The bias enters only the discrete selection $s_i+b_i\in\operatorname{Topk}$. That is a piecewise-constant function of $b_i$ (its derivative is zero almost everywhere), and the gate value uses $s_i$ only. So changing $b$ changes *which experts* run, not the formula by which their outputs are weighted.
+
+**Try to reconstruct it yourself.** (a) For a single sequence of $T=2$ tokens with $N=3$ experts and $K=1$, token 1 picks expert 1 and token 2 picks expert 1, and $s'=\begin{pmatrix}0.6&0.3&0.1\\0.5&0.4&0.1\end{pmatrix}$. Compute $f$, $P$ and $\sum_if_iP_i$. (b) Check with the formula $1+N\,\mathrm{Cov}$.
+
+<details><summary>Show solution</summary>
+
+(a) $f_1=\frac{3}{1\cdot2}\cdot2=3$, $f_2=f_3=0$. $P=(0.55,\,0.35,\,0.10)$. $\sum f_iP_i=3\cdot0.55=1.65$. (b) $\bar f=1$, $\bar P=1/3$, $\overline{fP}=1.65/3=0.55$, $\mathrm{Cov}=0.55-1/3=0.2167$, and $1+3\cdot0.2167=1.65$. Matches.
+
+</details>
 
 ## A tiny worked example by hand
 
@@ -190,6 +281,7 @@ The numpy-only script builds a toy router with 16 routed experts, $K_r=4$, sigmo
 2. With the bias rule ($\gamma=0.01$, a larger step than the paper's because the toy is tiny): max over mean falls to about $1.24$ after 25 steps and hovers near $1.1$ later. Biases come out strongly negatively correlated with the original popularity ($-0.92$).
 3. It checks that gates sum to 1 and that the bias changes which experts are chosen (about 80% of the tokens' expert sets change) without entering the gate value.
 4. It reproduces the hand numbers for the sequence-wise loss ($1.6193$) and shows the MTP term count.
+5. Part 5 prints every "In numbers" example of this chapter (toy gates, expert weight counts, bias step sizes, the covariance identity, MTP losses).
 
 Experiment: set `gamma = 0.1` and watch the jitter grow; set it to `0` and nothing balances.
 
