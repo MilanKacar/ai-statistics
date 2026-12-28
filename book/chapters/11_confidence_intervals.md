@@ -119,6 +119,10 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 
+Repeat the whole experiment 100 times and count how often the interval actually contains the true mean; that long-run rate is what 'confidence' promises.
+
+<div class="lab" data-lab="ci-coverage"></div>
+
 ### Reconstructing it yourself - flipping the formula around to answer "how much data do I need?"
 
 Every use of the confidence interval formula so far has gone one direction: given $n$, compute the margin of error. Real planning usually needs the *reverse*: "I need my poll/experiment/test-set measurement to be accurate to within $\pm E$ - how large does $n$ have to be, before I collect a single data point?" **If your instinct is to just solve the margin-of-error formula backwards for $n$ - that instinct is exactly right, try it.**

@@ -22,6 +22,14 @@ $$T = \begin{bmatrix}0.8 & 0.2\\0.4 & 0.6\end{bmatrix} \quad \text{(rows: from s
 
 **A genuinely useful question**: if you run this process for a very long time, what fraction of days end up Sunny vs. Rainy overall, regardless of where you started? This long-run distribution is called the **stationary distribution** - a probability distribution over states that, once reached, the chain stays in forever (applying the transition matrix to it reproduces the exact same distribution). For this example, solving $\pi T = \pi$ (finding the stationary distribution, a close mathematical cousin of the eigenvector equation from Chapter 19 - the stationary distribution is literally the eigenvector of $T^T$ with eigenvalue 1) gives a long-run Sunny probability of $\frac{0.4}{0.2+0.4} = \frac{2}{3}$, regardless of whether you started on a Sunny or Rainy day - a genuinely useful and non-obvious fact: **the chain "forgets" its starting point over time and settles into one fixed long-run behavior**, a property that turns out to be the entire key to why MCMC works, below.
 
+Here is a three-state chain you can edit: the long-run time spent in each state converges to the stationary distribution.
+
+<div class="lab" data-lab="markov-chain"></div>
+
+Gambler's ruin is a Markov chain with two absorbing states, and its ruin probability has a clean closed form that the simulation reproduces.
+
+<div class="lab" data-lab="gamblers-ruin"></div>
+
 ## Monte Carlo methods - approximating hard quantities by repeated random simulation
 
 You've actually already used Monte Carlo methods throughout this book without the formal name attached: every time you've simulated an experiment thousands of times in the companion code (Chapter 3's Monty Hall simulation, Chapter 9's estimator comparisons, Chapter 18's bootstrap and permutation tests) to approximate some probability or statistic you couldn't easily compute by exact formula, that was a **Monte Carlo method**: using repeated random sampling to numerically approximate a quantity that's hard or impossible to compute exactly in closed form.
@@ -37,6 +45,10 @@ Here's the exact problem MCMC solves, directly connecting back to Chapter 17: Ba
 ### The Metropolis-Hastings algorithm, sketched
 
 The classic recipe for constructing such a chain (named for the same Metropolis who suggested "Monte Carlo," plus Hastings' later 1970 generalization): at each step, propose a random small move from your current $\theta$ to a nearby candidate $\theta'$; compute the ratio of the (unnormalized) posterior at $\theta'$ versus at $\theta$ - crucially, this ratio's normalizing constants cancel out exactly, since they're the same constant at both points, which is precisely why you never need to know that constant; if the candidate $\theta'$ has higher (unnormalized) posterior probability, always accept the move; if lower, accept it anyway but only with a probability equal to that ratio (this crucial willingness to sometimes accept a "worse" move, rather than only ever climbing uphill, is exactly what prevents the chain from getting permanently stuck at a single peak and lets it properly explore the full shape of the posterior, including other nearby peaks). Over many iterations, this simple accept/reject rule provably constructs a chain whose stationary distribution is exactly your target posterior.
+
+Watch a Metropolis chain explore a two-hump density and see how the proposal width controls acceptance and mixing.
+
+<div class="lab" data-lab="mcmc-metropolis"></div>
 
 ## Why this matters for AI directly
 

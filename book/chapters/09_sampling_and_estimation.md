@@ -54,6 +54,10 @@ $$MSE(\hat\theta) = \underbrace{E\big[(\hat\theta-E[\hat\theta])^2\big]}_{\text{
 
 **Total error is forced, by pure algebra, to decompose into exactly variance plus squared bias - there is no third term, and there is no way for any other kind of error to sneak in.** This is the identical algebraic move (add-and-subtract-the-mean, expand, watch the cross term vanish) that produces the fuller bias-variance-plus-irreducible-error decomposition for a full predictive model in Chapter 16 - same proof, just applied one level up, to a trained model's predictions instead of a single estimator's value.
 
+Consistency is the law of large numbers in action; here is the running frequency of heads converging to the true probability.
+
+<div class="lab" data-lab="lln-coin"></div>
+
 ## Good vs. bad estimators: a concrete comparison
 
 Suppose you want to estimate the "center" of a dataset. Candidate estimators: the sample mean, the sample median, or "just the first data point you happened to collect."

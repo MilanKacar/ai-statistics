@@ -18,6 +18,10 @@ $$P(x) = \sum_{k=1}^{K} \pi_k \, N(x\mid \mu_k,\sigma_k^2)$$
 
 **Why can't we just run MLE directly, the way Chapter 10 taught?** Because the log-likelihood of this mixture, $\sum_i \log\left(\sum_k \pi_k N(x_i\mid\mu_k,\sigma_k^2)\right)$, has a **log of a sum** inside it - and remember from Chapter 0/10 that logs are specifically useful because they turn products into sums, making differentiation clean; a log wrapped around a sum (rather than a product) doesn't simplify nicely at all, and taking derivatives with respect to each $\mu_k, \sigma_k, \pi_k$ produces a tangled system of equations with no clean closed-form solution the way Chapter 10's single-Normal MLE had. This is precisely the mathematical obstacle EM is built to route around.
 
+K-means is the hard-assignment cousin of EM; step through its assign and update iterations before meeting the soft version.
+
+<div class="lab" data-lab="kmeans"></div>
+
 ## Expectation-Maximization - the key insight, step by step
 
 Here's the thought process: **if you knew which cluster each data point truly came from, fitting the model would be trivial** - you'd just split the data by cluster label and run ordinary single-Normal MLE (Chapter 10) separately on each group, exactly like Chapter 13's independent-samples t-test setup. The entire difficulty is *only* that you don't know those labels. EM's resolution is a clever two-step iterative loop that alternates between *guessing* the labels and *using* that guess to refit the model, each time using the current best model to make a better-informed guess than the last:

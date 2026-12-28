@@ -86,7 +86,7 @@ PARTS = [
     ("Part VI - Advanced AI Algorithms: The Statistical Engine Room", range(28, 37)),
     ("Part VII - Aligning AI With Human Preferences: The Statistics of RLHF", range(37, 40)),
     ("Part VIII - Uncertainty, Evaluation and Decisions", range(40, 46)),
-    ("Part IX - The Quant Track", range(46, 48)),
+    ("Part IX - The Quant Track", range(46, 50)),
 ]
 
 PAGE_SHELL = """<!doctype html>
@@ -188,11 +188,11 @@ def inject_block_ids(html_body):
 
     def repl(match):
         tag = match.group(1)
-        rest = match.group(2)
+        rest = match.group(2) or ""
         counter["n"] += 1
         return '<{0} data-bid="b{1}"{2}>'.format(tag, counter["n"], rest)
 
-    pattern = re.compile(r"<(" + "|".join(BLOCK_TAGS) + r")([^>]*)>")
+    pattern = re.compile(r"<(" + "|".join(BLOCK_TAGS) + r")(\s[^>]*)?>")
     return pattern.sub(repl, html_body)
 
 

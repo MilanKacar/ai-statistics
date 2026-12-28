@@ -40,6 +40,10 @@ $$\text{posterior} \propto p^7(1-p)^3 \times p(1-p) = p^{8}(1-p)^{4}$$
 
 This is recognizably (up to a normalizing constant) a **Beta(9, 5)** distribution - using the general pattern Beta$(\alpha,\beta)$'s density $\propto p^{\alpha-1}(1-p)^{\beta-1}$, matching exponents $\alpha-1=8 \Rightarrow \alpha=9$ and $\beta-1=4\Rightarrow\beta=5$. The posterior mean of a Beta$(\alpha,\beta)$ is $\frac{\alpha}{\alpha+\beta}$, so our updated best estimate of $p$ is $\frac{9}{14}\approx 0.643$ - notice this sits *between* the prior's belief (0.5) and the raw data's suggestion ($7/10=0.7$), pulled toward 0.5 by the prior's gentle skepticism, exactly the "posterior as a weighted compromise between prior and data" intuition that the Bayesian framework formalizes everywhere.
 
+Watch a Beta posterior update flip by flip: each head or tail just adds one to a parameter, and the curve narrows around the truth.
+
+<div class="lab" data-lab="beta-bayes"></div>
+
 ### Why conjugate priors made Bayesian statistics computationally tractable for 200 years
 
 Notice the genuinely convenient coincidence above: a Beta prior, combined with a Binomial likelihood, produces *another* Beta distribution as the posterior - this is called a **conjugate prior** relationship, and it's why Beta/Binomial (and similarly, Normal/Normal, and Gamma/Poisson) pairings are the textbook workhorses of Bayesian statistics: the algebra stays in closed form, with no numerical integration required, across every stage of updating. For two centuries, this computational convenience wasn't a minor nicety - it was the *entire reason* Bayesian methods remained practically usable at all, because for almost any other prior/likelihood combination, computing the posterior exactly requires integrating over all possible $\theta$ values (recall Chapter 6: continuous probabilities require integrals), which has no closed-form solution for most realistic models with many parameters - a genuinely hard computational problem.

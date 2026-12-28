@@ -90,11 +90,19 @@ Concrete case: first to 3 points wins. The game is interrupted with Player A hav
 
 With A needing 1 more point and B needing 2 more, consider the next two hypothetical flips (even though the game might end after just one): $\{AA, AB, BA, BB\}$, each equally likely at $\frac14$. A wins in the first three outcomes (A wins outright on the first flip in $AA$ and $AB$, and on the second flip in $BA$) - only $BB$ gives B both points he needs. So $P(\text{A ultimately wins}) = \frac34$, not $\frac23$. **The fair split is 3:1, not 2:1** - a result that only emerges once you stop asking "who's ahead right now" and start asking "what's the probability of each future, conditioned on where we actually are" - which is conditional probability, invented on the spot to solve a betting dispute, decades before anyone had written down the formula $P(B\mid A) = \frac{P(A\text{ and }B)}{P(A)}$ you learned earlier in this chapter. This exchange of letters between Pascal and Fermat is the event historians most commonly point to as probability theory's actual birth.
 
+The birthday paradox is the standard shock that our intuition for 'at least one match' is badly calibrated; try it below before reading on.
+
+<div class="lab" data-lab="birthday"></div>
+
 ## The Monty Hall problem - a famous gut-check for conditional reasoning
 
 Three doors: one hides a car, two hide goats. You pick door 1. The host (who knows what's behind every door) opens door 3, revealing a goat, and offers you the chance to switch to door 2. Should you switch?
 
 Most people's gut says "50/50, doesn't matter." That gut feeling is wrong, and it's wrong for a precisely conditional-probability reason: the host's action is not random - he *always* reveals a goat, and this gives you information. Switching wins the car with probability $\frac{2}{3}$; staying wins with probability $\frac{1}{3}$. We don't derive this by hand here (it's a satisfying exercise, try it, or ask me), but the code below *simulates* the game thousands of times so you can watch the $\frac{2}{3}$ vs $\frac{1}{3}$ split emerge empirically - a good trust-building exercise before Chapter 4 does this kind of reasoning formally with Bayes' theorem.
+
+Play the Monty Hall game yourself, then let thousands of automatic games show why switching wins two times out of three.
+
+<div class="lab" data-lab="monty-hall"></div>
 
 ## Figures
 

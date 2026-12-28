@@ -152,6 +152,10 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 
+Kelly betting is information theory in a casino: the growth-optimal bet fraction maximises expected log-wealth, and the lab shows what over- and under-betting cost.
+
+<div class="lab" data-lab="kelly"></div>
+
 ## The backstory - a telephone engineer solves a problem nobody had posed rigorously before
 
 **Claude Shannon** developed this entire framework in a single, landmark 1948 paper, "A Mathematical Theory of Communication," while working at Bell Labs on an extremely practical engineering problem: how many physical resources (wires, time, signal bandwidth) does it fundamentally take to transmit a message reliably over a noisy telephone or telegraph line? Before Shannon, "information" had no rigorous quantitative definition at all - engineers reasoned about signal transmission in largely ad hoc, case-by-case ways. Shannon's genuinely radical insight was realizing that the *engineering* question ("how efficiently can I encode and transmit this message?") and the *statistical* question ("how uncertain/unpredictable is this message's content, viewed as a random variable?") are the same question - the minimum number of bits needed to transmit a message, on average, equals exactly its entropy. This single paper essentially created the entire field of information theory from scratch, and the fact that its central object (entropy) turned out, decades later, to also be exactly the right lens for understanding machine learning loss functions is a genuinely striking example of mathematics developed for one purpose (telephone engineering) turning out to be exactly the right tool for a completely different one (statistical learning) that didn't exist yet when the math was invented.

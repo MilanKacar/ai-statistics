@@ -126,6 +126,10 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 </script>
 
+A Galton board is the CLT you can watch: every ball sums many random left/right nudges, and the pile becomes a bell.
+
+<div class="lab" data-lab="galton-board"></div>
+
 ## More real-world examples of the CLT in action
 
 - **Polling/elections**: a poll of 1,000 randomly selected voters produces a sample proportion that is approximately Normally distributed around the true population proportion, *regardless* of how the underlying individual opinions are "distributed" (opinions aren't numeric/Normal at all - but the sample proportion, an average of many 0/1 votes, still obeys the CLT) - this is the direct justification for the "margin of error" reported alongside every poll.

@@ -111,6 +111,10 @@ A **two-sided test** asks "is the true value different (either direction)?" - us
 
 $\alpha$ (your significance threshold, e.g. 0.05) is *exactly* your Type I error rate by construction - it's the rate at which you'll falsely cry "effect!" when there isn't one, if you ran this exact test procedure over and over on data where $H_0$ was actually true. **Statistical power** is $1-\beta$: the probability of correctly detecting a real effect when one truly exists. Power depends on sample size, effect size, and $\alpha$ - bigger samples and bigger true effects are easier to detect (higher power), and this exact tradeoff is why underpowered A/B tests (too few users) routinely fail to detect real, meaningful improvements. This table should feel structurally familiar: it is the exact same 2×2 "confusion matrix" logic used to evaluate a binary classifier's false positives/false negatives in ML, just with different column labels.
 
+Move the effect size, sample size and alpha to see exactly how type I error, type II error and power trade off against each other.
+
+<div class="lab" data-lab="pvalue-power"></div>
+
 ### Reconstructing it yourself - actually computing statistical power, not just naming it
 
 "Power depends on sample size and effect size" is a claim worth proving with real numbers rather than taking on faith. **If your intuition is that power is just "the mirror image of the rejection region, but centered on the truth instead of on $H_0$" - that intuition is exactly the right mental picture; let's compute it.**

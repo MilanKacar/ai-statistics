@@ -39,6 +39,10 @@ Recognize this? It's the exact same limit expression from Chapter 5's Poisson de
 
 **Bradley Efron** introduced the bootstrap formally in a 1979 paper, explicitly naming it after the phrase "pull yourself up by your bootstraps" - an idiom for accomplishing something seemingly impossible using only what you already have on hand (originally a sarcastic, physically-impossible image, used here in a knowingly self-deprecating way to describe a method that sounds almost too good to be true: estimating a sampling distribution's spread without any new data or any distributional formula). Efron's genuinely sharp insight was recognizing that a specific family of older, more narrowly-scoped resampling techniques (notably Quenouille and Tukey's earlier "jackknife" method, which works by systematically leaving out one observation at a time rather than resampling with replacement) could be generalized into one clean, universal, and remarkably broadly-applicable procedure - and that the then-newly-cheap availability of computing power made running thousands of resamples for *any* dataset entirely practical for the first time, unlocking a method whose core logic had arguably existed in pieces for decades but had never been computationally affordable enough to use routinely.
 
+Here the bootstrap runs live: resample the 15 observations with replacement thousands of times and see the sampling distribution of the statistic appear.
+
+<div class="lab" data-lab="bootstrap"></div>
+
 ## Permutation tests - hypothesis testing by shuffling labels
 
 Where the bootstrap builds confidence intervals, **permutation tests** answer a hypothesis-testing question (Chapter 12) with a similarly simulation-based, assumption-light approach. Suppose you're testing whether two groups (e.g., a treatment and control group) have genuinely different means. The null hypothesis is that group *labels are meaningless* - that treatment and control come from the same underlying distribution, and any observed difference is just due to which data points randomly happened to land in which group.

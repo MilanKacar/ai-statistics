@@ -29,6 +29,10 @@ Now let the model grow until it has as many effective parameters $p$ as training
 
 And here is the pivot: **variance is the sensitivity of the particular solution you land on to the noise in the data.** If there is one unique solution, all the noise has to be absorbed by it, and variance explodes at the threshold. But if there are many interpolating solutions, and your optimizer has a preference for one *kind* of solution - say, the smallest-norm one - then that preferred solution can be far less noise-sensitive than the unique one at $p=n$. Variance **falls again** on the other side of the peak. That is the second descent.
 
+Experiment with the learning rate and momentum on a stretched bowl to see zig-zagging, smooth convergence and divergence first-hand.
+
+<div class="lab" data-lab="gradient-descent"></div>
+
 ## Why the optimizer picks the "nice" interpolator: implicit regularization
 
 Chapter 16 discussed explicit regularization: add $\lambda\sum\beta_j^2$ to the loss. **Implicit regularization** gets the same effect for free, woven into the optimization procedure itself. Gradient descent from a small initialization on an overparameterized model converges to the **minimum-norm** interpolating solution - a fact provable for linear models and observed universally for neural nets. Stochastic gradient descent adds Chapter 8-flavored noise (minibatches are noisy estimates of the gradient), and this noise plus early stopping mean SGD visits the *smoothest* interpolator along the way rather than a wild one. Overparameterization is what makes this possible: it gives the optimizer a huge set of solutions to *choose from*, and the inductive bias of gradient descent then selects a low-complexity member of that set. This is the rigorous sense in which Chapter 16's "regularization is a Bayesian prior" reappears: the optimizer imposes a prior over solutions even with no explicit penalty.

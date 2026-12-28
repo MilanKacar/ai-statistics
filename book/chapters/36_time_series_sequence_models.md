@@ -63,6 +63,10 @@ $$x_t = \mu + \varepsilon_t + \theta_1\varepsilon_{t-1} + \dots + \theta_q\varep
 
 An MA model says "today is a baseline plus the last few surprises." **ARIMA($p,d,q$)** simply combines all three ingredients you now have: AR terms for memory in values, $d$ round(s) of differencing for trend/unit roots, and MA terms for memory in shocks. That acronym is not a new object to fear - it is the three pieces you just built, stacked.
 
+A random walk is the AR(1) with coefficient exactly 1: no pull back to the mean, so the spread grows like the square root of time.
+
+<div class="lab" data-lab="random-walk"></div>
+
 ## The AR(1) is a Markov chain - and its stationary variance
 
 Notice what the AR(1) says: $x_t$ depends on the past *only through* $x_{t-1}$. That is precisely the **Markov property** from Chapter 24 - the future depends on the present, not the full history. An AR(1) is a Markov chain with a continuous state space. Everything Chapter 24 proved about stationary distributions now becomes a statement about the *distribution* of $x_t$: reachable long run, it settles into a fixed distribution regardless of where it started.
