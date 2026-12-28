@@ -1,0 +1,1024 @@
+TITLE: Two cards off the top
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Warm-up
+Q: Cards are valued Ace $=1$, numbers at face value, Jack $=11$, Queen $=12$, King $=13$. You draw two cards from a well-shuffled 52-card deck without replacement and add their values. What is the expected total?
+HINT1: Do not enumerate pairs. Look at each card separately.
+HINT2: Each single card is uniformly distributed over the 13 ranks.
+HINT3: Linearity holds even though the two draws are dependent.
+ANSWER: $14$
+SOLUTION: Let $X_1,X_2$ be the two values. Each is marginally uniform on $\{1,\dots,13\}$, so $E[X_i]=7$.
+By linearity $E[X_1+X_2]=7+7=14$.
+Drawing without replacement makes the cards dependent, but this affects only the variance, not the mean.
+
+---
+TITLE: Aces in a five-card hand
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Warm-up
+Q: You are dealt 5 cards from a standard 52-card deck. What is the expected number of aces in your hand?
+HINT1: Think of one indicator per card in your hand.
+HINT2: Each card position is an ace with probability $4/52$.
+ANSWER: $5/13\approx 0.3846$
+SOLUTION: Let $I_k=1$ if the $k$-th card dealt is an ace. By symmetry every position is equally likely to hold any card, so $E[I_k]=4/52=1/13$.
+Then $E[\text{aces}]=5\cdot\frac1{13}=\frac5{13}\approx0.385$.
+No hypergeometric sums are needed, and dependence between the positions is irrelevant.
+
+---
+TITLE: Red next to red
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Warm-up
+Q: A 52-card deck is shuffled. Count the adjacent pairs of positions (there are 51 of them) in which both cards are red. What is the expected count?
+HINT1: One indicator per adjacent pair.
+HINT2: For a given pair of positions, what is the probability that both cards are red?
+HINT3: It is $\frac{26}{52}\cdot\frac{25}{51}$.
+ANSWER: $25/2=12.5$
+SOLUTION: For each of the 51 adjacent position pairs, $P(\text{both red})=\frac{26}{52}\cdot\frac{25}{51}=\frac{25}{102}$.
+By linearity $E=51\cdot\frac{25}{102}=\frac{25}{2}=12.5$.
+The 51 indicators overlap heavily but linearity ignores that.
+
+---
+TITLE: Sum of a random subset
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Warm-up
+Q: Each of the numbers $1,2,\dots,20$ is independently included in a set with probability $1/2$. What is the expected sum of the numbers in the set?
+HINT1: Write the sum as $\sum_k k\,I_k$.
+HINT2: $E[I_k]=1/2$ for every $k$.
+ANSWER: $105$
+SOLUTION: The sum is $S=\sum_{k=1}^{20} k\,I_k$ with $E[I_k]=\tfrac12$.
+So $E[S]=\tfrac12\sum_{k=1}^{20}k=\tfrac12\cdot 210=105$.
+Equivalently, by symmetry the set and its complement have the same expected sum, and together they sum to $210$.
+
+---
+TITLE: Tails before the third head
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Classic
+Q: You flip a fair coin until you have seen exactly 3 heads. What is the expected number of tails seen along the way, and the expected total number of flips?
+HINT1: Split the process into three phases, each ending with a head.
+HINT2: In each phase the number of tails before the head has mean $1$.
+ANSWER: Expected tails $=3$; expected flips $=6$.
+SOLUTION: Each phase waits for one head. The number of flips in a phase is geometric with $p=\tfrac12$, mean $2$, so the number of tails in a phase has mean $2-1=1$.
+Three phases give $3$ tails on average and $3\cdot2=6$ flips in total.
+
+---
+TITLE: Equal faces among five dice
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Brainteaser
+Q: Five fair dice are rolled. Count the unordered pairs of dice that show the same face (three dice all showing a 4 contribute 3 pairs). What is the expected number of such pairs?
+HINT1: There are $\binom52$ pairs of dice. Use one indicator per pair.
+HINT2: Two independent dice agree with probability $1/6$.
+ANSWER: $5/3\approx1.667$
+SOLUTION: For each of the $\binom52=10$ pairs, the indicator of equal faces has expectation $\frac16$.
+By linearity $E=10\cdot\frac16=\frac53$.
+The indicators are pairwise independent here but not mutually independent, and linearity does not need either.
+
+---
+TITLE: Waiting to see both a 1 and a 2
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Classic
+Q: You roll a fair die repeatedly until you have seen at least one 1 and at least one 2 (in any order). What is the expected number of rolls?
+HINT1: First wait for either a 1 or a 2.
+HINT2: After that, you are waiting for one specific face.
+ANSWER: $9$
+SOLUTION: Phase 1: wait for a roll in $\{1,2\}$, probability $\frac13$ per roll, mean $3$ rolls.
+Phase 2: the other face is one specific value, probability $\frac16$ per roll, mean $6$ rolls.
+By linearity of expectation the total is $3+6=9$.
+
+---
+TITLE: Rises in a run of ten rolls
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Brainteaser
+Q: A fair die is rolled 10 times. Call a step an ascent if a roll is strictly larger than the previous roll. What is the expected number of ascents?
+HINT1: There are 9 consecutive pairs.
+HINT2: For two independent dice, $P(\text{second} > \text{first})=\frac{1-P(\text{tie})}{2}$.
+ANSWER: $15/4=3.75$
+SOLUTION: For two independent dice, $P(\text{tie})=\frac16$, so $P(\text{second larger})=\frac12\left(1-\frac16\right)=\frac5{12}$.
+Nine consecutive pairs give $E=9\cdot\frac5{12}=\frac{15}4$.
+The pairs share rolls and are dependent, which linearity does not mind.
+
+---
+TITLE: Counting HTH in ten flips
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Classic
+Q: A fair coin is flipped 10 times. Occurrences of the pattern HTH may overlap (HTHTH contains two). What is the expected number of occurrences?
+HINT1: How many starting positions can an occurrence have?
+HINT2: Each starting position succeeds with probability $1/8$.
+ANSWER: $1$
+SOLUTION: An occurrence can start at positions $1,\dots,8$. Each has probability $\frac18$.
+By linearity $E=8\cdot\frac18=1$.
+Overlaps make occurrences positively correlated (HTHTH has two), yet the mean is unaffected.
+
+---
+TITLE: Seeing half of the faces
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Classic
+Q: A fair die is rolled until three different faces have appeared. What is the expected number of rolls?
+HINT1: Phases: the first new face is immediate.
+HINT2: With $k$ faces collected, waiting for a new face has success probability $(6-k)/6$.
+ANSWER: $37/10=3.7$
+SOLUTION: Phase lengths are geometric with success probabilities $\frac66,\frac56,\frac46$.
+Means: $1+\frac65+\frac64=1+1.2+1.5=3.7=\frac{37}{10}$.
+
+---
+TITLE: Couples in a row of chairs
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Brainteaser
+Q: Four couples sit down in a row of 8 chairs in a uniformly random order. What is the expected number of couples who end up sitting next to each other?
+HINT1: One indicator per couple.
+HINT2: Count the adjacent seat pairs available to a given couple, out of all pairs of seats.
+ANSWER: $1$
+SOLUTION: For a given couple, the two seats they occupy form a uniformly random pair of seats, and $7$ of the $\binom82=28$ pairs are adjacent, so $P=\frac14$.
+With four couples, $E=4\cdot\frac14=1$.
+
+---
+TITLE: Dice rolled by a die
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: Roll a die to get $N$. Then roll $N$ dice and add them up. What is the expected total?
+HINT1: Condition on $N$.
+HINT2: Given $N=n$ the total has mean $3.5n$.
+ANSWER: $49/4=12.25$
+SOLUTION: By the tower rule $E[S]=E\big[E[S\mid N]\big]=E[3.5N]=3.5\cdot3.5=\frac{49}{4}$.
+This is Wald's identity: the mean of a random sum is the mean count times the mean summand.
+
+---
+TITLE: Smaller die given the larger one
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Brainteaser
+Q: Two fair dice are rolled and you are told only that the larger of the two is $4$. What is the expected value of the smaller die?
+HINT1: List the equally likely outcomes consistent with the information.
+HINT2: There are 7 of them.
+ANSWER: $16/7\approx2.286$
+SOLUTION: The outcomes with maximum 4 are $(4,1),(4,2),(4,3),(4,4)$ and the three mirror images of the first three: 7 outcomes in total, each equally likely.
+The minimum takes values $1,2,3,4,1,2,3$, with sum $16$.
+So $E[\min\mid\max=4]=\frac{16}{7}$.
+
+---
+TITLE: Two equal faces in a row
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Classic
+Q: A die is rolled repeatedly until two consecutive rolls show the same face. What is the expected number of rolls in total?
+HINT1: After any roll, what is the probability that the next roll repeats it?
+HINT2: That probability is always $1/6$, whatever the previous face was.
+ANSWER: $7$
+SOLUTION: After the first roll, each subsequent roll matches its predecessor with probability $\frac16$, independently of the past.
+So the number of additional rolls is geometric with mean $6$, and the total is $1+6=7$.
+
+---
+TITLE: Best of two tickets numbered up to 100
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Trading
+Q: Two numbers are drawn uniformly from $\{1,\dots,100\}$. What is the expected larger number if (a) draws are with replacement, (b) draws are without replacement?
+HINT1: Use $E[M]=\sum_{k\ge1}P(M\ge k)$.
+HINT2: For (b), the two numbers split the range $1..100$ into three gaps of equal expected size.
+ANSWER: (a) $13433/200=67.165$; (b) $202/3\approx67.333$
+SOLUTION: (a) $P(M\le k)=(k/100)^2$, so $E[M]=100-\sum_{k=1}^{99}(k/100)^2=100-\frac{99\cdot100\cdot199}{6\cdot10^4}=100-32.835=67.165$.
+(b) For $m$ distinct draws from $1..n$ the expected maximum is $\frac{m(n+1)}{m+1}$, so with $m=2,n=100$ it is $\frac{202}{3}$.
+Without replacement the maximum is slightly higher because ties are impossible.
+
+---
+TITLE: Triangles in a random graph
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Quant research
+Q: Six nodes are connected by independent edges, each present with probability $1/2$. What is the expected number of triangles?
+HINT1: One indicator per triple of nodes.
+HINT2: A triple is a triangle if all three of its edges are present.
+ANSWER: $5/2$
+SOLUTION: There are $\binom63=20$ triples of nodes. Each is a triangle with probability $(1/2)^3=\frac18$.
+By linearity $E=\frac{20}8=\frac52$.
+Triangles sharing an edge are dependent, but the mean doesn't care.
+
+---
+TITLE: People between two friends
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Brainteaser
+Q: Ten people line up in a uniformly random order. Two of them are friends, Ann and Bob. What is the expected number of people standing strictly between them?
+HINT1: Take each of the other 8 people and ask whether they stand between Ann and Bob.
+HINT2: Among three people, each of the six orderings is equally likely.
+ANSWER: $8/3\approx2.667$
+SOLUTION: For another person $C$, the relative order of $A,B,C$ is uniform over the 6 permutations. $C$ is in the middle in exactly $2$ of them, so $P=\frac13$.
+By linearity the expected number between is $8\cdot\frac13=\frac83$.
+
+---
+TITLE: Pairs of equal rank in a five-card hand
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Classic
+Q: You are dealt 5 cards. Count pairs of cards with equal rank (a three of a kind contributes 3 pairs). What is the expected count?
+HINT1: There are $\binom52=10$ pairs of cards.
+HINT2: Given one card, what is the chance that another specific card shares its rank?
+ANSWER: $10/17\approx0.588$
+SOLUTION: Fix two of the five cards. Given the first, $3$ of the remaining $51$ cards share its rank, so $P=\frac3{51}=\frac1{17}$.
+Ten pairs give $E=\frac{10}{17}\approx0.588$.
+
+---
+TITLE: The last blue ball
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: An urn has 5 red and 3 blue balls. They are drawn one at a time without replacement until the urn is empty. What is the expected number of draws needed until all 3 blue balls have been drawn (that is, the position of the last blue ball)?
+HINT1: Think of the 3 blue balls as dividing the red balls into 4 groups.
+HINT2: By symmetry each group has the same expected size.
+ANSWER: $27/4=6.75$
+SOLUTION: Each of the 5 red balls falls in one of 4 gaps (before blue 1, between blues, after blue 3) with equal probability by symmetry, so the expected number of reds in the last gap is $\frac54$.
+The last blue sits at position $8-\frac54=\frac{27}{4}$ from the front.
+Check via formula: the maximum of 3 random positions out of 8 has mean $\frac{3\cdot9}{4}=\frac{27}4$.
+
+---
+TITLE: Reds before the second blue
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: An urn has 5 red and 3 blue balls, drawn without replacement in random order. What is the expected number of red balls drawn before the second blue ball appears?
+HINT1: The blue balls cut the sequence of red balls into 4 gaps.
+HINT2: Count how many gaps lie before the second blue.
+ANSWER: $5/2$
+SOLUTION: Each red ball is equally likely to fall into any one of the 4 gaps determined by the 3 blue balls, each with probability $\frac14$.
+Reds before the second blue lie in the first two gaps, so each red is there with probability $\frac24=\frac12$.
+$E=5\cdot\frac12=\frac52$.
+
+---
+TITLE: Position of the second king
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: A 52-card deck is shuffled and dealt face up one card at a time. What is the expected position (1-indexed) of the second king?
+HINT1: The four kings divide the other 48 cards into 5 gaps.
+HINT2: Each non-king is equally likely to be in any gap.
+ANSWER: $106/5=21.2$
+SOLUTION: A non-king lies before the second king if it is in one of the first two of the 5 gaps, probability $\frac25$. Expected non-kings before it is $48\cdot\frac25=\frac{96}5$.
+The second king's position is $\frac{96}5+2=\frac{106}5=21.2$.
+Equivalent formula: the $j$-th smallest of $m$ positions out of $N$ has mean $j\frac{N+1}{m+1}=2\cdot\frac{53}{5}$.
+
+---
+TITLE: The last ace
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: A deck is shuffled and dealt one card at a time. What is the expected position of the fourth (last) ace?
+HINT1: Four aces split the other 48 cards into 5 gaps of equal expected size.
+HINT2: How many non-aces come after the last ace?
+ANSWER: $212/5=42.4$
+SOLUTION: Each gap among the aces holds on average $\frac{48}{5}$ non-aces. The final gap, after the last ace, therefore holds $9.6$ cards on average.
+The last ace thus sits at position $52-9.6=42.4=\frac{212}5$.
+Equivalently $4\cdot\frac{53}{5}=\frac{212}5$.
+
+---
+TITLE: Peaks in a random ranking
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: A uniformly random permutation of $1,\dots,10$ is written as a row. A position is a local maximum if its value exceeds each neighbour (the end positions have only one neighbour). What is the expected number of local maxima?
+HINT1: Treat interior and end positions separately.
+HINT2: An interior position is largest among 3 consecutive values with probability $1/3$; an end position is largest among 2 with probability $1/2$.
+ANSWER: $11/3\approx3.667$
+SOLUTION: Interior positions $2,\dots,9$: the middle of three consecutive entries is the largest with probability $\frac13$, giving $8\cdot\frac13=\frac83$.
+The two end positions each win against their single neighbour with probability $\frac12$, giving $1$.
+Total $\frac83+1=\frac{11}3$. (Verified by brute force for $n=6$.)
+
+---
+TITLE: Cycles of a random permutation
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: A uniformly random permutation of $\{1,\dots,8\}$ is decomposed into disjoint cycles (fixed points count as cycles of length 1). What is the expected number of cycles?
+HINT1: Count cycles by their lengths $k=1,\dots,8$.
+HINT2: The expected number of $k$-cycles is $\frac1k$.
+ANSWER: $H_8=761/280\approx2.718$
+SOLUTION: The number of $k$-cycles: choose which $k$ elements, arrange them in a cycle $(k-1)!$ ways, and the rest arbitrarily; the probability that a given $k$-set forms a cycle is $\frac{(k-1)!(n-k)!}{n!}$.
+Multiplying by $\binom nk$ gives $E[\#k\text{-cycles}]=\frac1k$.
+Summing, $E=\sum_{k=1}^8\frac1k=H_8=\frac{761}{280}$.
+
+---
+TITLE: Long streaks in twelve flips
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Brainteaser
+Q: A fair coin is flipped 12 times. A maximal run is a block of identical outcomes that cannot be extended on either side. What is the expected number of maximal runs of length at least 3?
+HINT1: Count run starts. A maximal run starts at position 1 or where the outcome changes.
+HINT2: The starts at positions $i\ge2$ need a change at $(i-1,i)$ and equality at $i,i+1,i+2$.
+ANSWER: $11/8=1.375$
+SOLUTION: A run of length at least 3 starting at position $i$ needs $i+2\le12$, i.e. $i\le10$.
+For $i=1$: the first three flips agree, probability $\frac14$.
+For $i=2,\dots,10$: flip $i-1$ differs and flips $i,i+1,i+2$ agree, probability $\frac12\cdot\frac14=\frac18$.
+Total $\frac14+\frac98=\frac{11}8$. Brute force over all $2^{12}$ sequences agrees.
+
+---
+TITLE: Three in a row of the same side
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Classic
+Q: A fair coin is flipped until the last three flips are all heads or all tails. What is the expected number of flips?
+HINT1: After the first flip, track the current streak length (1 or 2).
+HINT2: From any streak of length $k$, the next flip extends it with probability $1/2$ and resets it to 1 otherwise.
+ANSWER: $7$
+SOLUTION: Let $a$ be the expected remaining flips from a streak of length 1 and $b$ from length 2.
+$a=1+\frac12b+\frac12a$ and $b=1+\frac12\cdot0+\frac12a$.
+From the second, $b=1+\frac a2$; substituting, $\frac a2=1+\frac b2$ so $a=2+b=3+\frac a2$, hence $a=6$.
+Count the first flip: total $1+6=7$. A $10^6$-trial simulation gives $6.996$.
+
+---
+TITLE: Second-largest of four dice
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Trading
+Q: You roll four fair dice and are paid the value of the second-highest die (ties count with multiplicity; if the top two are equal that value is paid). What is the fair price of the game?
+HINT1: Use $E[X]=\sum_k P(X\ge k)$.
+HINT2: The second highest is at least $k$ exactly when at least two dice are at least $k$.
+ANSWER: $1771/432\approx4.0995$
+SOLUTION: Let $p_k=P(\text{a die}\ge k)=\frac{7-k}6$. The second-highest is $\ge k$ iff at least 2 of the 4 dice are $\ge k$: $P_k=1-(1-p_k)^4-4p_k(1-p_k)^3$.
+Summing over $k=1,\dots,6$ gives $\frac{1771}{432}\approx4.0995$ (confirmed by enumerating all $6^4$ outcomes).
+By symmetry the third-highest has mean $7-4.0995=2.9005$.
+
+---
+TITLE: Range of three dice
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Trading
+Q: Three fair dice are rolled. You are paid the highest minus the lowest value. What is the fair price?
+HINT1: Linearity: $E[\text{range}]=E[\max]-E[\min]$.
+HINT2: By symmetry $E[\min]=7-E[\max]$.
+ANSWER: $35/12\approx2.917$
+SOLUTION: $E[\max]=6-\sum_{k=1}^{5}(k/6)^3=6-\frac{225}{216}=\frac{1071}{216}$.
+Then $E[\min]=7-E[\max]$, so $E[\text{range}]=2E[\max]-7=\frac{2142}{216}-7=\frac{35}{12}$.
+
+---
+TITLE: Rising triples in a shuffle
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Quant research
+Q: A random permutation of $1,\dots,6$ is written in a row. Count the triples of positions $i<j<k$ whose entries are increasing. What is the expected count?
+HINT1: One indicator per triple of positions.
+HINT2: Any 3 entries appear in a uniformly random relative order.
+ANSWER: $10/3$
+SOLUTION: There are $\binom63=20$ triples of positions. For a fixed triple, the 3 entries are in uniformly random relative order, so the chance of increasing order is $\frac1{3!}=\frac16$.
+$E=\frac{20}6=\frac{10}3$.
+
+---
+TITLE: Suits in a poker hand
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Classic
+Q: You are dealt a five-card poker hand from a standard deck. What is the expected number of distinct suits present?
+HINT1: One indicator per suit: is that suit present?
+HINT2: A suit is absent if all 5 cards come from the other 39.
+ANSWER: $7411/2380\approx3.114$
+SOLUTION: $P(\text{suit absent})=\binom{39}5/\binom{52}5=\frac{575757}{2598960}\approx0.2215$.
+Expected distinct suits $=4\left(1-\frac{\binom{39}5}{\binom{52}5}\right)=\frac{7411}{2380}\approx3.114$.
+
+---
+TITLE: Rolling until a 1 or 2, summing everything
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Classic
+Q: A die is rolled repeatedly until a 1 or a 2 shows up. Let $S$ be the sum of all rolls including the last one, and $S'$ the sum of the rolls before the last. Find $E[S]$ and $E[S']$.
+HINT1: Wald's identity: $E[S]=E[N]\,E[X]$ for a stopping time $N$.
+HINT2: The final roll has mean $1.5$.
+ANSWER: $E[S]=21/2=10.5$ and $E[S']=9$.
+SOLUTION: $N$ is geometric with $p=\frac13$, so $E[N]=3$ and Wald gives $E[S]=3\cdot3.5=10.5$.
+The last roll is uniform on $\{1,2\}$ with mean $1.5$, hence $E[S']=10.5-1.5=9$.
+Check: before stopping each roll is uniform on $\{3,4,5,6\}$ (mean $4.5$) and there are on average $E[N]-1=2$ of them: $2\cdot4.5=9$.
+
+---
+TITLE: Runs in a fixed deck of reds and blacks
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: Four red and four black cards are shuffled and laid in a row. A run is a maximal block of same-coloured cards. What is the expected number of runs?
+HINT1: Runs $=1+$ the number of adjacent pairs with different colours.
+HINT2: Probability that two given adjacent cards differ: $\frac{2\cdot4\cdot4}{8\cdot7}$.
+ANSWER: $5$
+SOLUTION: Each of the 7 adjacent pairs differs in colour with probability $\frac{2\cdot4\cdot4}{8\cdot7}=\frac47$.
+Expected colour changes $=7\cdot\frac47=4$, so expected runs $=1+4=5$.
+
+---
+TITLE: Waiting for HTTH
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Classic
+Q: A fair coin is flipped repeatedly. What is the expected number of flips until the pattern HTTH first appears?
+HINT1: The expected waiting time is a sum over the ways the pattern overlaps itself.
+HINT2: Which prefixes of HTTH equal the suffixes of the same length?
+ANSWER: $18$
+SOLUTION: Use the overlap rule: add $2^k$ for each $k$ such that the first $k$ letters of the pattern equal its last $k$ letters.
+For HTTH, $k=4$ (the whole pattern) and $k=1$ (H matches H); $k=2$ (HT vs TH) and $k=3$ (HTT vs TTH) fail.
+$E=2^4+2^1=18$. A linear-system solution over the prefix states confirms $18$.
+
+---
+TITLE: Friends meeting in a knockout
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Brainteaser
+Q: Eight equally strong players are placed in a random bracket of a single-elimination tournament (3 rounds; each match is a fair coin flip). Four of the players are friends. What is the expected number of matches played between two friends?
+HINT1: Count matches overall and by symmetry how many distinct pairs there are.
+HINT2: Each match is between a pair, and no pair meets twice.
+ANSWER: $3/2$
+SOLUTION: A tournament has $7$ matches and there are $\binom82=28$ pairs, with no pair meeting twice. By symmetry each pair meets with probability $\frac7{28}=\frac14$.
+There are $\binom42=6$ pairs of friends, so $E=\frac64=\frac32$. Simulation: $1.503$.
+
+---
+TITLE: Longest run in eight flips
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Brainteaser
+Q: A fair coin is flipped 8 times. What is the expected length of the longest run of identical outcomes?
+HINT1: Use $E[L]=\sum_{k\ge1}P(L\ge k)$.
+HINT2: Count sequences with no run of length $k$ by a recursion (compositions with parts below $k$).
+HINT3: Or just enumerate the 256 sequences.
+ANSWER: $107/32=3.34375$
+SOLUTION: $P(L\ge1)=1$. For $k\ge2$ compute $P(L\ge k)=1-\frac{N_k}{256}$ where $N_k$ counts sequences with all runs shorter than $k$ ($N_k=2\times\#\text{compositions of 8 into parts}<k$).
+Counting sequences with $L\ge k$ out of 256 for $k=1,\dots,8$ gives $256,254,188,94,40,16,6,2$.
+Summing, $E[L]=\frac{256+254+188+94+40+16+6+2}{256}=\frac{856}{256}=\frac{107}{32}$, confirmed by enumeration over all $2^8$ sequences.
+
+---
+TITLE: Coupons with unequal probabilities
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Classic
+Q: A box contains one of 4 types of card with probabilities $\frac12,\frac14,\frac18,\frac18$. What is the expected number of boxes to collect all four types?
+HINT1: Poissonize, or use inclusion-exclusion on the waiting time for a set of types.
+HINT2: The waiting time for at least one type in a set $S$ has mean $1/p(S)$.
+ANSWER: $1339/105\approx12.75$
+SOLUTION: $E[T]=\sum_{S\ne\emptyset}(-1)^{|S|+1}/p(S)$ where $p(S)$ is the total probability of the types in $S$.
+Singles: $2+4+8+8=22$. Pairs: $\frac43+2\cdot\frac85+2\cdot\frac83+4=\frac{208}{15}$. Triples: $2\cdot\frac87+\frac43+2=\frac{16}7+\frac43+2$. Quadruple: $1$.
+$E=22-\frac{208}{15}+\left(\frac{16}7+\frac43+2\right)-1=\frac{1339}{105}\approx12.75$. A simulation gives $12.74$.
+
+---
+TITLE: Collecting from two-coupon packs
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Classic
+Q: Each pack contains 2 different coupons, chosen uniformly among the 6 possible coupon types (all $\binom62$ pairs equally likely). What is the expected number of packs needed to own all 6 types?
+HINT1: State = number of types owned, $m$.
+HINT2: From state $m$, a pack gives 0, 1 or 2 new types with hypergeometric probabilities.
+ANSWER: $97/14\approx6.929$
+SOLUTION: With $m$ types owned, the pack gives $j$ new types with probability $\binom{6-m}{j}\binom{m}{2-j}/15$.
+Let $E_m$ be the expected remaining packs. Then $E_m=1+\sum_j P_{m,j}E_{m+j}$ with $E_6=0$, solved backward ($E_5,E_4,\dots$).
+This gives $E_0=\frac{97}{14}\approx6.93$. Simulation: $6.925$.
+
+---
+TITLE: Highest level of a six-step walk
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: A simple symmetric random walk starts at $0$ and takes 6 steps of $\pm1$. What is the expected maximum value reached (the maximum includes the starting point $0$)?
+HINT1: Use the reflection principle for $P(M\ge k)$.
+HINT2: $P(M\ge k)=P(S_6\ge k)+P(S_6\ge k+1)$ for $k\ge1$.
+ANSWER: $49/32\approx1.531$
+SOLUTION: By reflection $P(M\ge k)=P(S_6\ge k)+P(S_6>k)$.
+Distribution of $S_6$: $P(6)=\frac1{64},P(4)=\frac6{64},P(2)=\frac{15}{64},P(0)=\frac{20}{64}$ and symmetric.
+This gives $P(M\ge k)=\frac{44}{64},\frac{29}{64},\frac{14}{64},\frac{8}{64},\frac{2}{64},\frac1{64}$ for $k=1,\dots,6$.
+$E[M]=\sum_k P(M\ge k)=\frac{44+29+14+8+2+1}{64}=\frac{98}{64}=\frac{49}{32}$, matching enumeration of all 64 paths.
+
+---
+TITLE: Cover time of a path
+TOPIC: Expectation & Linearity
+LEVEL: 5
+STYLE: Quant research
+Q: A random walker moves on the five vertices $1-2-3-4-5$ of a path, jumping to a uniformly random neighbour at each step. Starting at the middle vertex 3, what is the expected number of steps until every vertex has been visited?
+HINT1: Cover requires visiting both end vertices.
+HINT2: First compute the expected time to reach the nearer-or-either end from vertex 3.
+HINT3: Hitting time between ends of a path of $n$ vertices is $(n-1)^2$.
+ANSWER: $20$
+SOLUTION: From vertex 3 the walker must reach vertex 1 or vertex 5 first; the expected time to hit $\{1,5\}$ from the middle is $2\cdot2=4$ (a symmetric walk exiting an interval of half-width 2).
+It is then at an end and must travel to the opposite end: $(5-1)^2=16$ steps in expectation, and visiting that end covers everything.
+Total $4+16=20$. A full linear-system solve over the visited-range states confirms $20$.
+
+---
+TITLE: Comparisons in randomized quicksort
+TOPIC: Expectation & Linearity
+LEVEL: 5
+STYLE: Quant research
+Q: Randomized quicksort sorts 8 distinct numbers by picking a uniformly random pivot, partitioning (comparing the pivot with all others), and recursing on both sides. What is the expected number of comparisons?
+HINT1: Let the sorted items be $z_1<\dots<z_8$. When are $z_i$ and $z_j$ compared?
+HINT2: They are compared iff the first pivot chosen among $z_i,\dots,z_j$ is $z_i$ or $z_j$.
+ANSWER: $2369/140\approx16.92$
+SOLUTION: Each pair $(i,j)$ is compared at most once, with probability $\frac2{j-i+1}$.
+$E=\sum_{i<j}\frac2{j-i+1}=2\sum_{d=1}^{7}\frac{8-d}{d+1}=2\cdot9\,H_8-4\cdot8=\frac{18\cdot761}{280}-32=\frac{2369}{140}$.
+The recursion $E_n=n-1+\frac2n\sum_{k<n}E_k$ gives the same value.
+
+---
+TITLE: Lucky seven
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Warm-up
+Q: You pay 1 dollar to play. Two fair dice are rolled. If the total is 7 you receive 6 dollars; otherwise you receive nothing. What is your expected profit per game?
+HINT1: Probability of a total of 7 with two dice.
+HINT2: It is $6/36=1/6$.
+ANSWER: $0$ (a fair game)
+SOLUTION: $P(\text{sum}=7)=\frac16$. Expected payout $=\frac16\cdot6=1$ dollar.
+Expected profit $=1-1=0$: the game is exactly fair.
+
+---
+TITLE: Face-card payouts
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Warm-up
+Q: One card is drawn from a full deck. It pays 12 dollars for an ace, 4 dollars for any jack, queen or king, and nothing otherwise. What is the fair price to play?
+HINT1: Count the cards in each paying category.
+HINT2: 4 aces and 12 face cards.
+ANSWER: $24/13\approx1.846$ dollars
+SOLUTION: $E=12\cdot\frac4{52}+4\cdot\frac{12}{52}=\frac{48+48}{52}=\frac{96}{52}=\frac{24}{13}\approx1.846$.
+Pay less than that and you have positive expectation.
+
+---
+TITLE: A mispriced prediction contract
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Trading
+Q: A prediction-market contract pays 1 unit if an event occurs and 0 otherwise, and trades at 0.55. Your best estimate is that the event occurs with probability $0.62$. What is the expected profit of buying 100 contracts?
+HINT1: Expected payout per contract equals your probability.
+HINT2: Subtract the price.
+ANSWER: $7$ units
+SOLUTION: Expected payout per contract is $0.62$; cost is $0.55$; edge per contract $0.07$.
+For 100 contracts: $100\cdot0.07=7$ units, with the realised result very noisy (standard deviation about $4.9$).
+
+---
+TITLE: Rent a die until you roll a six
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Warm-up
+Q: You may roll a fair die repeatedly at a cost of 1 unit per roll. The game stops when you roll a 6, and then you are paid 20 units. What is your expected net profit?
+HINT1: How many rolls do you need on average to see a 6?
+HINT2: Geometric with $p=1/6$.
+ANSWER: $14$ units
+SOLUTION: The expected number of rolls is $\frac1p=6$, costing 6 units on average.
+Net expectation $=20-6=14$ units.
+
+---
+TITLE: Win the sum if it is big
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Warm-up
+Q: Two dice are rolled. You are paid the total, but only if it is 10 or more; otherwise nothing. Would you pay 2 units to play?
+HINT1: List the totals 10, 11, 12 and their probabilities.
+HINT2: Ways: $3,2,1$ out of 36.
+ANSWER: Expected payout $16/9\approx1.78$, so no.
+SOLUTION: $E=\frac{10\cdot3+11\cdot2+12\cdot1}{36}=\frac{64}{36}=\frac{16}9\approx1.78$.
+Since this is below 2 you should decline at that price; fair value is about 1.78.
+
+---
+TITLE: Paying for the streak squared
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: Flip a fair coin until the first tail. Let $H$ be the number of heads before that tail. You are paid $H^2$ dollars. What is the fair price?
+HINT1: $H$ is geometric starting at 0 with $P(H=h)=2^{-(h+1)}$.
+HINT2: $E[H^2]=\operatorname{Var}(H)+E[H]^2$.
+ANSWER: $3$ dollars
+SOLUTION: $H$ counts failures before the first success with $p=\frac12$: $E[H]=\frac{1-p}p=1$, $\operatorname{Var}(H)=\frac{1-p}{p^2}=2$.
+$E[H^2]=2+1=3$. Direct sum: $\sum_h h^2 2^{-(h+1)}=3$.
+
+---
+TITLE: Squared number of heads
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: You flip 10 fair coins and receive the square of the number of heads (in dollars). What is the fair price?
+HINT1: $E[H^2]=\operatorname{Var}(H)+(E[H])^2$.
+HINT2: $H$ is binomial with $n=10$, $p=\frac12$.
+ANSWER: $27.5$ dollars
+SOLUTION: $E[H]=5$ and $\operatorname{Var}(H)=10\cdot\frac14=2.5$.
+$E[H^2]=2.5+25=27.5$.
+Note this exceeds $E[H]^2=25$: convex payoffs are worth more than the payoff at the mean (Jensen).
+
+---
+TITLE: Pay the gap when you win
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Market making
+Q: You and a counterparty each roll a fair die. If your roll is higher, you receive the difference in dollars; otherwise you receive nothing and pay nothing. What is the fair price of the game to you?
+HINT1: Use symmetry: $E[(X-Y)^+]=E[(Y-X)^+]$.
+HINT2: $(X-Y)^+ + (Y-X)^+=|X-Y|$.
+ANSWER: $35/36\approx0.972$ dollars
+SOLUTION: $E|X-Y|=\frac{2}{36}\sum_{d=1}^5 d(6-d)=\frac{2\cdot35}{36}=\frac{35}{18}$.
+By symmetry the positive part carries half of it: $E[(X-Y)^+]=\frac{35}{36}$.
+
+---
+TITLE: The product of three dice, before and after a peek
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Market making
+Q: A contract pays the product of three independent fair dice. (a) What is its fair value? (b) A counterparty has seen the first die and shows a 6. What is the contract worth given that information?
+HINT1: For independent variables $E[XYZ]=E[X]E[Y]E[Z]$.
+HINT2: Replace the revealed die by its known value.
+ANSWER: (a) $343/8=42.875$; (b) $147/2=73.5$
+SOLUTION: (a) $E[XYZ]=3.5^3=\frac{343}8=42.875$.
+(b) With $X=6$ known, $E=6\cdot3.5\cdot3.5=73.5$.
+A counterparty who bids 60 after peeking a 6 is buying at a large discount: a quote of 42.875 would lose $73.5-42.875=30.625$ per unit to that flow.
+
+---
+TITLE: What is the peek worth?
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: An asset is worth 100 with probability $0.3$ and 40 with probability $0.7$. You can buy it for 55 (units), but you must decide before you learn its value. For a fee, you can learn the value first and then choose whether to buy. What is the most you would pay for this information?
+HINT1: Compute your expected profit with no information, remembering you can decline.
+HINT2: With information you buy only if the value is 100.
+ANSWER: $21/2=10.5$ units
+SOLUTION: Without information: $E[V]-55=0.3\cdot100+0.7\cdot40-55=58-55=3$, so you buy blindly for expected profit $3$.
+With information: buy only when the value is $100$, profit $45$ with probability $0.3$: $13.5$.
+Value of information $=13.5-3=10.5$.
+
+---
+TITLE: Does a thin edge survive fees?
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: A strategy wins 1 unit with probability $0.52$ and loses 1 unit with probability $0.48$ on each trade, and each trade also costs a fee of $0.03$ units. Over $10^4$ independent trades, what is the expected net profit and roughly how many standard deviations is it from zero?
+HINT1: Edge per trade is $2p-1$ minus the fee.
+HINT2: Standard deviation per trade is close to 1.
+ANSWER: Expected profit $100$ units, about $1\sigma$ above zero.
+SOLUTION: Gross edge $=0.52-0.48=0.04$; net edge $=0.04-0.03=0.01$ per trade.
+Over $10^4$ trades the mean is $100$. Standard deviation per trade is $\sqrt{1-0.04^2}\approx1$, so over $10^4$ trades it is about $100$.
+A net Sharpe-like ratio of $1$ means you lose money in roughly 16 percent of such runs.
+
+---
+TITLE: Eight-player bracket with prizes
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: You enter an 8-player single-elimination tournament. In every match you win with probability $0.6$ independently. The champion gets 10 units, the losing finalist gets 4 units, everyone else gets nothing. What is your expected prize?
+HINT1: You are champion if you win 3 matches.
+HINT2: You are the losing finalist if you win exactly 2 and then lose.
+ANSWER: $342/125=2.736$ units
+SOLUTION: $P(\text{champion})=0.6^3=0.216$. $P(\text{finalist, lose})=0.6^2\cdot0.4=0.144$.
+$E=10\cdot0.216+4\cdot0.144=2.16+0.576=2.736$.
+
+---
+TITLE: A tamer St. Petersburg game
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Classic
+Q: A fair coin is flipped until the first head, which occurs on flip $k$. You are paid $1.8^k$ dollars. What is the fair price?
+HINT1: $P(K=k)=2^{-k}$.
+HINT2: The series is geometric with ratio $0.9$.
+ANSWER: $9$ dollars
+SOLUTION: $E=\sum_{k\ge1}1.8^k2^{-k}=\sum_{k\ge1}0.9^k=\frac{0.9}{1-0.9}=9$.
+The sum converges because the payoff growth factor $1.8$ is below $2$, the factor by which probabilities shrink; at exactly $2$ it diverges.
+
+---
+TITLE: Guess a number, paid for closeness
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Brainteaser
+Q: A number $X$ is drawn uniformly from $\{1,\dots,100\}$. You guess $g$ and receive $100-|g-X|$ dollars. What is your best guess and expected payoff? How do both change if the payoff is $10000-(g-X)^2$ and $g$ can be any real number?
+HINT1: Absolute error is minimised at the median.
+HINT2: Squared error is minimised at the mean.
+ANSWER: Absolute: $g=50$ or $51$, payoff $75$. Squared: $g=50.5$, payoff $36667/4=9166.75$.
+SOLUTION: $E|X-g|$ at $g=50$ equals $\frac{1225+1275}{100}=25$ (any $g\in[50,51]$ gives the same), so payoff $75$.
+For squared loss the optimum is the mean $50.5$, and $E[(X-50.5)^2]=\frac{100^2-1}{12}=833.25$, giving $10000-833.25=9166.75$.
+Guessing 50 under squared loss would cost an extra $0.25$.
+
+---
+TITLE: Walk-away option on a second roll
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: You roll a die and see the value $x$. You then either collect $x$ plus the value of one more roll of the die, or you walk away and take a flat 5 dollars. What is the expected payoff under best play?
+HINT1: After the first roll, compare $x+3.5$ with $5$.
+HINT2: Walk away only if $x+3.5$ is below $5$.
+ANSWER: $85/12\approx7.083$ dollars
+SOLUTION: Continue value is $x+3.5$: for $x=1$ that is $4.5\lt5$ so you walk away and take 5; for $x\ge2$ you continue.
+Payoffs: $5,5.5,6.5,7.5,8.5,9.5$ for $x=1,\dots,6$ (at $x=2$ continuing gives $5.5$).
+Average $=\frac{42.5}{6}=\frac{85}{12}$.
+
+---
+TITLE: Insurance at blackjack
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: In a single-deck game the dealer shows an ace and you hold two cards, neither a ten-valued card (10, J, Q, K). You may buy insurance: a 1-unit side bet paying 2-to-1 if the dealer's hidden card is ten-valued. What is the expected profit of the side bet?
+HINT1: How many cards are unseen, and how many of them are ten-valued?
+HINT2: Three cards are visible; none of them is a ten.
+ANSWER: $-1/49\approx-0.0204$ units
+SOLUTION: Unseen cards $=52-3=49$, of which all $16$ ten-valued cards are still unseen.
+$P(\text{ten})=\frac{16}{49}$. Profit: $+2$ with probability $\frac{16}{49}$, $-1$ with probability $\frac{33}{49}$.
+$E=\frac{32-33}{49}=-\frac1{49}$. Unfavourable, but only mildly. Holding tens yourself removes them from the unseen cards and makes insurance even worse.
+
+---
+TITLE: A day of spread capture
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Market making
+Q: You quote a two-sided market and expect 120 market orders per hour for 8 hours. 70 percent of them are uninformed and earn you 0.5 units each; 30 percent are informed and cost you 1.0 unit each. What is your expected daily profit?
+HINT1: First find the expected number of orders in a day.
+HINT2: Then the expected profit per order.
+ANSWER: $48$ units
+SOLUTION: Orders per day: $120\cdot8=960$.
+Profit per order: $0.7\cdot0.5-0.3\cdot1.0=0.35-0.30=0.05$.
+Daily expectation $=960\cdot0.05=48$ units. The cushion is thin: if the informed fraction rises to $35$ percent per order, expected profit turns negative.
+
+---
+TITLE: Three looks at a twenty-sided die
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: You roll a fair 20-sided die. You may stop and be paid the shown value in dollars, or re-roll, up to a total of three rolls. After the third roll you must accept. What is the expected payoff with optimal play?
+HINT1: Work backward: with one roll left the value is $10.5$.
+HINT2: With two rolls left, keep the roll if it exceeds $10.5$.
+HINT3: Value with two rolls is $13$.
+ANSWER: $72/5=14.4$ dollars
+SOLUTION: $V_1=10.5$. $V_2=E[\max(X,10.5)]=\frac{(11+\dots+20)+10\cdot10.5}{20}=\frac{155+105}{20}=13$.
+$V_3=E[\max(X,13)]=\frac{(14+\dots+20)+13\cdot13}{20}=\frac{119+169}{20}=14.4$.
+Strategy: keep the first roll if it is at least 14; keep the second if at least 11.
+
+---
+TITLE: Three looks at a d20 with a fee
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Trading
+Q: Same d20 game, but every re-roll after the first costs 1 dollar (deducted from the payoff). You can roll at most three times in total. What is the optimal expected net payoff?
+HINT1: Backward induction: continuation value is the next stage's value minus the fee.
+HINT2: With one roll left the value is $10.5$, so with two left, continue only below $9.5$.
+ANSWER: $10831/800\approx13.539$ dollars
+SOLUTION: $V_1=10.5$. $V_2=E[\max(X,V_1-1)]=E[\max(X,9.5)]=\frac{(10+\dots+20)+9\cdot9.5}{20}=\frac{165+85.5}{20}=12.525$.
+$V_3=E[\max(X,V_2-1)]=E[\max(X,11.525)]=\frac{(12+\dots+20)+11\cdot11.525}{20}=\frac{144+126.775}{20}=13.53875=\frac{10831}{800}$.
+The fee lowers the value by about $0.86$ compared with $14.4$.
+
+---
+TITLE: Three looks at a uniform number
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: A random number $U$ uniform on $[0,1]$ is revealed and you may keep it (payoff $U$ dollars) or draw again, with at most 3 draws in total. After the third draw you must keep what you see. What is the optimal expected payoff?
+HINT1: Recursion $V_{n+1}=E[\max(U,V_n)]$ with $V_1=\frac12$.
+HINT2: $E[\max(U,v)]=\frac{1+v^2}2$.
+ANSWER: $89/128\approx0.695$
+SOLUTION: $E[\max(U,v)]=v\cdot v+\int_v^1u\,du=v^2+\frac{1-v^2}2=\frac{1+v^2}2$.
+$V_1=\frac12$, $V_2=\frac{1+1/4}2=\frac58$, $V_3=\frac{1+25/64}{2}=\frac{89}{128}$.
+
+---
+TITLE: Quoting off a noisy signal
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Market making
+Q: An asset's true value is 90 or 110 with equal probability. A trader receives a private signal that is correct with probability $0.7$. You quote bid 99 and ask 101. The trader buys at the ask if the signal says high and sells at the bid if it says low. What is your expected profit per trade, and what half-spread around 100 would make you break even?
+HINT1: Compute the true expected value conditional on the signal.
+HINT2: With a high signal the value is $110$ with probability $0.7$.
+ANSWER: Loss of $3$ units per trade; break-even half-spread is $4$.
+SOLUTION: After a high signal $E[V]=0.7\cdot110+0.3\cdot90=104$. You sell at 101, so you lose $3$. Symmetrically after a low signal $E[V]=96$ and you buy at 99, losing $3$.
+Each trade loses $3$ in expectation. To break even you need a half-spread $\delta$ with $100+\delta=104$, i.e. $\delta=4$ (quote 96 / 104).
+
+---
+TITLE: Length of a best-of-seven series
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: Two evenly matched teams play a best-of-seven series (first to 4 wins). What is the expected number of games played?
+HINT1: The series lasts 4, 5, 6 or 7 games.
+HINT2: $P(\text{ends in } n \text{ games})=2\binom{n-1}{3}2^{-n}$.
+ANSWER: $93/16=5.8125$
+SOLUTION: Probabilities: $n=4$: $\frac{2}{16}=\frac18$; $n=5$: $\frac{2\cdot4}{32}=\frac14$; $n=6$: $\frac{2\cdot10}{64}=\frac5{16}$; $n=7$: $\frac{2\cdot20}{128}=\frac5{16}$.
+$E=4\cdot\frac18+5\cdot\frac14+6\cdot\frac5{16}+7\cdot\frac5{16}=\frac{8+20+30+35}{16}=\frac{93}{16}$.
+
+---
+TITLE: A bank that cannot pay more than 1000
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Classic
+Q: In a St. Petersburg game you flip until the first head on flip $k$ and are owed $2^k$ dollars, but the bank can pay at most 1000 dollars. What is the fair price?
+HINT1: Payoffs $2^k$ stay below 1000 for $k\le9$.
+HINT2: Each of the first nine terms contributes exactly 1.
+ANSWER: $701/64\approx10.953$ dollars
+SOLUTION: For $k=1,\dots,9$ the payoff $2^k$ (up to 512) has probability $2^{-k}$, contributing $1$ each: $9$.
+For $k\ge10$ you receive $1000$ with probability $\sum_{k\ge10}2^{-k}=2^{-9}$, contributing $\frac{1000}{512}=\frac{125}{64}$.
+Total $9+\frac{125}{64}=\frac{701}{64}\approx10.95$.
+
+---
+TITLE: A mystery die from the bag
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Market making
+Q: A bag holds a 4-sided, 6-sided, 8-sided and 12-sided fair die (faces $1..n$). You pick one at random and roll it. (a) What is the expected first roll? (b) You rolled a 3. What is the expected value of a second roll of the same die?
+HINT1: Likelihood of rolling a 3 on an $n$-sided die is $1/n$.
+HINT2: Posterior weights are proportional to $\frac14,\frac16,\frac18,\frac1{12}$.
+ANSWER: (a) $17/4=4.25$; (b) $37/10=3.7$
+SOLUTION: (a) Mean $=\frac14(2.5+3.5+4.5+6.5)=\frac{17}4$.
+(b) Posterior $\propto\frac1n$: weights $6,4,3,2$ (out of 15) for $n=4,6,8,12$. Mean second roll $=\frac{6\cdot2.5+4\cdot3.5+3\cdot4.5+2\cdot6.5}{15}=\frac{55.5}{15}=3.7$.
+The information shifts you towards smaller dice, lowering the forecast from $4.25$.
+
+---
+TITLE: Doubling at the roulette table
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Brainteaser
+Q: At an American roulette wheel (38 pockets) you bet 1 unit on red ($p=\frac9{19}$, even money). After each loss you double the stake, up to 5 bets in total; you stop at the first win. What is the expected profit of one such session?
+HINT1: A session ends in a win (profit $+1$) or in five straight losses.
+HINT2: Five straight losses cost $1+2+4+8+16=31$.
+ANSWER: $-723901/2476099\approx-0.2924$ units
+SOLUTION: Let $q=\frac{10}{19}$. $P(\text{five losses})=q^5$.
+$E=(1-q^5)\cdot1-q^5\cdot31=1-32q^5=1-\frac{32\cdot100000}{2476099}=-\frac{723901}{2476099}\approx-0.292$.
+Every bet has negative expectation, so no staking scheme turns the sum positive; doubling just trades small frequent wins for rare big losses. Simulation: $-0.289$.
+
+---
+TITLE: Roll four, keep three
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Market making
+Q: You roll four fair dice and are paid the sum of the three highest (the lowest is dropped). What is the fair price?
+HINT1: $E[\text{top three}]=E[\text{all four}]-E[\min]$.
+HINT2: $E[\min]=\sum_k P(\min\ge k)=\sum_{k=1}^6\left(\frac{7-k}6\right)^4$.
+ANSWER: $15869/1296\approx12.245$ dollars
+SOLUTION: $E[\text{sum of four}]=14$.
+$E[\min]=\frac{6^4+5^4+4^4+3^4+2^4+1}{6^4}=\frac{2275}{1296}\approx1.755$.
+$E=14-\frac{2275}{1296}=\frac{15869}{1296}\approx12.245$.
+
+---
+TITLE: Queue position with cancellations
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Market making
+Q: Your limit order is 10th in the queue at the best bid; nine orders (each 1 unit) are ahead of you. Each of them is cancelled independently with probability $\frac12$ before the next market order arrives. A market sell order for 4 units then hits the queue in time priority. What is the probability that your order is (at least partly) filled, and what is your expected queue position just before it arrives?
+HINT1: You are filled if at most 3 orders remain ahead of you.
+HINT2: The number remaining is binomial$(9,\frac12)$.
+ANSWER: Fill probability $65/256\approx0.254$; expected position $5.5$.
+SOLUTION: Orders ahead $A\sim\text{Bin}(9,\frac12)$. Your order is reached only if $A\le3$.
+$P(A\le3)=\frac{1+9+36+84}{512}=\frac{130}{512}=\frac{65}{256}$.
+Expected position is $1+E[A]=1+4.5=5.5$, yet the chance of fill is only about 25 percent because the market order size (4) is below that.
+
+---
+TITLE: Climbing dice
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Brainteaser
+Q: A die is rolled repeatedly. The game ends at the first roll that is not strictly larger than the previous roll. You are paid $N$ dollars, where $N$ is the total number of rolls made (including the final one). What is the fair price?
+HINT1: $E[N]=\sum_{n\ge0}P(N>n)$.
+HINT2: $N>n$ means the first $n$ rolls are strictly increasing: probability $\binom6n/6^n$.
+ANSWER: $(7/6)^6=117649/46656\approx2.522$ dollars
+SOLUTION: $N>0$ and $N>1$ always hold. For $n\ge1$, $P(N>n)=\binom6n/6^n$ because an increasing $n$-sequence is determined by its set of values.
+$E[N]=1+\sum_{n=1}^6\binom6n6^{-n}=\left(1+\frac16\right)^6=\frac{117649}{46656}\approx2.522$.
+
+---
+TITLE: Swap your card for a fresh one
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Game theory
+Q: A deck holds the 13 cards $1,\dots,13$ of one suit. You and an opponent each receive one card at random; the higher card wins a 1-unit stake. After seeing only your own card you may discard it and take a new card from the remaining 11 unseen cards (excluding the opponent's), but this costs $0.2$ units. What is your expected profit with optimal play?
+HINT1: If you keep card $r$, your winning probability is $\frac{r-1}{12}$.
+HINT2: If you swap, the new card and the opponent's card are exchangeable.
+ANSWER: $7/39\approx0.1795$ units
+SOLUTION: Keep: $E=2\cdot\frac{r-1}{12}-1$. Swap: new card and the opponent's card are symmetric, so win probability $\frac12$ and profit $0-0.2=-0.2$.
+Keep when $\frac{r-1}{6}-1>-0.2$, i.e. $r\ge6$ ($r=5$ gives $-0.333$, $r=6$ gives $-0.167$).
+Average of $\max(\cdot)$ over $r=1..13$ equals $\frac7{39}$ (simulation: $0.1796$).
+
+---
+TITLE: Which coin pattern to bet on?
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Market making
+Q: You flip a fair coin repeatedly, paying 1 unit per flip. You pick a pattern in advance and when it first appears you receive 12 units and stop. Which of HHH, HHT, HTH gives the best expected net profit, and how much?
+HINT1: Expected waiting times are $14,8,10$.
+HINT2: Net $=12-\text{(expected flips)}$.
+ANSWER: HHT, with net profit $4$ units (HTH: $2$; HHH: $-2$).
+SOLUTION: Using the overlap rule: HHH has overlaps $k=1,2,3$ so $E=2+4+8=14$; HTH has overlaps $k=1,3$ so $E=2+8=10$; HHT has only $k=3$ so $E=8$.
+Net profits: $12-14=-2$, $12-10=2$, $12-8=4$. The pattern with no self-overlap is the cheapest to wait for.
+
+---
+TITLE: A four-leg parlay
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: A bookmaker offers decimal odds of $1.8$ (a winning 1-unit bet returns 1.8 in total) on four independent events, each of which you believe has probability $0.55$. Compare the expected return per unit staked on a single bet with that of a four-leg parlay, where all stakes and winnings roll onto the next leg.
+HINT1: A single bet returns $0.55\cdot1.8$ per unit.
+HINT2: A parlay returns $1.8^4$ if all four win.
+ANSWER: Single: $0.99$ (a 1 percent loss); parlay: $0.9606$ (about a 3.94 percent loss).
+SOLUTION: Single: $0.55\cdot1.8=0.99$. Parlay: $\left(0.55\right)^4\cdot1.8^4=(0.99)^4=0.9606$.
+Margins compound multiplicatively, so a parlay is more costly in expectation than four separate bets.
+
+---
+TITLE: A Polya urn
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Brainteaser
+Q: An urn starts with 1 red and 1 blue ball. Each time, a ball is drawn at random and returned together with an extra ball of the same colour. (a) What is the expected number of red draws in 10 draws? (b) Given that the first 3 draws were all red, what is the expected number of red draws among the next 7?
+HINT1: Draws are exchangeable.
+HINT2: After 3 red draws the urn holds 4 red and 1 blue.
+ANSWER: (a) $5$; (b) $28/5=5.6$
+SOLUTION: (a) By symmetry between the colours and exchangeability, each draw is red with probability $\frac12$, so $E=5$.
+(b) After three red draws the urn has 4 red, 1 blue. The next draw is red with probability $\frac45$, and by exchangeability so is every later draw. $E=7\cdot\frac45=\frac{28}5$.
+
+---
+TITLE: Stop-loss and take-profit with an edge
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Trading
+Q: A strategy makes a sequence of independent 1-unit bets, winning each with probability $\frac23$. You stop when you are down 3 units or up 5 units from the start. What is your expected final PnL and the expected number of bets?
+HINT1: Gambler's ruin on $\{0,\dots,8\}$ starting at 3, with $r=\frac qp=\frac12$.
+HINT2: Wald: $E[\text{PnL}]=(p-q)\,E[T]$.
+ANSWER: Expected PnL $1027/255\approx4.027$; expected bets $1027/85\approx12.08$.
+SOLUTION: Ruin analysis: $P(\text{hit }8\text{ first})=\frac{1-r^3}{1-r^8}=\frac{7/8}{255/256}=\frac{224}{255}$.
+$E[\text{PnL}]=5\cdot\frac{224}{255}-3\cdot\frac{31}{255}=\frac{1120-93}{255}=\frac{1027}{255}$.
+Each bet has drift $p-q=\frac13$, so by Wald $E[T]=3\cdot\frac{1027}{255}=\frac{1027}{85}$. Simulation: $4.033$, $12.08$.
+
+---
+TITLE: Inventory limits throttle your fills
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Market making
+Q: You are a market maker who earns 1 unit per fill. In each of 10 periods exactly one order arrives, buy or sell with equal probability. A buy order reduces your inventory by 1, a sell increases it by 1. You start flat (inventory 0) and your inventory must stay within $[-2,2]$; an order that would breach the limit is not filled. What is the expected number of fills?
+HINT1: Inventory is a reflected random walk on 5 states.
+HINT2: Interior states fill every order; the boundary states fill half of them.
+ANSWER: $4305/512\approx8.408$
+SOLUTION: Let $f_n(s)$ be expected fills in $n$ periods from inventory $s$. In the interior ($|s|\le1$): $f_n(s)=1+\frac12f_{n-1}(s-1)+\frac12f_{n-1}(s+1)$.
+At the boundary $s=\pm2$: $f_n(2)=\frac12(1+f_{n-1}(1))+\frac12f_{n-1}(2)$ and symmetrically.
+Iterating from $f_0=0$ for 10 steps gives $f_{10}(0)=\frac{4305}{512}\approx8.41$, below 10 because of the limit.
+
+---
+TITLE: The showcase wheel
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Game theory
+Q: A wheel has 20 equally likely slots $5,10,\dots,100$. You spin once. You may stop and be paid your score, or spin again and be paid the sum of the two scores, but if that sum exceeds 100 you are paid nothing. What is the expected payoff with optimal play?
+HINT1: Compute the expected payoff from spinning again as a function of your first score $x$.
+HINT2: Spinning again yields $\frac1{20}\sum_{y\le100-x}(x+y)$.
+HINT3: The break-even first score is between 40 and 45.
+ANSWER: $63$ dollars
+SOLUTION: Continue value $C(x)=\frac1{20}\sum_{y\le100-x}(x+y)$. At $x=40$: $C=\frac{12\cdot40+5\cdot78}{20}=\frac{870}{20}=43.5\gt40$, so spin again; at $x=45$: $C=41.25\lt45$, so stop.
+Optimal rule: spin again iff the first score is at most 40.
+Expected payoff $=\frac1{20}\left[\sum_{x\le40}C(x)+\sum_{x\ge45}x\right]=63$ exactly (simulation: $63.03$).
+
+---
+TITLE: Coin elimination
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Brainteaser
+Q: Four players flip a fair coin each round. Players who flip tails are eliminated, unless everyone flips tails, in which case nobody is eliminated. The rounds repeat until one player remains. (If everybody flips heads, nobody is eliminated either.) What is the expected number of rounds?
+HINT1: Let $E_n$ be the expected rounds with $n$ players. $E_1=0$.
+HINT2: With $n$ players, rounds where all or none are eliminated repeat.
+ANSWER: $8/3\approx2.667$
+SOLUTION: $E_2$: stay (both same) with probability $\frac12$, else one survives: $E_2=2$.
+$E_3(1-\frac28)=1+\frac38E_1+\frac38E_2=1+\frac34\Rightarrow E_3=\frac73$.
+$E_4(1-\frac2{16})=1+\frac4{16}E_1+\frac6{16}E_2+\frac4{16}E_3=1+\frac34+\frac7{12}=\frac{28}{12}\Rightarrow E_4=\frac{28}{12}\cdot\frac{16}{14}=\frac83$.
+Simulation: $2.665$.
+
+---
+TITLE: Three envelopes, no going back
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Game theory
+Q: Three envelopes contain three distinct amounts, a random 3-subset of $\{1,\dots,10\}$ dollars in random order. You open them one at a time. After seeing each, you must either keep that amount (and stop) or reject it forever; the third must be kept if you get there. What is the optimal expected payoff?
+HINT1: Work backward over the number of envelopes left.
+HINT2: After rejecting $x$ and $y$ the last amount has mean $\frac{55-x-y}8$.
+HINT3: Keep the second envelope iff $y\ge\frac{55-x}9$.
+ANSWER: $553/72\approx7.681$ dollars
+SOLUTION: With two envelopes left after seeing $x$, you keep the second value $y$ iff $y\ge E[z\mid x,y]=\frac{55-x-y}{8}$, i.e. $9y\ge55-x$.
+Averaging over $y$ gives the value $W(x)$ of rejecting $x$ (for example $W(1)=\frac{29}4$, $W(6)=\frac{251}{36}$, $W(7)=\frac{163}{24}$); keep $x$ only if $x\ge W(x)$, which first holds at $x=7$.
+Expected payoff $=\frac1{10}\left[\sum_{x\le6}W(x)+7+8+9+10\right]=\frac1{10}\left[\frac{1541}{36}+34\right]=\frac{553}{72}$; simulation of the policy gives $7.679$.
+
+---
+TITLE: Guessing colours with feedback
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Game theory
+Q: A deck has 6 cards: 2 red, 2 green and 2 blue, shuffled. You guess the colour of each card before it is turned over, and you see it afterwards. What is the maximum expected number of correct guesses?
+HINT1: Without memory you would get $6/3=2$ correct.
+HINT2: The state is the remaining colour counts $(a,b,c)$.
+HINT3: Always guess a colour with the maximum remaining count.
+ANSWER: $101/30\approx3.367$
+SOLUTION: Let $V(a,b,c)$ be the optimal expected correct guesses. $V=\max_j\left[\frac{n_j}{n}+\sum_i\frac{n_i}{n}V(\ldots n_i-1\ldots)\right]$.
+Backward values: $V(1,1,0)=\frac32$, $V(1,1,1)=\frac{11}6$, $V(2,1,0)=\frac73$, $V(2,1,1)=\frac{31}{12}$, $V(2,2,0)=\frac{17}6$, $V(2,2,1)=\frac{91}{30}$.
+Finally $V(2,2,2)=\frac13+\frac{91}{30}=\frac{101}{30}\approx3.367$.
+Simulation with the 'guess the commonest remaining colour' policy: $3.368$. The gain over $2$ shows how much information in the deck's structure you can exploit.
+
+---
+TITLE: Unlimited looks, paid per look
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Quant research
+Q: You may draw independent uniform numbers on $[0,1]$ as many times as you like. Each draw costs 0.05 dollars, and you finish by keeping the last number drawn (payoff $=$ that number minus total fees). What is the optimal expected net payoff?
+HINT1: Let $V$ be the optimal value before drawing. Then $V=-c+E[\max(U,V)]$.
+HINT2: $E[\max(U,V)]=\frac{1+V^2}2$.
+HINT3: Solve the quadratic $V^2-2V+1-2c=0$ and take the root in $[0,1]$.
+ANSWER: $1-\sqrt{0.1}\approx0.6838$ dollars
+SOLUTION: Stationary threshold rule: keep the draw $u$ iff $u\ge V$, and $V$ satisfies $V=-c+\frac{1+V^2}2$.
+Rearranging: $(1-V)^2=2c=0.1$, so $V=1-\sqrt{0.1}=0.6838$.
+You stop at the first draw above $0.684$; the expected number of draws is $\frac1{1-V}\approx3.16$, costing $0.158$, and the expected kept value is $\frac{1+V}{2}\approx0.842$, giving $0.842-0.158=0.684$ net. Simulation: $0.6839$.
+
+---
+TITLE: Hiring to minimise the expected rank
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Quant research
+Q: Four candidates arrive in random order; you see each candidate's rank relative to those already seen (rank 1 is best) and must hire or reject on the spot, never recalling a rejected candidate; the last must be hired if reached. Your cost is the true rank (1 to 4) of the person hired. What is the minimum expected cost?
+HINT1: If you stop at candidate $k$ with relative rank $r$, the expected true rank is $\frac{r(n+1)}{k+1}$.
+HINT2: Work backward from candidate 4, who is hired with certainty.
+ANSWER: $15/8=1.875$
+SOLUTION: Stopping at candidate $k$ with relative rank $r$ costs $\frac{5r}{k+1}$ in expectation. Backward: at $k=3$ hire iff $\frac{5r}{4}\le C_3$, with $C_3=\frac52$ (the expected rank of a random last candidate), so hire if $r\le2$.
+At $k=2$: continuation value $C_2=\frac{25}{12}$, so hire iff $\frac{5r}3\le\frac{25}{12}$, i.e. $r=1$. At $k=1$ always continue since $C_1=\frac{15}8\lt2.5$.
+Policy: skip the first; hire the second only if best so far; hire the third if in the top two so far; take the fourth otherwise. Brute-force over all 24 orderings gives $\frac{15}8$.

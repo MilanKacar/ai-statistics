@@ -1,0 +1,822 @@
+TITLE: Forty round trips at the spread
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Trading
+Q: A stock is worth exactly 100 and the market is quoted 99.5 bid / 100.5 ask. A retail algorithm buys at the ask and later sells at the bid, forty times in a day, with the fair value unchanged. What is the total cost of crossing the spread, and what is the cost of a single crossing (one buy or one sell)?
+HINT1: How far from fair value is the price you pay when you buy at the ask?
+HINT2: A round trip crosses the spread twice.
+ANSWER: 0.5 per crossing, 1.0 per round trip, 40 in total.
+SOLUTION: Buying at 100.5 costs $0.5$ above fair value, and selling at 99.5 gives up $0.5$ below fair value. A round trip therefore costs $0.5+0.5=1$, i.e. the full spread. Forty round trips cost $40\times 1=40$ price units, which is a deterministic loss to the liquidity taker when fair value does not move.
+---
+TITLE: A resting bid facing informed sellers
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Market making
+Q: Fair value is 100 now. After the next print it becomes 102 or 98 with equal probability. You rest a one-lot bid at 99.5. If the value is going down to 98, an informed seller hits your bid for sure. If it is going up to 102, only noise sellers arrive and they hit you with probability 0.3. Whenever you are filled you mark the position at the new fair value. What is your expected profit per posted bid?
+HINT1: Condition on the two scenarios for the new value.
+HINT2: A fill at 99.5 is worth the new value minus 99.5.
+HINT3: Scenario down: fill prob 1, profit $98-99.5$. Scenario up: fill prob 0.3, profit $102-99.5$.
+ANSWER: $-0.375$ (that is $-3/8$) per posted bid.
+SOLUTION: Down branch (prob $1/2$): fill for sure, profit $98-99.5=-1.5$. Up branch (prob $1/2$): fill with prob $0.3$, profit $102-99.5=+2.5$. So $E=\tfrac12(-1.5)+\tfrac12(0.3)(2.5)=-0.75+0.375=-0.375$. Your bid is filled mostly when it is wrong: this is adverse selection, and the quote must be moved down or the size cut.
+---
+TITLE: Five deep in the queue
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Market making
+Q: You join the bid queue with four resting lots ahead of you. Each time something happens, with probability 0.6 a market sell order consumes exactly one lot at the front of the queue; with probability 0.4 the market moves away and your order is cancelled unfilled. Events are independent. If you are filled, you earn a half-spread of 0.5 but the price then drifts against you by 0.3 on average. What is the probability of being filled and your expected profit per queue attempt?
+HINT1: You need how many consecutive market sells before the first cancel?
+HINT2: Four lots ahead plus your own lot means five consecutive sells.
+HINT3: Net profit on a fill is $0.5-0.3$.
+ANSWER: Fill probability $0.6^5=0.07776$; expected profit $0.2\times 0.07776\approx 0.0156$ per attempt.
+SOLUTION: Filling requires the next five events all to be market sells: $0.6^5=0.07776$. A fill earns $0.5-0.3=0.2$ net, a non-fill earns $0$. So $E=0.07776\times0.2=0.015552$. Queue position matters hugely: with only one lot ahead the fill probability would be $0.36$.
+---
+TITLE: Quoting around a noisy signal
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Quant research
+Q: A contract pays 100 if event E happens and 0 otherwise, with prior probability one half. A signal says E will happen, and it is right with probability 0.7 each time it is consulted (independent errors given the truth). (a) After one bullish signal, where should you centre your quote? (b) After two independent bullish signals, where?
+HINT1: Use Bayes' rule with prior odds 1:1.
+HINT2: Each correct-direction signal multiplies the odds by $0.7/0.3$.
+ANSWER: (a) 70. (b) $4900/58\approx 84.48$.
+SOLUTION: (a) Posterior $=0.7$, fair value $70$. (b) Odds become $(7/3)^2=49/9$, so the posterior probability is $\frac{49}{49+9}=\frac{49}{58}$ and fair value is $100\cdot\frac{49}{58}\approx 84.48$. Two weak signals compound but not additively: $70\to 84.5$, not $90$.
+---
+TITLE: Four chances at a die
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Classic
+Q: You roll a fair die and may keep the face as your payoff in dollars, or re-roll; you may re-roll up to three times (at most four rolls in total) and must keep the last roll if you reach it. What is the expected payoff under optimal play, and which first-roll results do you keep?
+HINT1: Work backwards: the value with one roll left is 3.5.
+HINT2: With $k$ rolls left, the value is $E[\max(X,V_{k-1})]$.
+HINT3: $V_2=17/4$, $V_3=14/3$. Keep a roll if it beats the value of continuing.
+ANSWER: $89/18\approx 4.944$; keep 5 or 6 on the first roll.
+SOLUTION: $V_1=3.5$. $V_2=E[\max(X,3.5)]=\frac{3.5\cdot3+4+5+6}{6}=\frac{17}{4}$. $V_3=E[\max(X,4.25)]=\frac{4\cdot4.25+5+6}{6}=\frac{14}{3}$. $V_4=E[\max(X,14/3)]=\frac{4\cdot14/3+11}{6}=\frac{89}{18}\approx4.944$. On the first roll the alternative is worth $14/3\approx4.67$, so keep 5 and 6 only.
+---
+TITLE: Ten offers on a house
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Brainteaser
+Q: You sell a house and will receive up to ten offers, one per week, each independent and uniform on $[0,1]$ (in millions). You must accept or reject each offer when it arrives (no recall), and you must take the tenth if you get there. What is your expected sale price with optimal play, and what is the minimum first offer you should accept?
+HINT1: With one offer left the value is $1/2$.
+HINT2: $V_n=E[\max(X,V_{n-1})]=\frac{1+V_{n-1}^2}{2}$ for uniform $X$.
+HINT3: Iterate from $V_1=0.5$; the first-offer threshold is $V_9$.
+ANSWER: $V_{10}\approx0.8611$; accept the first offer only if it is at least $V_9\approx0.8498$.
+SOLUTION: For $X\sim U[0,1]$ and a threshold $v$: $E[\max(X,v)]=v\cdot v+\int_v^1x\,dx=\frac{1+v^2}{2}$. Iterating: $V_1=0.5$, $V_2=0.625$, $V_3=0.6953$, $V_4=0.7417$, $V_5=0.7751$, $V_6=0.8004$, $V_7=0.8203$, $V_8=0.8364$, $V_9=0.8498$, $V_{10}=0.8611$. Offer $k$ is accepted iff it exceeds $V_{10-k}$, so the first one needs $x\ge0.8498$.
+---
+TITLE: Paying for each look
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Trading
+Q: A block of illiquid bonds can be sold to dealers who arrive one after another; each bid is independent and uniform on $[0,1]$ (in units of par). Each dealer you query costs you 0.02 of par in fees, there is no recall, and you can query without limit. What bid threshold should you use, what is your expected net proceeds, and how many dealers do you expect to query?
+HINT1: At the threshold $x$ you are indifferent between accepting $x$ and paying 0.02 for another draw.
+HINT2: The expected gain from one more draw is $E[(X-x)^+]=(1-x)^2/2$.
+HINT3: Solve $(1-x)^2/2=0.02$.
+ANSWER: Threshold $0.8$; expected net proceeds $0.8$; expected number of dealers $5$.
+SOLUTION: Set the marginal gain of another look equal to its cost: $\frac{(1-x)^2}{2}=0.02\Rightarrow x=1-\sqrt{0.04}=0.8$. A bid is accepted with probability $0.2$, so the number of looks is geometric with mean $5$. The expected accepted bid is $0.9$ and total fees are $5\times0.02=0.1$, so net proceeds are $0.9-0.1=0.8$, equal to the threshold (as it must be, since at the threshold you are indifferent).
+---
+TITLE: Impatient seller with a discount factor
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Quant research
+Q: Offers arrive weekly, i.i.d. uniform on $[0,1]$, forever; waiting one week multiplies all future money by $\delta=0.8$. Without recall, find the optimal acceptance threshold, the value of the game before seeing any offer, and the expected number of offers seen.
+HINT1: Let $V$ be the value of a fresh offer about to be revealed. If you reject it you get $\delta V$ one week later.
+HINT2: With $V=E[\max(X,\delta V)]$, the threshold is $T=\delta V$.
+HINT3: $T=\delta\frac{1+T^2}{2}$ is a quadratic.
+ANSWER: Threshold $0.5$; $V=0.625$; expected offers $2$.
+SOLUTION: Let $V$ be the value of seeing a fresh offer now. Rejecting yields $\delta V$ next week, so $V=E[\max(X,\delta V)]$. With $T=\delta V$: $T=\delta\frac{1+T^2}{2}$, i.e. $0.8T^2-2T+0.8=0$ giving $T=\frac{1-\sqrt{1-0.64}}{0.8}=\frac{0.4}{0.8}=0.5$. Then $V=T/\delta=0.625$, and indeed $E[\max(X,0.5)]=\frac{1+0.25}{2}=0.625$. Each offer is accepted with prob $0.5$, so the expected number of offers is $2$.
+---
+TITLE: Secretary problem with five candidates
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Brainteaser
+Q: Five candidates, with distinct quality, arrive in uniformly random order. After seeing each you must accept or reject immediately and for ever, and you only learn how each candidate ranks against those already seen. You want the single best candidate. Consider the rule: reject the first $r$ candidates, then take the first one better than all previous. Which $r$ maximises the probability of getting the best, and what is that probability?
+HINT1: If the best candidate is in position $j>r$, you win iff the best of the first $j-1$ lies among the first $r$.
+HINT2: $P(\text{win})=\sum_{j=r+1}^{5}\frac15\cdot\frac{r}{j-1}$.
+HINT3: Compare $r=1,2,3$.
+ANSWER: $r=2$ with success probability $13/30\approx0.4333$.
+SOLUTION: $P_r=\frac{r}{5}\left(\frac1r+\frac1{r+1}+\dots+\frac14\right)$ for $r\ge1$. $r=1$: $\frac15(1+\frac12+\frac13+\frac14)=\frac{25}{60}=0.4167$. $r=2$: $\frac25(\frac12+\frac13+\frac14)=\frac25\cdot\frac{13}{12}=\frac{13}{30}$. $r=3$: $\frac35(\frac13+\frac14)=\frac{7}{20}=0.35$. Enumeration of all 120 orders confirms $0.4333$. The large-$n$ rule $r\approx n/e\approx1.8$ agrees.
+---
+TITLE: One turn of Pig
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Game theory
+Q: In one turn of the dice game Pig you roll a fair die repeatedly, adding each result to a turn total. If you roll a 1, your turn ends with 0 points. Otherwise you may stop and bank the turn total, or roll again. Which "bank when the turn total is at least $h$" threshold maximises the expected score of a single turn, and what is that expected score?
+HINT1: Compare banking now ($t$) with the expected total after one more roll.
+HINT2: Rolling again gives $\frac16\sum_{d=2}^{6}(t+d)=\frac56t+\frac{20}{6}$, so roll while $\frac56t+\frac{10}3>t$.
+HINT3: The two are equal at $t=20$.
+ANSWER: Bank at 20 or more; expected turn score $\approx 8.14$.
+SOLUTION: Rolling at total $t$ gives $\frac16\cdot0+\frac16\sum_{d=2}^6(t+d)=\frac{5t}{6}+\frac{10}{3}$, which exceeds $t$ iff $t<20$. So the myopic rule is "roll until at least 20" (indifferent at exactly 20); this one-step rule is optimal because the gain is monotone in $t$. Computing the turn value with backward induction over totals gives $8.1418$ (tested against thresholds 15 to 25: $15\to7.85$, $18\to8.09$, $20\to8.14$, $22\to8.13$, $25\to8.00$).
+---
+TITLE: Put-call parity on five prices
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: A stock will close at one of 80, 90, 100, 110, 120 with equal probability (ignore interest). Find the fair value of the 100-strike call and put. Then verify the parity relation call minus put equals expected price minus strike.
+HINT1: A call pays $\max(S-K,0)$.
+HINT2: Put payoff is $\max(K-S,0)$.
+HINT3: $\max(S-K,0)-\max(K-S,0)=S-K$ pointwise.
+ANSWER: Call $=6$, put $=6$, and $6-6=100-100=0$.
+SOLUTION: Call payoffs at the five prices are $0,0,0,10,20$ so $E=30/5=6$. Put payoffs are $20,10,0,0,0$ so $E=6$. Since $(S-K)^+-(K-S)^+=S-K$ in every state, taking expectations gives $C-P=E[S]-K=0$. Parity is a statement about every outcome, so it holds for any distribution.
+---
+TITLE: Collar on a skewed price
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: A stock closes at 70, 85, 100, 115 or 130 with probabilities 0.10, 0.15, 0.35, 0.30, 0.10. You hold the stock plus a long 90-strike put plus a short 110-strike call (a collar). What is the expected value of the position at expiry, and how does it compare to holding the stock alone?
+HINT1: The collar payoff is the stock price clipped to the range 90 to 110.
+HINT2: Write $S+(90-S)^+-(S-110)^+$ in each region.
+ANSWER: Collar $=101.5$; stock alone $=102.25$, so the collar is worth $0.75$ less in expectation.
+SOLUTION: The payoffs are $\min(\max(S,90),110)=90,90,100,110,110$ with the given probabilities: $9+13.5+35+33+11=101.5$. The stock alone has $E[S]=7+12.75+35+34.5+13=102.25$. So the collar $101.5$ is lower than the stock's $102.25$ by $0.75$: the call you sold gave up more upside than the put recovered downside.
+---
+TITLE: Strangle on four flips
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: A stock starts at 100 and moves by 10 for each flip of a fair coin over four flips (up for heads, down for tails), so the final price is $100+10(H-2)$. What is a fair price for a strangle consisting of a 95-strike put and a 105-strike call?
+HINT1: List the final prices 80, 90, 100, 110, 120 with probabilities $1,4,6,4,1$ over 16.
+HINT2: Only the tails of the distribution pay out.
+ANSWER: $70/16=4.375$
+SOLUTION: Put payoffs at $80,90$ are $15,5$; call payoffs at $110,120$ are $5,15$; the middle price 100 pays $0$. Expected payoff $=\frac{1\cdot15+4\cdot5+0+4\cdot5+1\cdot15}{16}=\frac{70}{16}=4.375$.
+---
+TITLE: What perfect information is worth
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Quant research
+Q: Tomorrow's market regime is one of three states with probabilities 0.5, 0.3, 0.2. You can run exactly one of three strategies, with payoffs in thousands: A pays $(40,-10,10)$, B pays $(-20,60,0)$, C pays $(10,10,10)$ in the three states. What is your best expected payoff without information, and how much should you pay at most for a perfect forecast of the regime?
+HINT1: Compute the expected value of each strategy.
+HINT2: With a perfect forecast you pick the best strategy state by state.
+ANSWER: Without information $19$ (strategy A); with perfect information $40$; value of the information $21$ thousand.
+SOLUTION: $E[A]=20-3+2=19$, $E[B]=-10+18+0=8$, $E[C]=10$. With a perfect signal you take 40 in state 1 (A), 60 in state 2 (B), 10 in state 3 (A or C): $0.5\cdot40+0.3\cdot60+0.2\cdot10=40$. The expected value of perfect information is $40-19=21$; it is an upper bound for what any noisy forecast can be worth.
+---
+TITLE: Invest now or wait a year
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Quant research
+Q: A project costs $K$ to start and is worth 60 or 140 with equal probability, the truth being revealed one year from now (worth means value if started). Waiting one year multiplies everything by a discount factor 0.95. For which cost levels $K$ is it optimal to invest immediately rather than wait, within $60\le K\le 140$? Also state the value of waiting when $K=100$.
+HINT1: Starting now yields $100-K$.
+HINT2: If you wait you start only in the good state: $0.95\cdot\frac12(140-K)$.
+HINT3: Equate the two.
+ANSWER: Invest now if $K\le 1340/21\approx63.8$; for $K=100$ waiting is worth $0.95\cdot0.5\cdot40=19$ (invest now would be $0$).
+SOLUTION: Immediate value is $100-K$ (it might be negative, but then compare with waiting). Waiting value for $K\ge60$ is $0.475(140-K)$. Solve $100-K=0.475(140-K)$: $33.5=0.525K$, giving $K=63.81=\frac{1340}{21}$. For $K=100$, immediate value is $0$ and waiting is $0.475\cdot40=19$. The option to wait is valuable because it lets you skip the bad state.
+---
+TITLE: A lopsided second-price auction
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two bidders compete in a sealed-bid second-price auction. Bidder A's private value is uniform on $[0,1]$ and bidder B's is uniform on $[0,2]$, independent. Both bid their true values. What is the seller's expected revenue?
+HINT1: The seller receives the lower of the two bids.
+HINT2: $E[\min]=\int_0^\infty P(A>t)P(B>t)\,dt$.
+HINT3: For $0\le t\le1$ the integrand is $(1-t)(1-t/2)$.
+ANSWER: $5/12\approx0.4167$
+SOLUTION: Revenue is $\min(A,B)$. Since $P(A>t)=1-t$ on $[0,1]$ and $P(B>t)=1-t/2$ there, $E[\min]=\int_0^1(1-t)(1-t/2)dt=\int_0^1\left(1-\tfrac32t+\tfrac12t^2\right)dt=1-\tfrac34+\tfrac16=\tfrac5{12}$. A simulation of $2\times10^6$ draws gives $0.4166$.
+---
+TITLE: Selling two identical items to three bidders
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two identical licences are sold to three bidders, each wanting at most one and having an i.i.d. uniform$[0,1]$ value. The two highest bidders win and each pays the highest losing bid (a uniform-price auction), and everyone bids truthfully. What is the expected revenue?
+HINT1: Only one bid loses.
+HINT2: The losing bid is the minimum of three uniforms.
+HINT3: $E[\min]=\frac{1}{n+1}$ for $n$ uniforms.
+ANSWER: $1/2$
+SOLUTION: The price is the lowest of the three bids, with mean $\frac14$; two winners each pay it, so revenue is $2\cdot\frac14=\frac12$ (confirmed by simulation: $0.4995$). Note the total is below the two items' average value, which is why such auctions are criticised for low revenue.
+---
+TITLE: Arbitrage with an unreliable second leg
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: You lift an ETF offer on one venue and must hedge by selling the future on another. If the future leg fills (probability 0.8), you lock in a profit of 1.0. If it fails, you must unwind the ETF at a loss of 3.0. What is the expected profit, and what is the smallest fill probability that makes the trade worth doing?
+HINT1: Two outcomes with their probabilities.
+HINT2: Break-even requires $p\cdot1=(1-p)\cdot3$.
+ANSWER: Expected profit $0.2$; break-even fill probability $0.75$.
+SOLUTION: $E=0.8(1)+0.2(-3)=0.8-0.6=0.2$. Setting $p-3(1-p)=0$ gives $p=3/4$. The "risk-free" edge is only 20 percent of the headline profit once execution risk is included.
+---
+TITLE: Chasing the second leg
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Trading
+Q: A hedged trade has an initial edge of 2.0 ticks. You try to fill the hedge; each attempt succeeds with probability one half. After every failed attempt the market moves so that the remaining edge falls by 0.3 ticks, and you retry as long as the edge is still strictly positive; when it is not, you abandon with a profit of zero. What is the expected profit?
+HINT1: Attempt number $k+1$ (for $k=0,1,2,\dots$) happens with probability $2^{-k}$ and pays edge $2-0.3k$ if it succeeds.
+HINT2: The attempts continue while $2-0.3k>0$, i.e. $k\le6$.
+ANSWER: $109/64\approx1.703$ ticks.
+SOLUTION: The profit is $\sum_{k=0}^{6}\left(\tfrac12\right)^{k+1}(2-0.3k)$ because attempt $k+1$ succeeds with prob $(1/2)^{k+1}$ (all earlier ones failed) and then pays $2-0.3k$. Terms: $1,0.425,0.175,\dots$ summing exactly to $\frac{109}{64}=1.703125$. Abandonment after attempt 7 contributes zero.
+---
+TITLE: One strong player in a four-player bracket
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: A knockout bracket has four players: A faces B and C faces D in the semis, winners meet in the final. In any match the chance that $i$ beats $j$ is $s_i/(s_i+s_j)$ with strengths $s_A=3$ and $s_B=s_C=s_D=1$. A contract pays 100 to the champion. What is A's contract worth, and how many matches does A play on average?
+HINT1: A beats any weaker opponent with probability $3/4$.
+HINT2: The final opponent is C or D, and against either A wins $3/4$.
+ANSWER: $56.25$ and $1.75$ matches.
+SOLUTION: $P(A\text{ wins semi})=\frac34$. The final opponent (whoever emerges from C vs D) is a strength-1 player, so $P(A\text{ wins final})=\frac34$. So $P(\text{champion})=\frac9{16}$ and the contract is worth $56.25$. A plays the semi always and the final with prob $3/4$: $1+0.75=1.75$ matches.
+---
+TITLE: How long does a best-of-seven last
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Trading
+Q: Team X wins each game independently with probability 0.6; the series ends when one team has four wins. Find the expected number of games and the probability that X wins the series. A contract pays one dollar per game played; what is it worth?
+HINT1: Use a recursion on the score $(a,b)$.
+HINT2: $E(a,b)=1+0.6E(a+1,b)+0.4E(a,b+1)$ with $E=0$ when someone has 4.
+HINT3: Or count: the series lasts $4+j$ games where $j$ is the loser's wins.
+ANSWER: $E[\text{games}]=17804/3125\approx5.697$; $P(X\text{ wins})\approx0.7102$.
+SOLUTION: A series of length $n=4,5,6,7$ has probability $\binom{n-1}{3}(0.6^4 0.4^{n-4}+0.4^40.6^{n-4})$. This gives $P(4)=0.1552,P(5)=0.2688,P(6)=0.2995,P(7)=0.2765$, hence $E=4(0.1552)+5(0.2688)+6(0.2995)+7(0.2765)=5.697$ (exactly $\frac{17804}{3125}$). The win probability sums the $X$-terms: $0.7102$. The contract is worth $5.70$ dollars.
+---
+TITLE: A leveraged position with a margin rule
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Trading
+Q: You put up equity 100 and borrow 400 to hold a position of 500. Each day the position value is multiplied by 1.1 or 0.9 with equal probability. After each of the first two days (not the last), if equity is below 25 percent of the position value, the broker liquidates immediately and charges a 2 percent fee on the position value; otherwise you hold. After the third day you simply settle. What is your expected final equity?
+HINT1: Equity is position minus 400.
+HINT2: Enumerate the eight paths; stop a path when the margin rule triggers.
+HINT3: After one down day, equity is 50 against a position of 450.
+ANSWER: $93.025$ ($=3721/40$)
+SOLUTION: Day 1 down: position 450, equity 50 which is 11 percent of 450, so liquidate and pay $0.02\cdot450=9$: final equity 41. Day 1 up: 550, equity 150 (27 percent), hold. Up-down: 495, equity 95 (19 percent), liquidate: $95-9.9=85.1$. Up-up: 605, equity 205, hold; day 3 settles at $265.5$ or $144.5$ (mean 205). Hence $E=\tfrac12\cdot41+\tfrac14\cdot85.1+\tfrac14\cdot205=20.5+21.275+51.25=93.025$. Without frictions the expected equity is exactly 100, so the liquidation fee eats $6.975$.
+---
+TITLE: Calling a pot-sized bluff
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Poker
+Q: On the river the pot is 80 and your opponent bets 60. You hold a bluff-catcher: it beats a bluff and loses to any value hand. (a) What fraction of the opponent's betting range must be bluffs for your call to break even? (b) If only 25 percent of his bets are bluffs, what is the EV of calling?
+HINT1: Calling risks 60 to win $80+60$.
+HINT2: Break-even: $\beta(140)=(1-\beta)(60)$.
+ANSWER: (a) $\beta=0.3$. (b) $-10$ per call.
+SOLUTION: (a) $140\beta-60(1-\beta)=0\Rightarrow\beta=\frac{60}{200}=0.3$. This equals $\frac{B}{P+2B}$ for bet $B$ and pot $P$. (b) $0.25\cdot140-0.75\cdot60=35-45=-10$: fold.
+---
+TITLE: Open-ended straight draw
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Poker
+Q: On the flop you hold an open-ended straight draw (8 outs among 47 unseen cards). The pot is 100 and your opponent bets 50. Ignoring any future betting, what is your probability of hitting by the river, and what is the EV of calling if you win the whole 200 pot when you hit and lose your call otherwise?
+HINT1: Complement: miss on both turn and river.
+HINT2: $P(\text{miss})=\binom{39}{2}/\binom{47}{2}$.
+ANSWER: $340/1081\approx0.3145$; EV $\approx+12.9$.
+SOLUTION: $P(\text{miss both})=\frac{39\cdot38}{47\cdot46}=\frac{741}{1081}$, so $P(\text{hit})=\frac{340}{1081}=0.3145$. Calling 50 to win a pot of $100+50+50=200$: $E=0.3145\cdot200-50\approx+12.9$ (equivalently, win 150 net with prob 0.3145 and lose 50 otherwise). The pot odds of 3-to-1 versus roughly 2.2-to-1 against make the call profitable even before implied odds.
+---
+TITLE: Semi-bluff all-in
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Poker
+Q: The pot is 100 and you push all-in for 100 more with a draw that has 30 percent equity if called. If the opponent folds you win the 100 already in the pot. If he calls, the pot is 300. What fold frequency makes the shove break even? What is your EV if he folds 40 percent of the time?
+HINT1: EV when called: $0.3\cdot300-100$.
+HINT2: EV when fold: $+100$.
+ANSWER: Break-even fold frequency $1/11\approx9.1\%$; at 40 percent folds EV $=+34$.
+SOLUTION: When called you win 300 with probability 0.3 and have invested 100: $EV_c=90-100=-10$. When he folds you gain $+100$. So $EV=f\cdot100-(1-f)\cdot10$, zero at $f=\frac{10}{110}=\frac1{11}$. At $f=0.4$: $40-6=+34$. Even a draw that is a big underdog profits from fold equity because the pot is large relative to the bet.
+---
+TITLE: A shared jackpot lottery
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Quant research
+Q: A lottery has one million equally likely number combinations; you buy a ticket with one random combination at 2 dollars. The jackpot is 5 million dollars, split equally among all winning tickets. Other players buy 2 million tickets with independent uniformly random combinations. What is the expected value of your ticket (use the Poisson approximation for the number of other winners)?
+HINT1: Given that your ticket wins, the number $K$ of other winning tickets is about Poisson with mean $\lambda=2$.
+HINT2: Your share is $J/(1+K)$.
+HINT3: $E\left[\frac1{1+K}\right]=\frac{1-e^{-\lambda}}{\lambda}$.
+ANSWER: $5\cdot\frac{1-e^{-2}}{2}\approx2.162$ dollars, slightly above the 2-dollar price.
+SOLUTION: Your ticket wins with probability $10^{-6}$. Conditionally, the other winners $K\sim\text{Poisson}(2)$ and you get $5\,000\,000/(1+K)$. Since $E[\frac1{1+K}]=\sum_k\frac{e^{-\lambda}\lambda^k}{k!(k+1)}=\frac{1}{\lambda}\sum_k\frac{e^{-\lambda}\lambda^{k+1}}{(k+1)!}=\frac{1-e^{-\lambda}}{\lambda}$, the EV is $10^{-6}\cdot5\cdot10^6\cdot0.43233=2.1617$. Ignoring sharing would give 5; sharing cuts the value by more than half. (A $2\times10^6$-sample simulation gives $2.1605$.)
+---
+TITLE: The insurance death spiral
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Quant research
+Q: Customers face a 1000-dollar loss with annual probability 1, 3 or 5 percent, in equal numbers. A customer buys cover if the premium is at most 1.3 times their expected loss. The insurer charges one premium and sets it equal to the average expected loss of the pool that actually buys, starting from the full population. Where does this process settle, and who ends up insured?
+HINT1: Start with the average expected loss of the whole population: 30.
+HINT2: At each premium, check who still buys: customer with probability $q$ buys if premium $\le1300q$.
+ANSWER: It settles at a premium of 50 with only the 5-percent customers insured.
+SOLUTION: Full pool: average loss $=10,30,50\to30$. At premium 30: willingness to pay is $13,39,65$, so the 3- and 5-percent groups buy; their average loss is $40$. At premium 40: the 3-percent group pays up to 39 and drops out; only 5-percent buy, average loss 50. At premium 50 the 5-percent customers (willing to pay 65) stay. It is stable, the insurer breaks even, and low-risk customers are driven out by adverse selection.
+---
+TITLE: Cross now or wait on the bid
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Market making
+Q: The market is 99 bid / 101 ask around a mid price of 100 and you want to buy one lot. Option A: lift the offer at 101. Option B: post a bid at 99; with probability $q$ you are filled at 99; otherwise the market runs up and you chase by paying 103. For which $q$ is waiting better in expectation?
+HINT1: Cost relative to the 100 mid: A costs $+1$.
+HINT2: B costs $-1$ with probability $q$ and $+3$ otherwise.
+ANSWER: Wait if $q>0.5$.
+SOLUTION: Expected cost of B relative to mid is $-q+3(1-q)=3-4q$. A costs $1$. Waiting is better when $3-4q<1$, i.e. $q>\frac12$. The fills you get are not random in practice: you are filled when the market falls through your bid, so true $q$ is lower than the headline fill rate and the break-even is harder to hit than it looks.
+---
+TITLE: A three-rung bid ladder
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Market making
+Q: You rest one-lot bids at depths of 1, 2 and 3 ticks below the mid price. They fill with probabilities 0.8, 0.5, 0.2 respectively. Whenever a bid fills, the mid price drifts against you by 0.6 ticks on average before you can hedge. What is the expected profit of the ladder in ticks?
+HINT1: A fill at depth $d$ earns $d$ minus the drift.
+HINT2: Add the three expectations.
+ANSWER: $1.5$ ticks.
+SOLUTION: Profit by rung: $0.8(1-0.6)=0.32$, $0.5(2-0.6)=0.70$, $0.2(3-0.6)=0.48$. Total $=0.32+0.70+0.48=1.5$. Note the middle rung contributes most: deeper rungs earn more per fill but are rarely hit.
+---
+TITLE: A binary contract with a 10-wide market
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Trading
+Q: A contract pays 100 if an event occurs; you believe the true probability is 30 percent. You quote 25 bid / 35 ask. What is your expected profit if a counterparty (who has no information) buys one contract from you, and if instead one sells to you?
+HINT1: Fair value is $100\times0.3$.
+HINT2: Selling at 35 with fair 30 earns 5.
+ANSWER: $+5$ in both cases.
+SOLUTION: Fair value is $30$. If you sell at $35$ you earn $35-30=5$ on average. If you buy at $25$ you pay $5$ below fair value, earning $30-25=5$. This is only true if your 30 percent is correct; if the counterparty knows it is really 40, the ask loses $5$.
+---
+TITLE: Guaranteed margin across bookmakers
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: Three outcomes of a match are offered at decimal odds 2.2, 3.6 and 4.0 (a stake of 1 returns the odds if the outcome occurs). How should you split a bankroll of 100 across the three outcomes to get the same payout whatever happens, and what is the guaranteed profit?
+HINT1: Equal payout means stake on outcome $i$ is proportional to $1/o_i$.
+HINT2: Sum of $1/o_i$ is less than 1.
+ANSWER: Stakes $\propto(0.4545,0.2778,0.25)$, i.e. about $(46.3,28.3,25.4)$; payout about $101.80$, profit about $1.80$.
+SOLUTION: $\sum1/o_i=0.45455+0.27778+0.25=0.98232$. Staking $\frac{1/o_i}{0.98232}\cdot100$ gives stakes $46.27$, $28.28$, $25.45$, each returning $\frac{100}{0.98232}=101.80$. Guaranteed profit $=1.80$ percent. Whenever the implied probabilities sum to less than one the books are "negative-margin" and arbitrage exists.
+---
+TITLE: How aggressively to quote
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Market making
+Q: Flow arrives at your bid at rate $\lambda(\delta)=100\,e^{-2\delta}$ orders per hour when you quote $\delta$ ticks away from fair value (ignore adverse selection). Each fill earns $\delta$ ticks. What $\delta$ maximises the expected profit rate and what is it?
+HINT1: The profit rate is $\delta\cdot100e^{-2\delta}$.
+HINT2: Set the derivative to zero.
+ANSWER: $\delta^*=0.5$ ticks; profit $50e^{-1}\approx18.39$ ticks per hour.
+SOLUTION: $f(\delta)=100\delta e^{-2\delta}$, $f'=100e^{-2\delta}(1-2\delta)=0\Rightarrow\delta=\frac12$. Then $f=100\cdot0.5\cdot e^{-1}=18.394$. In general with intensity $Ae^{-k\delta}$ the optimum is $1/k$ and the profit is $A/(ke)$.
+---
+TITLE: Shading a bid against one rival
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Game theory
+Q: In a first-price sealed-bid auction you value the item at 0.8. One rival has a private value uniform on $[0,1]$ and bids half his value. What bid maximises your expected profit, and what is that expected profit?
+HINT1: You win if the rival's value is below $2b$.
+HINT2: Profit is $(0.8-b)\cdot P(\text{win})=(0.8-b)\cdot2b$.
+ANSWER: Bid $0.4$; expected profit $0.32$.
+SOLUTION: The rival bids $V/2$, so you win iff $V/2<b$, probability $2b$ (for $b\le0.5$). Maximise $2b(0.8-b)$: derivative $0.8-2b=0$, $b=0.4$, value $2\cdot0.4\cdot0.4=0.32$. A simulation over a bid grid confirms $0.4$ and $0.3203$. You shade by exactly half your value, the symmetric-equilibrium behaviour for two bidders.
+---
+TITLE: A resting bid on a three-step walk
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Market making
+Q: The mid price moves one tick up or down with equal probability at each of three steps, starting at 0. You rest a bid one tick below at $-1$ (filled the first time the mid touches $-1$) and, if filled, liquidate at the mid after the third step. What is the probability of being filled and the expected profit? Explain the result.
+HINT1: The unfilled walks stay at or above 0 for three steps.
+HINT2: There are 3 such walks out of 8.
+HINT3: After the fill, the remaining steps are a fair game.
+ANSWER: Fill probability $5/8$; expected profit $0$.
+SOLUTION: A walk never touches $-1$ in three steps iff it stays at or above 0: $UUU,UUD,UDU$ — that is 3 of the 8 paths. So $P(\text{fill})=\frac58$. After a fill at $-1$ the remaining steps form a fair game with mean zero, so the liquidation value is $-1$ on average and profit is $-1-(-1)=0$. Enumeration confirms the sum over filled paths of $(S_3+1)$ is exactly $0$. You captured no spread, because there was none to earn: the edge only comes from a spread or a rebate.
+---
+TITLE: Slicing a parent order
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Quant research
+Q: You must buy $Q=100$ units. Splitting into $N$ equal slices, each slice of $q=Q/N$ units suffers a temporary impact cost of $0.05\,q$ per unit (so $0.05q^2$ per slice) and costs a fixed fee of 2 per slice. Ignoring price drift, which integer $N$ minimises the expected total cost and what is it?
+HINT1: Impact per slice is $0.05(Q/N)^2$.
+HINT2: Total cost $=0.05Q^2/N+2N=500/N+2N$.
+ANSWER: $N=16$ with total cost $63.25$.
+SOLUTION: Total cost $C(N)=\frac{500}{N}+2N$, minimised at $N=\sqrt{250}\approx15.8$. Check integers: $C(15)=63.33$, $C(16)=63.25$, $C(17)=63.41$. So $N=16$. The trade-off is splitting reduces quadratic impact but pays more fixed fees.
+---
+TITLE: Break-even hit rate after costs
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Quant research
+Q: A strategy wins 10 basis points when right and loses 10 when wrong, and pays 1.5 basis points of costs on every trade. What hit rate is needed to break even, and what is the expected profit per trade at a 56 percent hit rate?
+HINT1: Gross edge per trade is $10(2p-1)$.
+HINT2: Subtract the 1.5 cost.
+ANSWER: Break-even $57.5\%$; at 56 percent the expected profit is $-0.3$ bps per trade.
+SOLUTION: Gross edge is $10p-10(1-p)=20p-10$, so $E=20p-11.5$. Setting this to zero gives $p=0.575$. At $p=0.56$: $E=11.2-11.5=-0.3$ bps per trade, a losing strategy despite beating a coin flip.
+---
+TITLE: Implied odds on a flush draw turn
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Poker
+Q: On the turn you have 9 outs among 46 unseen cards and one card to come. The pot is 90 and your opponent bets 30. How much more do you need to win on average, when you hit, beyond the current pot, for calling to break even?
+HINT1: Hit probability is $9/46$.
+HINT2: Calling costs 30; a hit wins the current 120 plus extra $x$.
+ANSWER: $x=10/3\approx3.33$ extra on average.
+SOLUTION: Break-even: $\frac{9}{46}(120+x)=\frac{37}{46}\cdot30$, so $120+x=\frac{30\cdot37}{9}=123.33$, $x=3.33$. Without implied odds the call has EV $\frac{9}{46}120-\frac{37}{46}30=-0.65$, so it only needs a very small future payoff.
+---
+TITLE: Chip stacks to prize equity
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Poker
+Q: Three players have 50, 30 and 20 chips, and the prizes are 50, 30 and 20 dollars for first, second and third. Using the Malmuth-Harville model (the probability of finishing first is proportional to chips, and the remaining places are filled by repeating the same rule on the other players), find each player's prize equity.
+HINT1: Player $i$ finishes first with probability $c_i/100$.
+HINT2: Given who wins, the second place goes to $j$ with probability $c_j/(100-c_i)$.
+ANSWER: Equities $\approx(38.39,\ 32.75,\ 28.86)$ dollars.
+SOLUTION: Sum over the six orderings with weights $\frac{c_a}{100}\cdot\frac{c_b}{100-c_a}$. Big stack: $P(1\text{st})=0.5$, $P(2\text{nd})=0.3\frac{50}{70}+0.2\frac{50}{80}=0.2143+0.125=0.3393$, $P(3\text{rd})=0.1607$, equity $=25+10.18+3.21=38.39=\frac{1075}{28}$. Middle: $\frac{131}{4}=32.75$; small: $\frac{202}{7}=28.86$. The total is 100, and a simulation of $3\times10^5$ tournaments gives $(38.44,32.74,28.83)$.
+---
+TITLE: Pay the squared deviation of a die
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Trading
+Q: A contract pays $(X-3.5)^2$ dollars where $X$ is a fair die roll. What is its fair value? Is a market of 2.8 bid / 3.0 ask sensible?
+HINT1: It is the variance of $X$.
+HINT2: $\operatorname{Var}=\frac{35}{12}$.
+ANSWER: $35/12\approx2.917$; yes, since $2.8$ is below and $3.0$ is above it.
+SOLUTION: $E[(X-3.5)^2]=\operatorname{Var}(X)=E[X^2]-12.25=\frac{91}{6}-12.25=\frac{35}{12}=2.9167$. The quote straddles the fair value so you are not obviously giving up edge; you earn $0.083$ if bought from at 3.0 and $0.117$ if you buy at 2.8.
+---
+TITLE: A risk-averse buyer of insurance
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Quant research
+Q: A person has wealth 100 and faces a 50 percent chance of losing 36. Their utility is the square root of wealth. What is the largest premium they will pay to remove the risk entirely, and by how much does it exceed the actuarially fair premium?
+HINT1: Expected utility of the risky position: $0.5\sqrt{100}+0.5\sqrt{64}$.
+HINT2: The certainty equivalent is the square of that.
+ANSWER: Maximum premium $19$; the fair premium is $18$, so the loading is $1$.
+SOLUTION: $EU=0.5\cdot10+0.5\cdot8=9$, so the certainty-equivalent wealth is $9^2=81$. A full-cover premium $\pi$ leaves wealth $100-\pi$, so they pay up to $\pi=100-81=19$. The fair premium is $0.5\cdot36=18$, leaving the insurer a $1$ margin, which is the risk premium.
+---
+TITLE: A take-it-or-leave-it offer to an unknown reserve
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Game theory
+Q: You offer a counterparty a share $x$ of a pie worth 1, keeping $1-x$. They accept if their private reservation level, uniform on $[0,1]$, is at most $x$. What $x$ maximises your expected take?
+HINT1: Acceptance probability is $x$.
+HINT2: Maximise $x(1-x)$.
+ANSWER: $x=1/2$; expected take $1/4$.
+SOLUTION: Expected take $=(1-x)\cdot P(\text{accept})=(1-x)x$, which is a downward parabola maximised at $x=\tfrac12$ with value $\tfrac14$. A 100 percent safe offer ($x=1$) would give you nothing, and a stingy offer is rejected too often.
+---
+TITLE: The prophet inequality in its worst case
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Brainteaser
+Q: Two prizes arrive in order. The first is exactly 1. The second is 10 with probability 0.1 and 0 otherwise. You see each prize when it arrives and may take it or pass (if you pass the first, you must take the second). What is your best expected prize, and what would a prophet who sees both in advance get on average?
+HINT1: Taking the first gives 1; passing gives the mean of the second.
+HINT2: The prophet takes the maximum.
+ANSWER: Gambler $1$; prophet $1.9$; ratio about $0.526$.
+SOLUTION: Passing gives $E[\text{second}]=0.1\cdot10=1$, tie with taking 1. So the optimal value is $1$. The prophet gets $E[\max(1,X_2)]=0.1\cdot10+0.9\cdot1=1.9$. The ratio $1/1.9\approx0.526$. Letting the probability fall to $\varepsilon$ with prize $1/\varepsilon$ pushes the ratio to $1/2$, the worst possible: no online rule can guarantee more than half the prophet's value.
+---
+TITLE: Buy then sell over three days
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Quant research
+Q: Prices on days 1, 2 and 3 are independent and uniform on $[0,1]$. You must buy exactly once and sell exactly once later, deciding online as prices appear. What is the maximum expected profit?
+HINT1: On day 2 a holder of a purchase at price $b$ sells if $p_2$ exceeds the value of waiting for $p_3$.
+HINT2: If you have not bought by day 2, you are forced to buy at $p_2$ and sell at $p_3$: expected profit 0.
+HINT3: Holder's value on day 2 is $E[\max(p_2,0.5)]-b$.
+ANSWER: $25/128\approx0.1953$
+SOLUTION: A holder at day 2 sells if $p_2\ge0.5$ (waiting yields $E[p_3]=0.5$), so the value is $E[\max(p_2,0.5)]-b=0.625-b$. If you did not buy on day 1 you must buy at $p_2$ and sell on day 3, expected profit $0.5-0.5=0$. On day 1 you buy iff $0.625-p_1>0$ so $E=E[(0.625-p_1)^+]=\frac{0.625^2}{2}=\frac{25}{128}=0.1953$. A simulation agrees: $0.19537$.
+---
+TITLE: Quoting after two buys with an uncertain informed share
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Market making
+Q: An asset is worth $+1$ or $-1$ with equal probability. Each trader is informed with probability $\alpha$, where $\alpha$ is either 0.1 or 0.5 with equal probability (unknown to you). An informed trader buys if the value is $+1$ and sells otherwise; an uninformed trader buys or sells with probability one half each. You quote competitively (the ask equals the expected value given a buy). (a) What should the first ask be? (b) What should the ask be after the first two trades were both buys?
+HINT1: $P(\text{buy}\mid V=1,\alpha)=\frac{1+\alpha}{2}$ and $P(\text{buy}\mid V=-1,\alpha)=\frac{1-\alpha}{2}$.
+HINT2: Weigh each $(V,\alpha)$ cell by prior times $P(\text{buy})^n$.
+HINT3: The third ask is $E[V\mid\text{three buys}]$, so cube the buy probabilities.
+ANSWER: (a) $0.30$. (b) $963/1390\approx0.693$.
+SOLUTION: (a) $E[V\mid\text{buy}]=\text{avg}(\alpha)=0.3$. (b) The ask on the third trade is $E[V\mid\text{two buys, and this one a buy}]$, i.e. condition on three buys. Cell $(V,\alpha)$ has weight $\frac14\left(\frac{1+V\alpha}{2}\right)^3$. For $\alpha=0.1$: $V=+1$ gives $0.55^3=0.1664$, $V=-1$ gives $0.45^3=0.0911$; for $\alpha=0.5$: $0.75^3=0.4219$ and $0.25^3=0.0156$. Posterior mean $=\frac{0.0753+0.4063}{0.695}=\frac{963}{1390}\approx0.693$. (After only the first two buys the posterior mean is $60/113\approx0.531$.) Treating $\alpha$ as known at $0.3$ would wrongly give $0.73$.
+---
+TITLE: Minimising the expected rank of the hire
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Brainteaser
+Q: Five candidates arrive in random order; you only see how each ranks relative to those already seen and must hire immediately or reject for ever (the last one must be hired). Your cost is the final true rank (1 is best, 5 is worst). What is the minimum expected rank under an optimal policy?
+HINT1: If you stop at candidate $i$ whose relative rank is $r$, the expected true rank is $r(n+1)/(i+1)$.
+HINT2: Work backwards: $W_i$ = optimal expected cost after rejecting the first $i$.
+HINT3: At the last candidate you must stop; the expected rank is $3$.
+ANSWER: $41/20=2.05$
+SOLUTION: Backward induction: $W_4=3.0$ (forced to take the fifth, expected rank 3). After $i$ rejections the next relative rank $r$ is uniform on $1,\dots,i+1$, so $W_i=\frac{1}{i+1}\sum_{r=1}^{i+1}\min\left(\tfrac{6r}{i+2},W_{i+1}\right)$. This gives $W_3=2.4$, $W_2=2.1$, $W_1=W_0=\frac{41}{20}$. The optimal policy rejects the first candidate, takes candidate 2 or 3 only if best so far, takes candidate 4 if it is among the best two, and otherwise takes the last.
+---
+TITLE: Two correlated even-money bets
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Trading
+Q: You stake one unit at even money (win one or lose one) on each of two bets, A and B. Each wins with probability 0.6, and they both win with probability 0.5. What is your expected total profit, the probability that you lose money overall, and the variance of the total?
+HINT1: Expectation does not care about the dependence.
+HINT2: Both lose with probability $1-0.6-0.6+0.5$.
+HINT3: The total is $+2$, $0$ or $-2$.
+ANSWER: Expected profit $0.4$; $P(\text{net loss})=0.3$; variance $3.04$.
+SOLUTION: Each bet has mean $2(0.6)-1=0.2$, so by linearity the total is $0.4$ whatever the correlation. $P(\text{both lose})=1-P(A\cup B)=1-(0.6+0.6-0.5)=0.3$, $P(\text{both win})=0.5$, and the middle case has probability $0.2$. Total variance $=E[T^2]-0.16=4(0.8)-0.16=3.04$, which is larger than the independent case $2(0.96)=1.92$: correlation raises the risk, not the mean.
+---
+TITLE: Three-leg parlay
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Trading
+Q: A parlay pays 8 for a stake of 1 if all three independent legs win (each leg is priced at decimal odds 2.0, i.e. fair at 50 percent), but each leg actually wins with probability 0.55. What is the expected profit on a one-unit parlay, and how does it compare per unit staked with betting one unit on each leg separately?
+HINT1: Probability of winning all three legs is $0.55^3$.
+HINT2: A single leg has profit $2(0.55)-1$ per unit staked.
+ANSWER: Parlay EV $+0.331$ per unit; singles $+0.10$ per unit staked (0.3 total on 3 units).
+SOLUTION: $E=8(0.55)^3-1=8(0.166375)-1=0.331$ on a stake of 1. A single leg earns $0.1$ per unit, so three singles stake 3 for $0.3$. Per unit staked the parlay yields $0.331$ against $0.10$: parlays multiply a small edge, at the price of a $16.6\%$ winning chance.
+---
+TITLE: Order-flow flips
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Market making
+Q: Twenty consecutive market orders arrive; each is a buy with probability 0.6 and a sell with probability 0.4, independently. How many times, on average, does the direction flip between consecutive orders, and how many of those flips go from buy to sell?
+HINT1: There are 19 adjacent pairs.
+HINT2: A pair flips with probability $2\cdot0.6\cdot0.4$.
+ANSWER: $9.12$ flips, of which $4.56$ are buy-to-sell.
+SOLUTION: Let $I_k$ indicate a flip between orders $k$ and $k+1$; $P=0.6\cdot0.4+0.4\cdot0.6=0.48$. By linearity $E=19\cdot0.48=9.12$. Buy-to-sell has probability $0.24$ per pair, so $19\cdot0.24=4.56$. The indicators are dependent for neighbouring pairs, but linearity needs no independence.
+---
+TITLE: Local peaks in ten closes
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: Ten daily closes are i.i.d. continuous random numbers. A day is a local peak if its close is higher than each neighbouring day (end days have one neighbour). What is the expected number of local peaks?
+HINT1: For a middle day, consider its rank among three consecutive days.
+HINT2: The middle one is the largest of three with probability $1/3$.
+ANSWER: $11/3\approx3.667$
+SOLUTION: Interior days $2,\dots,9$ are peaks with probability $\frac13$ (the maximum of three exchangeable values), giving $8/3$. Each end day is a peak with probability $\frac12$, giving $1$. Total $\frac83+1=\frac{11}3$. A simulation of $10^6$ series gives $3.667$.
+---
+TITLE: Profit over a Poisson number of trades
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Trading
+Q: The number of trades you do in a day is Poisson with mean 12, independent of the profit per trade. Each trade makes 0.3 on average. What is the expected daily profit?
+HINT1: Condition on the number of trades.
+HINT2: Given $N=n$ the expected profit is $0.3n$.
+ANSWER: $3.6$
+SOLUTION: Given $N=n$ the expected profit is $0.3n$, so $E=0.3E[N]=0.3\cdot12=3.6$ (Wald's identity, valid because $N$ is independent of the individual profits).
+---
+TITLE: Total size of a parent order
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Market making
+Q: A client's parent order is cut into child orders: after each child there is a 25 percent chance that this was the last. Each child has a size uniform on $\{1,2,\dots,10\}$ independently of the count. What is the expected total size?
+HINT1: The number of children is geometric with success probability $0.25$.
+HINT2: Mean number of children times mean size.
+ANSWER: $22$
+SOLUTION: The number of children $N$ is geometric with $E[N]=4$. Each child has mean $5.5$. Wald gives $E[\text{total}]=4\cdot5.5=22$ (simulation: $22.01$).
+---
+TITLE: Matching pairs in the book
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Market making
+Q: Eight orders arrive, each independently a buy or a sell with probability one half and placed at one of five price levels uniformly at random. A buy and a sell at the same level count as a matching pair. What is the expected number of matching pairs?
+HINT1: Use one indicator per pair of orders.
+HINT2: A pair matches if the sides differ and the levels agree.
+ANSWER: $2.8$
+SOLUTION: There are $\binom82=28$ pairs, each matching with probability $\frac12\cdot\frac15=\frac1{10}$, so $E=2.8$. (Simulation: $2.799$.)
+---
+TITLE: Crossing orders
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Market making
+Q: Six buy orders and six sell orders carry limit prices that are i.i.d. uniform on $[0,1]$. A buy and a sell can trade if the buy price is at least the sell price. On average, how many of the 36 buy-sell pairs are tradeable?
+HINT1: One indicator per (buy, sell) pair.
+HINT2: For two i.i.d. continuous prices, $P(\text{buy}\ge\text{sell})=1/2$.
+ANSWER: $18$
+SOLUTION: Each pair is tradeable with probability $\frac12$ by symmetry, so $E=36\cdot\frac12=18$. This counts pairs, not the number of trades actually executed, which is smaller since an order can only trade once.
+---
+TITLE: Random weights on five stocks
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Quant research
+Q: Five stocks have returns of 2, -1, 3, 0 and 1 percent. A portfolio gives weights 5, 4, 3, 2, 1 (in percent of capital, in some order) assigned by a uniformly random permutation to the stocks. What is the expected portfolio return contribution $\sum w_ir_i$ (in percent-percent units)?
+HINT1: Each weight is equally likely to land on each stock.
+HINT2: $E[w_{\pi(i)}]=\bar w=3$.
+ANSWER: $15$
+SOLUTION: $E\left[\sum_iw_{\pi(i)}r_i\right]=\sum_ir_iE[w_{\pi(i)}]=\bar w\sum_ir_i=3\cdot5=15$. A random assignment earns exactly the average weight times the sum of returns.
+---
+TITLE: Second moment of a bet portfolio
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Quant research
+Q: A desk makes sixteen independent bets, each with mean profit 0.1 and standard deviation 2. What is the expected squared total profit $E[T^2]$?
+HINT1: $E[T^2]=\operatorname{Var}(T)+E[T]^2$.
+HINT2: Variances of independent bets add.
+ANSWER: $66.56$
+SOLUTION: $E[T]=1.6$, $\operatorname{Var}(T)=16\cdot4=64$, so $E[T^2]=64+2.56=66.56$. Mean and risk scale differently: mean with $n$, standard deviation with $\sqrt n$.
+---
+TITLE: Expected product of two returns
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Quant research
+Q: Daily returns $X$ and $Y$ have means 0.001 and 0.002, standard deviations 0.02 and 0.03, and correlation 0.5. What is $E[XY]$?
+HINT1: $E[XY]=\operatorname{Cov}(X,Y)+E[X]E[Y]$.
+HINT2: $\operatorname{Cov}=\rho\sigma_X\sigma_Y$.
+ANSWER: $0.000302$
+SOLUTION: $\operatorname{Cov}=0.5\cdot0.02\cdot0.03=0.0003$ and $E[X]E[Y]=2\times10^{-6}$. Hence $E[XY]=0.000302$. The covariance dominates the product of means for typical daily data.
+---
+TITLE: Volume in a mixture of days
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Market making
+Q: With probability 0.3 a day is high-activity with average volume 200 thousand shares; otherwise average volume is 80 thousand. What is the unconditional expected volume?
+HINT1: Law of total expectation.
+HINT2: Weight each regime's mean by its probability.
+ANSWER: $116$ thousand shares
+SOLUTION: $E[V]=0.3\cdot200+0.7\cdot80=60+56=116$. The tower property: average the conditional means with the regime probabilities.
+---
+TITLE: Counting stop-outs
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Quant research
+Q: Daily returns are normal with mean 0 and standard deviation 1 percent. A risk limit is breached on a day when the absolute return exceeds 2 percent. Over 250 days, how many breaches do you expect, and what is the chance that a particular day is a breach?
+HINT1: A breach is a two-sided 2-sigma event.
+HINT2: $P(|Z|>2)=2(1-\Phi(2))\approx0.0455$.
+ANSWER: $P\approx0.0455$; about $11.4$ breaches.
+SOLUTION: $P(|Z|>2)=0.04550$. By linearity $E[\#]=250\cdot0.0455=11.375$. Heavy tails in real data typically give more.
+---
+TITLE: Survivors among funds
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Quant research
+Q: One hundred funds each independently close with probability 4 percent each year. How many are expected to still be open after five years, and how many to have closed?
+HINT1: One fund survives five years with probability $0.96^5$.
+HINT2: Multiply by 100 (linearity over funds).
+ANSWER: $81.5$ survive, $18.5$ close.
+SOLUTION: $0.96^5=0.8154$, so $E[\text{survivors}]=81.54$ and $E[\text{closed}]=18.46$. Survivorship bias is why published track records look better than the full population.
+---
+TITLE: Your place in a random queue
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Market making
+Q: Ten traders, you among them, send an order at independent uniform times in the trading second. Orders are served in order of arrival. What is your expected queue position (1 is first)?
+HINT1: Count the other nine who arrive before you.
+HINT2: By symmetry each other trader is ahead of you with probability one half.
+ANSWER: $5.5$
+SOLUTION: Position $=1+\#\{\text{others ahead}\}$ and each of the nine others is ahead with probability $\frac12$, so $E=1+4.5=5.5$. The same holds for whoever you pick.
+---
+TITLE: The three best days
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: Ten daily returns are i.i.d. uniform on $[0,1]$ (in some units). What is the expected sum of the three largest values?
+HINT1: The $k$-th smallest of $n$ uniforms has mean $k/(n+1)$.
+HINT2: The three largest are the 8th, 9th and 10th smallest.
+ANSWER: $27/11\approx2.4545$
+SOLUTION: $E[X_{(k)}]=\frac{k}{11}$, so $E[X_{(8)}+X_{(9)}+X_{(10)}]=\frac{8+9+10}{11}=\frac{27}{11}$. (Simulation: $2.4554$.)
+---
+TITLE: Days in the lead
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Brainteaser
+Q: Two traders have equally likely daily results: the difference in cumulative score moves by $+1$ or $-1$ each of six days. On average, on how many of the six end-of-day snapshots is trader A strictly ahead?
+HINT1: Sum over days of $P(S_k>0)$.
+HINT2: $P(S_k>0)=\frac{1-P(S_k=0)}2$.
+ANSWER: $77/32\approx2.406$ days
+SOLUTION: $P(S_k>0)=\frac{1-P(S_k=0)}{2}$ and $P(S_k=0)=0$ for odd $k$, $\frac12,\frac38,\frac5{16}$ for $k=2,4,6$. So the sum is $\frac12\left(6-\frac12-\frac38-\frac5{16}\right)=\frac12\cdot\frac{77}{16}=\frac{77}{32}$. Enumerating all 64 paths gives the same.
+---
+TITLE: Levels visited by a ten-step walk
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: A mid price starts at tick 0 and moves one tick up or down with equal probability for ten steps. How many distinct price levels does it visit on average, counting the starting level?
+HINT1: Distinct levels equals maximum minus minimum plus one.
+HINT2: $E[\max-\min]$ can be computed by enumerating $2^{10}$ paths, or use $E[\max]=E[-\min]$.
+ANSWER: $1323/256\approx5.168$
+SOLUTION: The visited levels form a contiguous block, so the count is $R+1$ with $R=\max-\min$. Symmetry gives $E[\min]=-E[\max]$ and enumerating the 1024 paths gives $E[R]=\frac{1067}{256}=4.168$. Hence $E[\#\text{levels}]=\frac{1067}{256}+1=\frac{1323}{256}\approx5.168$.
+---
+TITLE: Guess or skip on a marked quiz
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Brainteaser
+Q: A multiple-choice question has five options, scores $+4$ for a right answer and $-1$ for a wrong one, and $0$ if skipped. If you can eliminate two options for sure, what is the expected score from guessing among the rest, and what does the same rule give when you eliminate none?
+HINT1: With $k$ options left the probability of success is $1/k$.
+HINT2: $E=4\cdot\frac1k-1\cdot\frac{k-1}{k}$.
+ANSWER: $2/3$ with three options left; $0$ with five.
+SOLUTION: $E=\frac4k-\frac{k-1}{k}=\frac{5-k}{k}$. For $k=3$: $\frac23$; for $k=5$: $0$. So any elimination makes guessing profitable.
+---
+TITLE: Price levels that see both sides
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Market making
+Q: Eight orders each go independently to one of five price levels (uniform) and are a buy or a sell with probability one half. What is the expected number of levels that end up with at least one buy and at least one sell?
+HINT1: One indicator per level, symmetry for all five.
+HINT2: P(level has no buy) $=0.9^8$, P(no buy and no sell) $=0.8^8$.
+ANSWER: $5(1-2\cdot0.9^8+0.8^8)\approx1.534$
+SOLUTION: Each order is a buy at a given level with probability $\frac1{10}$ and a sell there with probability $\frac1{10}$. So $P(\text{no buy})=P(\text{no sell})=0.9^8=0.4305$ and $P(\text{neither})=0.8^8=0.1678$. By inclusion-exclusion $P(\text{both})=1-2(0.4305)+0.1678=0.3068$, and with five levels $E=1.534$. Simulation: $1.533$.
+---
+TITLE: Trade until the first loss
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Trading
+Q: You take repeated trades that win 1 with probability 0.7 and lose 3 with probability 0.3, independently, and you stop right after your first loss. What is your expected total profit?
+HINT1: Wald: $E[S_N]=E[N]\mu$.
+HINT2: $N$ is geometric with mean $1/0.3$.
+ANSWER: $-2/3$
+SOLUTION: $\mu=0.7-0.9=-0.2$ per trade and $E[N]=\frac{1}{0.3}=\frac{10}3$, so $E[S_N]=-\frac23$. Check: expected wins before the first loss is $\frac{0.7}{0.3}=\frac73$, minus 3 gives $-\frac23$. Stopping rules cannot create an edge from a negative-drift process.
+---
+TITLE: Ever ahead by three
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Brainteaser
+Q: Each round you win one unit with probability 0.4 and lose one with probability 0.6, forever. What is the probability that you are ever ahead by exactly three units?
+HINT1: A martingale $r^{S_n}$ exists with $r=q/p$.
+HINT2: The probability of ever reaching $+1$ is $p/q$.
+ANSWER: $(2/3)^3=8/27\approx0.2963$
+SOLUTION: With $r=0.6/0.4=1.5$, the process $r^{S_n}$ is a martingale, and to reach $+a$ before drifting to $-\infty$ has probability $r^{-a}$. For $a=3$: $(2/3)^3=\frac{8}{27}$. Reaching $+3$ means reaching $+1$ three times in succession (strong Markov), each with probability $2/3$.
+---
+TITLE: Waiting for one, two, one
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Classic
+Q: A fair die is rolled repeatedly. What is the expected number of rolls until the consecutive pattern 1, 2, 1 first appears?
+HINT1: Use the casino (martingale) argument: sum $6^k$ over the overlaps of the pattern with itself.
+HINT2: The pattern 121 overlaps itself at lengths 3 and 1.
+ANSWER: $222$
+SOLUTION: A gambler starting at each time bets on the pattern with fair odds 6 to 1; the total fortune at the stopping time is the sum of $6^k$ over each suffix of the pattern that equals a prefix. For 121 those lengths are 3 (whole pattern) and 1 (the final 1 equals the first), giving $6^3+6^1=222$. A simulation of $2\times10^5$ runs gave $221.3$.
+---
+TITLE: Quit at plus one with a bankroll of ten
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Classic
+Q: You play fair one-unit even-money bets and stop when you are up one unit or down ten units. What is the probability that you end up ahead, and what is the expected number of bets?
+HINT1: Fair game: $E[S_T]=0$.
+HINT2: $S_n^2-n$ is a martingale.
+ANSWER: $P(\text{ahead})=10/11$; $E[T]=10$.
+SOLUTION: From $E[S_T]=p-10(1-p)=0$ we get $p=\frac{10}{11}$. From $E[S_T^2]=E[T]$ we get $E[T]=\frac{10}{11}\cdot1+\frac{1}{11}\cdot100=\frac{110}{11}=10$. The usual surprise: you win 91 percent of the time, yet the expectation is still zero.
+---
+TITLE: Reflecting inventory with a hard limit
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Market making
+Q: Your inventory is a number from 0 to 5. At 0 the next trade always takes it to 1 (you cannot go short). At 1 to 4 it moves up or down by one with equal probability. The process ends when inventory reaches 5. What is the expected number of trades starting from 0?
+HINT1: Let $T_k$ be the expected time from $k$, with $T_0=1+T_1$.
+HINT2: For a symmetric walk the solution is a quadratic in $k$.
+HINT3: The answer is $N^2$ for a wall at $N$.
+ANSWER: $25$
+SOLUTION: Write $T_k=1+\frac12(T_{k-1}+T_{k+1})$ for $1\le k\le4$, $T_0=1+T_1$, $T_5=0$. The solution is $T_k=25-k^2$: it satisfies $T_5=0$, the interior recursion (since $k^2$ has second difference 2), and $T_0=25=1+T_1=1+24$. A numerical linear solve gives $(25,24,21,16,9)$. A reflecting wall at 0 and absorbing at $N$ gives $N^2$.
+---
+TITLE: Biased race to five
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Game theory
+Q: A walk starts at 0 and moves $+1$ with probability 0.55 and $-1$ with probability 0.45. What is the probability it reaches $+5$ before $-5$?
+HINT1: Use the martingale $(q/p)^{S_n}$.
+HINT2: With barriers at equal distance $a$ both ways, the answer simplifies to $\frac{1}{1+r^{a}}$.
+ANSWER: $\dfrac{11^5}{11^5+9^5}=\dfrac{161051}{220100}\approx0.7317$
+SOLUTION: Let $r=q/p=9/11$. Optional stopping on $r^{S_n}$ gives $1=P\,r^{5}+(1-P)\,r^{-5}$, so $P=\frac{r^{-5}-1}{r^{-5}-r^{5}}=\frac{1}{1+r^{5}}$ since $r^{-5}-r^5=r^{-5}(1-r^5)(1+r^5)$ and $r^{-5}-1=r^{-5}(1-r^5)$. Numerically $r^5=0.3667$, $P=0.7317$ (simulation: $0.7305$).
+---
+TITLE: An option you can never exercise early
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Quant research
+Q: A walk moves $\pm1$ with equal probability for five rounds. You hold a contract that pays $\max(S,0)$ and can be cashed in at any round (including right now). What is the best expected value, and does early cashing ever help?
+HINT1: $\max(S,0)$ is a convex function of a martingale.
+HINT2: A convex function of a martingale is a submartingale.
+ANSWER: $15/16$; early cashing never helps.
+SOLUTION: Because $f(s)=\max(s,0)$ is convex, $f(S_n)$ is a submartingale, so waiting is never worse than stopping. Therefore the American value equals the European one: $E[S_5^+]=\frac12E|S_5|$ since the walk is symmetric. Here $|S_5|\in\{1,3,5\}$ with probabilities $\frac{20}{32},\frac{10}{32},\frac{2}{32}$ so $E|S_5|=\frac{20+30+10}{32}=\frac{15}{8}$ and $E[S_5^+]=\frac{15}{16}$. Backward induction on the tree confirms it.
+---
+TITLE: A Polya urn with four draws
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Brainteaser
+Q: An urn has one red and one blue ball. Repeatedly draw a ball at random and return it with another ball of the same colour. After four draws, what is the probability that at least three of the draws were red?
+HINT1: The fraction of red is a martingale.
+HINT2: The number of reds among the first $n$ draws is uniform on $\{0,\dots,n\}$.
+ANSWER: $2/5$
+SOLUTION: For the Polya urn started from one ball of each colour, the number $K$ of red draws in $n$ draws is uniform on $0,\dots,n$. For $n=4$ each value has probability $\frac15$, so $P(K\ge3)=\frac25$. (Simulation: $0.3993$.)
+---
+TITLE: A stop-loss with a transaction fee
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Trading
+Q: A strategy's cumulative profit moves up or down one unit per trade with equal probability. You exit as soon as you are up 2 (take profit) or down 3 (stop loss), and each trade costs 0.05 in fees. What is the probability of exiting with a profit, the expected number of trades, and the expected net profit?
+HINT1: A fair walk: $P(+2\text{ first})=\frac{3}{5}$.
+HINT2: $E[T]=ab$ for barriers $a$ and $b$.
+ANSWER: $P=0.6$; $E[T]=6$; net expected profit $-0.3$.
+SOLUTION: Optional stopping on $S_n$ gives $2p-3(1-p)=0$, so $p=\frac35$. Optional stopping on $S_n^2-n$ gives $E[T]=2\cdot3=6$. Gross expected profit is $0$ and fees are $6\cdot0.05=0.3$, so the net expectation is $-0.3$: stop-losses reshape risk but cannot beat costs.
+---
+TITLE: Inventory limits with a drift
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Market making
+Q: Your inventory starts at 0 and moves up with probability 0.6 and down with probability 0.4 per trade. You stop quoting when inventory hits $+3$ or $-3$. What is the probability that the limit hit is $+3$, and how many trades do you expect before you stop?
+HINT1: Gambler's ruin with $r=q/p=2/3$.
+HINT2: $P(+3)=\frac{1-r^3}{1-r^6}$.
+HINT3: Wald: $E[S_T]=E[T](p-q)$.
+ANSWER: $P(+3)=27/35\approx0.7714$; $E[T]=57/7\approx8.143$.
+SOLUTION: $P(+3)=\frac{1-(2/3)^3}{1-(2/3)^6}=\frac{1}{1+(2/3)^3}=\frac{27}{35}$. Then $E[S_T]=3\left(\frac{27}{35}-\frac{8}{35}\right)=\frac{57}{35}$. Wald gives $E[T]=\frac{57/35}{0.2}=\frac{57}{7}\approx8.143$. A linear solve of the 5-state chain confirms. (The symmetric case would be $9$.)
+---
+TITLE: Stop at plus three, minus three, or time
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Trading
+Q: A fair $\pm1$ walk starts at 0. You exit at $+3$ (take profit) or $-3$ (stop loss), or after 10 steps at the current level, whichever is first. Find the probabilities of the three exits and the expected exit time.
+HINT1: Track the distribution of the walk with absorbing barriers for 10 steps.
+HINT2: The two barriers are symmetric, so $P(+3)=P(-3)$.
+HINT3: The expected profit must be zero by optional stopping.
+ANSWER: $P(+3)=P(-3)=175/512\approx0.3418$; time-out $81/256\approx0.3164$; $E[T]=1737/256\approx6.785$.
+SOLUTION: Propagate the absorbing walk for ten steps with exact fractions. This gives $P(\text{hit }+3)=\frac{175}{512}$, the same for $-3$, and the remaining $\frac{81}{256}$ time out. Summing exit times weighted by probability (timeouts counted at 10) gives $E[T]=\frac{1737}{256}=6.785$, well below the unbounded $E[T]=9$. Time-out profits average to $0$ by symmetry, so the total expected profit is $0$, consistent with optional stopping.
+---
+TITLE: Trade until the third loss
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: Each trade wins 1.2 with probability 0.6 and loses 1 with probability 0.4, independently. You stop after the third loss. What is the expected number of wins before the stop and the expected total profit?
+HINT1: Wins before the third loss follow a negative binomial law.
+HINT2: Mean wins before the $r$-th failure is $r\frac{p}{q}$.
+ANSWER: $4.5$ wins; expected profit $2.4$.
+SOLUTION: $E[\text{wins}]=3\cdot\frac{0.6}{0.4}=4.5$. Profit $=1.2\cdot4.5-3=2.4$. By Wald: $E[N]=7.5$ trades times mean $0.6(1.2)-0.4=0.32$ gives $2.4$ as well. Simulation: $2.402$.
+---
+TITLE: Expected running maximum of a short walk
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: A $\pm1$ fair walk starts at 0 and runs four steps. What is the expected maximum level it reaches (including the start), and the expected range (maximum minus minimum)?
+HINT1: Enumerate the 16 paths.
+HINT2: $E[\max]=E[-\min]$.
+ANSWER: $E[\max]=19/16=1.1875$; $E[\text{range}]=19/8=2.375$.
+SOLUTION: Listing the 16 paths and recording $\max_{0\le k\le4}S_k$ gives total $19$, hence $E[\max]=\frac{19}{16}$. By the up-down symmetry $E[\min]=-\frac{19}{16}$ so the range has mean $\frac{19}{8}=2.375$. For comparison, $E|S_4|=1.5$, so the typical final distance is smaller than the typical excursion range.
+---
+TITLE: Drawdown over four steps
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Quant research
+Q: A strategy's equity moves $\pm1$ with equal probability for four steps. The maximum drawdown is the largest drop from a running peak to a later level. What is the expected maximum drawdown?
+HINT1: Peak means running maximum including the start.
+HINT2: Enumerate the 16 paths.
+ANSWER: $27/16=1.6875$
+SOLUTION: For each path compute $\max_k(\max_{j\le k}S_j-S_k)$. Summing over the 16 paths gives $27$, so $E=\frac{27}{16}\approx1.69$. For comparison the six-step value is $\frac{71}{32}=2.22$ and the ten-step value is $\frac{1575}{512}=3.08$.
+---
+TITLE: From one lot long to a limit
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Market making
+Q: Your inventory is $+1$ lot and moves up or down by one lot with equal probability per trade. You stop at $+3$ or $-3$. What is the probability that you stop at $+3$ and the expected number of trades?
+HINT1: A fair walk: the probability of hitting the upper barrier is proportional to the distance from the lower one.
+HINT2: $E[T]=(\text{distance up})\times(\text{distance down})$.
+ANSWER: $P(+3)=2/3$; $E[T]=8$.
+SOLUTION: Distances are $2$ to the upper and $4$ to the lower barrier. $P(+3)=\frac{4}{6}=\frac23$ and $E[T]=2\cdot4=8$.

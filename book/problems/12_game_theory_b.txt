@@ -1,0 +1,769 @@
+TITLE: Taking one to three from twenty-one
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Warm-up
+Q: A pile has 21 coins. Two players alternate removing 1, 2 or 3 coins, and whoever takes the last coin wins. You move first. What is your winning first move, and which pile sizes are losing for the player to move?
+HINT1: Work backwards from a pile of 0, which is lost for the player to move.
+HINT2: If the pile is 4, every move leaves 1, 2 or 3, and the opponent takes them all.
+HINT3: Try to hand your opponent a multiple of 4.
+ANSWER: Take 1 coin (leaving 20). The losing pile sizes for the player to move are exactly the multiples of 4; afterwards answer every move $k$ with $4-k$.
+SOLUTION: Piles $0,4,8,\dots$ are losing: from a multiple of 4 any move leaves a non-multiple, and from a non-multiple the mover can restore a multiple of 4. Since $21\equiv 1 \pmod 4$, take 1 to leave 20. Then reply to the opponent's $k$ with $4-k$, so the pile after each of your moves is $16,12,8,4,0$.
+---
+TITLE: Subtraction game with two moves, 2 and 5
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: A pile of coins is played by two players who alternately remove either exactly 2 or exactly 5 coins; a player who cannot move loses. For which pile sizes does the second player win, and what are the winning first moves from a pile of 30?
+HINT1: Label each size W (mover wins) or L (mover loses), starting from 0 and 1, which are L.
+HINT2: A size is W exactly when removing 2 or 5 reaches an L size.
+HINT3: Write out the first 15 sizes; a period appears.
+ANSWER: The second player wins exactly when $n \bmod 7 \in \{0,1,4\}$. From 30 take 2 (leaving 28) or take 5 (leaving 25); both win.
+SOLUTION: Computing L sizes gives $0,1,4,7,8,11,14,15,18,\dots$ which repeats with period 7 on residues $\{0,1,4\}$. Check: from residue 0 the moves land on residues 5 and 2 (both W); from 1 on residues 6 and 3 (W); from 4 on residues 2 and 6 (W); and every other residue reaches 0, 1 or 4. Now $30 \equiv 2$, so removing 2 gives residue 0 (28) and removing 5 gives residue 4 (25).
+---
+TITLE: Last coin loses
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Classic
+Q: Twenty coins lie in a pile. Players alternately take 1 to 4 coins, and the player forced to take the last coin **loses**. You move first. What is the winning strategy, and for which piles is the player to move lost?
+HINT1: Treat a pile of 1 as lost for the player to move.
+HINT2: Which piles let you leave exactly 1 coin?
+HINT3: The losing piles form an arithmetic progression with difference 5.
+ANSWER: Losing piles for the mover are $n\equiv 1 \pmod 5$. Take 4 coins first (leave 16), then answer a move of $k$ with $5-k$.
+SOLUTION: A pile of 1 is lost. From 2 to 5 you can leave 1, so those are wins; from 6 every move leaves 2 to 5, so 6 is lost. Repeating, the lost piles are $1,6,11,16,21,\dots$. As $20\equiv 0$, take 4 to leave 16, then pair each opponent move $k$ with $5-k$ so the pile falls $16\to 11\to 6\to 1$, and the opponent must take the last coin.
+---
+TITLE: Nim with piles 3, 5 and 7
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Classic
+Q: In ordinary Nim a move removes any positive number of objects from one pile, and the player who takes the last object wins. With piles of sizes 3, 5 and 7 and you to move, are you winning, and what are all your winning moves?
+HINT1: Compute the bitwise XOR of the pile sizes.
+HINT2: A position is lost for the mover exactly when the XOR is 0.
+HINT3: You need a move that makes the XOR 0; look at which pile $p$ satisfies $p \oplus s < p$.
+ANSWER: Yes. $3\oplus5\oplus7=1$, and the winning moves are to remove 1 object from any one pile (to $(2,5,7)$, $(3,4,7)$ or $(3,5,6)$).
+SOLUTION: In binary $011\oplus101\oplus111=001$, nonzero, so the mover wins. A move on pile $p$ must turn it into $p\oplus s$ where $s=1$ is the total XOR, and this is smaller than $p$ only if $p$ has its lowest bit set; all three piles are odd, so each gives a winning move: $3\to2$, $5\to4$, $7\to6$. Check: $2\oplus5\oplus7=0$, $3\oplus4\oplus7=0$, $3\oplus5\oplus6=0$.
+---
+TITLE: Grundy values for a subtraction game
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two piles of 7 and 10 coins are played as a sum of games: a move removes 1, 3 or 4 coins from a single pile, and a player unable to move loses. Find the Sprague-Grundy value of a single pile of size $n$, decide who wins from piles $(7,10)$, and list every winning move.
+HINT1: The Grundy value of $n$ is the mex of the Grundy values of the positions reachable in one move.
+HINT2: Compute $g(0),\dots,g(10)$; the sequence has period 7.
+HINT3: The sum is lost for the mover exactly when $g(7)\oplus g(10)=0$.
+ANSWER: $g=0,1,0,1,2,3,2$ repeating (period 7), so $g(7)=0$, $g(10)=1$, the XOR is 1 and the first player wins. Winning moves: take 4 from the 7-pile, or take 1 or 3 from the 10-pile.
+SOLUTION: $g(0)=0$, $g(1)=\text{mex}\{0\}=1$, $g(2)=\text{mex}\{1\}=0$, $g(3)=\text{mex}\{0,\,g(0)\}=1$, $g(4)=\text{mex}\{g(3),g(1),g(0)\}=\text{mex}\{1,1,0\}=2$, and so on, giving $0,1,0,1,2,3,2,0,1,0,1,\dots$. Then $g(7)\oplus g(10)=0\oplus1=1\neq0$. A winning move makes the XOR 0: change the 7-pile to a size with $g=1$ (size 3, a removal of 4), or change the 10-pile to a size with $g=0$ (size 9 by removing 1, or size 7 by removing 3).
+---
+TITLE: Kayles on a row of eight pins
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Eight bowling pins stand in a row. A move knocks down either one pin or two adjacent pins; a player who cannot move loses. Who wins with best play, and what is the winning first move? Give the Grundy values of rows of 1 to 8 pins.
+HINT1: Knocking pins out splits a row into two independent rows.
+HINT2: The value of a row of $n$ is the mex over all splits $a+b=n-1$ or $n-2$ of $g(a)\oplus g(b)$.
+HINT3: Look for a move that leaves two identical rows.
+ANSWER: The first player wins by knocking down the two middle pins (4 and 5), leaving rows of 3 and 3. The values for $n=1,\dots,8$ are $1,2,3,1,4,3,2,1$.
+SOLUTION: Write $g(n)$ for the Grundy value of a row of $n$ pins, with $g(0)=0$. Knocking one pin leaves rows $a,b$ with $a+b=n-1$ and two pins leaves $a+b=n-2$, so $g(n)=\text{mex}\{g(a)\oplus g(b)\}$ over those splits. Then $g(1)=\text{mex}\{0\}=1$, $g(2)=\text{mex}\{1,0\}=2$, $g(3)=\text{mex}\{2,0,1\}=3$, $g(4)=\text{mex}\{3,3,2,0\}=1$, and continuing $g(5)=4$, $g(6)=3$, $g(7)=2$, $g(8)=1$. Since $g(8)\neq0$ the first player wins, and the unique winning move leaves rows $3,3$ with $3\oplus3=0$. Afterwards the first player mirrors every move in the other row.
+---
+TITLE: Chomp on a two-by-four bar
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Classic
+Q: A chocolate bar has 2 rows and 4 columns of squares and the bottom-left square is poisoned. A move picks a square and eats it together with every square above and to the right of it (so a move in the bottom row also removes squares above it); whoever eats the poisoned square loses. Show the first player wins, and give the winning first move and the strategy afterwards.
+HINT1: Describe a position by the lengths of the two rows after eating.
+HINT2: Positions with the top row exactly one longer than the bottom row are good to give away.
+HINT3: Start by eating only the top-right square.
+ANSWER: Eat the top-right square, leaving the bottom row of length 4 and the top row of length 3. Afterwards always restore "bottom row is exactly one longer than the top row".
+SOLUTION: Describe a position by (bottom length $b$, top length $a$) with $a\le b$. Positions with $b=a+1$ are lost for the mover. If the mover shortens the top row to $c<a$, reply by cutting the bottom row to $c+1$. If the mover cuts the bottom row at length $c<b$, the top row becomes $\min(a,c)=c$ (since $c\le a$), and you reply by cutting the top row to $c-1$, restoring $b=a+1$; for $c=1$ you eat the single top square. The terminal position $b=1,a=0$ leaves only poison, so the mover loses. A brute-force search over all positions agrees that $(4,3)$ is lost for the mover, so eating the top-right square wins.
+---
+TITLE: Fibonacci Nim from twenty
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: A pile has 20 coins. The first player may take any number of coins except all of them. Thereafter each player may take at most twice the number the opponent just took (and at least one). Whoever takes the last coin wins. What is the winning first move, and which pile sizes are losing for the first player?
+HINT1: The losing starting sizes are Fibonacci numbers.
+HINT2: Write 20 as a sum of non-consecutive Fibonacci numbers (Zeckendorf).
+HINT3: $20=13+5+2$; take the smallest part.
+ANSWER: Take 2 coins. The pile sizes that are lost for the first player are the Fibonacci numbers $2,3,5,8,13,21,34,\dots$.
+SOLUTION: A brute-force search over states (pile, last move) shows that the lost starting piles are $2,3,5,8,13,21,34$, the Fibonacci numbers. The winning strategy uses the Zeckendorf representation (sum of non-consecutive Fibonacci numbers): $20=13+5+2$, and each turn you remove the smallest term. Taking 2 leaves $18=13+5$. The opponent may take at most $2\cdot2=4$, which is less than 5, so he cannot clear the smallest term; whatever he takes, the smallest term of the new pile is again more than twice his move, and you remove it, and so on until you take the last coins (Whinihan's theorem).
+---
+TITLE: Wythoff's game from the position seven and twelve
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Classic
+Q: Two piles contain 7 and 12 coins. A move removes any positive number from one pile, or the same positive number from both piles; whoever takes the last coin wins. Find the winning move, and list the losing positions with a smaller pile of at most 11.
+HINT1: Losing positions come in pairs built from the golden ratio.
+HINT2: The first few are $(0,0),(1,2),(3,5),(4,7),(6,10)$.
+HINT3: From $(7,12)$ compare with $(4,7)$.
+ANSWER: Take 8 coins from the 12-pile, reaching $(7,4)$. The losing positions are $(0,0),(1,2),(3,5),(4,7),(6,10),(8,13),(9,15),(11,18)$ (the $k$-th pair is $(\lfloor k\phi\rfloor,\lfloor k\phi^2\rfloor)$).
+SOLUTION: Brute-force classification gives the cold positions listed above; each uses the smallest unused number and its partner at distance $k$. From $(7,12)$ there is no move to a cold pair by removing from the 7-pile or from both piles, but reducing the 12-pile to 4 gives $(4,7)$, which is cold. After that, any opponent move leaves a position from which a cold pair is reachable again.
+---
+TITLE: The divisor game
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Brainteaser
+Q: A number $n$ is written on the board. The mover chooses a divisor $d$ of $n$ with $1\le d<n$ and replaces $n$ by $n-d$; a player who cannot move (when $n=1$) loses. For which $n$ does the first player win?
+HINT1: What is the parity of $n-d$ when $n$ is odd and $d$ divides $n$?
+HINT2: When $n$ is even you may subtract 1.
+HINT3: Show odd numbers always hand over an even number.
+ANSWER: The first player wins exactly when $n$ is even.
+SOLUTION: The number 1 is lost. If $n$ is odd, every divisor $d$ is odd, so $n-d$ is even and the opponent receives an even number. If $n$ is even, the mover subtracts $d=1$ and passes an odd number. By induction even $n$ win and odd $n$ lose (brute force over $n\le 38$ agrees).
+---
+TITLE: Race to fifty with a die
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: A running total starts at 0. Players alternately add a number from 1 to 6 (they choose it, no randomness), and the player who makes the total exactly 50 wins. You go first. What should you say first, and what are all totals you must reach?
+HINT1: Find the last total from which the next mover cannot win.
+HINT2: Totals that are 7 below a winning total are good targets.
+HINT3: Target 43, then 36, and so on.
+ANSWER: Say 1 first. Then reach the totals $1,8,15,22,29,36,43,50$ by answering the opponent's $k$ with $7-k$.
+SOLUTION: A player at total 43 cannot reach 50 in one move (maximum 6) and any move to 44 to 49 lets the opponent finish, so 43 is lost for the mover, as are $36,29,\dots$ by the same argument. These totals are $\equiv1\pmod7$. Starting at 0 you add 1, then keep the total $\equiv1\pmod 7$ by replying $7-k$ to every move $k$, finally reaching 50.
+---
+TITLE: Coins on a circular table
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Brainteaser
+Q: Eight identical coins sit touching in a circle (each touching its two neighbours). Two players alternately remove one coin or two adjacent coins, and whoever takes the last coin wins. Who wins with best play, and how does the winner play? Does the answer change for other circle sizes $n\ge3$?
+HINT1: After the first move the circle is cut into a line.
+HINT2: Imagine making the line symmetric.
+HINT3: Aim to leave two equal rows after your reply.
+ANSWER: The second player always wins (for every $n\ge3$): reply to the first move by removing the middle one or two coins of the remaining line, then mirror.
+SOLUTION: After the first move the remaining coins form a line of $n-1$ or $n-2$ coins. The second player removes the centre coin (if the line has odd length) or the two centre coins (if even), leaving two equal rows. Thereafter every opponent move in one row is copied in the other, so the second player always has a reply and takes the last coin. An exhaustive search for $n=3,\dots,11$ confirms the second player wins.
+---
+TITLE: Coins in a line: take from either end
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Coins of value 8, 15, 3 and 7 (in dollars) lie in a row in that order. Players alternately take the coin at either end, and each keeps what they take. Does a greedy first player (always take the larger end) get the best result? What does optimal play give the first player?
+HINT1: Let $D(i,j)$ be the best lead over the opponent from the sub-row $i..j$.
+HINT2: $D(i,j)=\max(v_i-D(i+1,j),\,v_j-D(i,j-1))$.
+HINT3: Compare taking 7 first with taking 8 first.
+ANSWER: No. Greedy (take 8 first) yields 15 versus 18. Optimal play takes 7 first and gets 22 versus 11, a lead of 11.
+SOLUTION: Greedy takes 8, the opponent takes 15, the first player takes 7 and the second 3: totals 15 and 18. With the DP, $D=11$, so the first player gets $(33+11)/2=22$. The line is: take 7; if the opponent takes 8 you take 15 (and they get 3); if they take 3 you take 15 and they get 8. For an even number of coins the first player can always secure at least half by taking all odd-position or all even-position coins (here $15+7=22$ versus $8+3=11$).
+---
+TITLE: Optimal tic-tac-toe against a random opponent
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: You play X in tic-tac-toe and move first. Your opponent places O on a uniformly random empty square each turn. You choose moves to maximise your probability of winning. What is that probability, and what first move do you use?
+HINT1: Define the value of a position as your best win probability, with an average over the opponent's random reply.
+HINT2: Compare corner, edge and centre openings.
+HINT3: A corner opening is strongest because many replies walk into a fork.
+ANSWER: Open in a corner. The win probability is $191/192\approx 0.9948$ (the remaining $1/192$ is a draw; you never lose). A centre opening gives $0.9896=95/96$ and an edge opening $0.9870=379/384$.
+SOLUTION: A full game-tree evaluation (maximise at X nodes, average at O nodes) gives $191/192$ for each corner, $95/96$ for the centre, and $379/384$ for each edge. The only way to fail to win is for the opponent to find the single drawing line of centre replies, which has probability $1/192$ along the corner opening, and the opponent can never beat an optimal X.
+---
+TITLE: A four-node centipede game
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: Players A and B alternate decisions, A first. At each node the mover either **stops** or **passes**. Stopping payoffs (A, B): node 1 (A) gives (2,1); node 2 (B) gives (1,4); node 3 (A) gives (8,2); node 4 (B) gives (4,16). If B passes at node 4, the payoffs are (32,8). What does backward induction predict, and how much do both lose compared with full cooperation?
+HINT1: Solve node 4 first.
+HINT2: At each node compare stopping with the payoff of the continuation you just computed.
+HINT3: Node 4: B gets 16 by stopping and 8 by passing.
+ANSWER: A stops at node 1 and the payoffs are (2,1). Full passing would give (32,8), so A forgoes 30 and B forgoes 7.
+SOLUTION: Node 4: B stops (16 over 8), result (4,16). Node 3: A compares 8 for stopping with 4 for passing and stops, result (8,2). Node 2: B compares 4 for stopping with 2 for passing and stops, result (1,4). Node 1: A compares 2 for stopping with 1 for passing and stops. The unique subgame-perfect outcome is immediate stopping with payoffs (2,1), even though everyone passing to the end would give (32,8).
+---
+TITLE: Ultimatum with a stochastic responder
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: A proposer splits 10 coins and offers an integer $x\in\{0,\dots,10\}$ to a responder. The responder accepts with probability $\min(1,x/4)$ (and then the proposer keeps $10-x$); on rejection both get nothing. What offer maximises the proposer's expected payoff, and what is that payoff?
+HINT1: Write the expected payoff as $(10-x)\min(1,x/4)$.
+HINT2: For $x\le4$ it equals $(10-x)x/4$.
+HINT3: Beyond $x=4$ acceptance is certain, so lower offers are better only up to $x=4$.
+ANSWER: Offer 4 coins; expected payoff 6 (versus 5.25 at $x=3$ and 5 at $x=5$).
+SOLUTION: For $x\le4$ the payoff is $(10-x)x/4$, giving $2.25,4,5.25,6$ at $x=1,2,3,4$. For $x\ge4$ acceptance is certain and the payoff is $10-x$, decreasing from 6. So the maximum is at $x=4$ with value 6. A perfectly rational responder who accepts any positive offer would yield 9, which shows how responder fairness norms shift the equilibrium offer.
+---
+TITLE: Seven pirates and a hundred coins
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Classic
+Q: Seven pirates of strict seniority must split 100 gold coins. The most senior proposes a split; all pirates (including the proposer) vote; if at least half vote yes it passes, otherwise the proposer is thrown overboard and the next senior proposes. Each pirate wants to survive, then maximise gold, then see others thrown overboard; a pirate votes yes only if strictly better off than under rejection. What does the first pirate propose?
+HINT1: Solve with one pirate, then two, then three.
+HINT2: The proposer needs about half the votes and buys the cheapest ones.
+HINT3: Those who get nothing in the next round can be bought for 1 coin.
+ANSWER: $(97,0,1,0,1,0,1)$: pirate 1 keeps 97, and pirates 3, 5 and 7 get 1 coin each.
+SOLUTION: With 5 pirates the split is $(98,0,1,0,1)$ and with 6 pirates it is $(98,0,1,0,1,0)$. With 7 pirates the proposer needs 4 votes, i.e. 3 besides his own. In the 6-pirate game that follows a rejection, the pirates who would get nothing are the 2nd, 4th and 6th of that game, i.e. pirates 3, 5 and 7 of the original group; each can be bought with 1 coin (strictly better than 0). Those who would get 98 or 1 are too costly. So the proposal is $97$ for himself and 1 coin each to pirates 3, 5 and 7; the code check of the recursion agrees.
+---
+TITLE: Duel with alternating shots
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Brainteaser
+Q: Alice hits her target with probability $1/3$ and Bob with probability $1/2$ on every shot. They shoot at each other in turn until someone is hit. If Alice shoots first, what is each person's probability of winning? If Bob shot first, what would his probability be?
+HINT1: Let $a$ be the probability that the first shooter wins.
+HINT2: $a=p_1+(1-p_1)(1-p_2)\,a$.
+HINT3: The probability that both miss in a round is $(2/3)(1/2)=1/3$.
+ANSWER: With Alice first: $P(\text{Alice})=P(\text{Bob})=1/2$. If Bob shoots first he wins with probability $3/4$.
+SOLUTION: Alice wins if she hits now, or both miss and the game restarts: $a=\frac13+\frac23\cdot\frac12\,a$, so $a=\frac{1/3}{1-1/3}=\frac12$. For Bob first, $b=\frac12+\frac12\cdot\frac23\,b$, so $b=\frac{1/2}{2/3}=\frac34$. Moving first is worth a lot: it turns an even game into a 75 percent one for the weaker shooter.
+---
+TITLE: The three-way duel with accuracies 1/3, 2/3 and 1
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Classic
+Q: Alice (accuracy 1/3), Bob (2/3) and Carol (1) fight a truel, shooting in the order Alice, Bob, Carol and repeating, one shot per turn at any living opponent (or deliberately into the air). Each wants to maximise her or his own survival probability and shoots rather than passes when indifferent. Find what Alice does and everyone's survival probability.
+HINT1: Alice should think about what each of the others does when all three are alive.
+HINT2: Shooting at a better shot is the rational choice for those who follow.
+HINT3: Alice firing into the air gives Bob the first chance to shoot at Carol.
+ANSWER: Alice fires into the air. Survival probabilities: Alice $25/63\approx0.397$, Bob $24/63=8/21\approx0.381$, Carol $14/63=2/9\approx0.222$.
+SOLUTION: If Alice fires into the air, Bob shoots Carol, the better shot. With probability $2/3$ he kills her and Alice duels Bob with Alice first: she wins with $\frac{1/3}{1-(2/3)(1/3)}=\frac37$. With probability $1/3$ he misses, Carol then kills Bob for sure (she shoots the more dangerous remaining opponent) and Alice duels Carol with Alice first, surviving with $1/3$. So $A=\frac23\cdot\frac37+\frac13\cdot\frac13=\frac{25}{63}$. Shooting at Carol first gives Alice $59/189$ and at Bob $50/189$, both below $75/189=25/63$. Value iteration over all strategies gives the others' values $24/63$ and $14/63$.
+---
+TITLE: A truel where everyone shoots at random
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Three equally skilled gunmen each hit with probability $1/2$ per shot. In every round all living gunmen fire simultaneously, each at a uniformly random living opponent, and kills take effect at the end of the round. Rounds repeat until at most one survives. What is the probability that a given gunman is the only survivor, and the probability that no one survives?
+HINT1: Consider the Markov chain on the sets of survivors.
+HINT2: When 2 remain, the round outcomes are: both hit, A only, B only, neither, each with probability $1/4$.
+HINT3: The 3-player round leaves everyone alive with probability $1/8$.
+ANSWER: Each gunman is the sole survivor with probability $11/42\approx0.2619$, and nobody survives with probability $3/14\approx0.2143$.
+SOLUTION: Two survivors: each round both hit with prob $1/4$, only A with $1/4$, only B with $1/4$, none with $1/4$; conditional on the round deciding things, each is the sole survivor with probability $\frac13$ and both die with probability $\frac13$. Three survivors: in one round all remain with prob $1/8$, a given pair remains with $5/32$ each, a given sole survivor with $1/8$ each, and nobody with $1/32$. Condition on leaving the all-alive state by dividing by $7/8$: A is sole survivor directly with prob $\frac17$, A is in a surviving pair with prob $\frac{10/32}{7/8}=\frac5{14}$ and then wins with $\frac13$. So $P=\frac17+\frac5{14}\cdot\frac13=\frac{11}{42}$. Nobody survives with prob $\frac1{28}+\frac{15}{28}\cdot\frac13=\frac{3}{14}$. A Monte Carlo of $4\times10^5$ games gave $0.2617$ and $0.2152$.
+---
+TITLE: A noisy duel with different accuracy curves
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: Two duellists walk toward each other from time $t=0$ to $t=1$. Each has one bullet. At time $t$ player 1 hits with probability $t$ and player 2 with probability $t^2$; at $t=1$ both are certain to hit. The duel is noisy: each hears the other's shot. A player who survives a miss by the opponent then shoots with certainty at time 1. Find the optimal firing time and the probability that player 1 wins.
+HINT1: If the first shooter misses, the other waits until $t=1$ and wins for sure.
+HINT2: Shooting earlier than the point where the two accuracies add up to 1 is a mistake, and so is shooting later.
+HINT3: Solve $t+t^2=1$.
+ANSWER: Both should fire at $t^*=\frac{\sqrt5-1}{2}\approx0.618$, and player 1 wins with probability $t^*\approx0.618$ (player 2 with $0.382$).
+SOLUTION: If player 1 fires first at $t$ he wins with probability $p_1(t)=t$; if player 2 fires first he wins with $p_2(t)=t^2$, so player 1 wins with $1-t^2$. The first shooter wants to wait while shooting later helps (accuracy rises) but risks being pre-empted: at the moment $p_1+p_2=1$, i.e. $t+t^2=1$, neither gains by deviating. At $t^*$, $p_1=0.618$ and $p_2=1-p_1$, so player 1 wins $0.618$ either way. A discretised $400\times400$ matrix game solved by linear programming gave value $0.618$.
+---
+TITLE: Alternating offers with equal patience
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two players split a pie of size 1 in Rubinstein's alternating-offer game. Player 1 proposes; if player 2 rejects, one period passes, player 2 proposes, and so on forever, with both discounting future payoffs by $\delta=0.9$ per period. What is the subgame-perfect split and when does the game end?
+HINT1: In equilibrium the proposer's share $v$ is the same every period.
+HINT2: A responder accepts exactly the discounted value of being the next proposer.
+HINT3: $v=1-\delta v$.
+ANSWER: Player 1 proposes $(1/(1+\delta),\,\delta/(1+\delta))=(10/19,\,9/19)\approx(0.526,0.474)$ and player 2 accepts immediately.
+SOLUTION: Let $v$ be the share a proposer keeps. If the responder rejects, he becomes proposer next period and gets $\delta v$ in today's terms, so he accepts anything at least $\delta v$. The proposer offers exactly that: $v=1-\delta v$, giving $v=\frac{1}{1+\delta}=\frac{10}{19}$. A $400$-round backward-induction check converges to $0.52632$.
+---
+TITLE: Alternating offers with unequal patience
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: In the Rubinstein alternating-offer game on a pie of size 1, player 1 discounts at $\delta_1=0.9$ per period and player 2 at $\delta_2=0.8$. Find the equilibrium division when player 1 proposes first, and when player 2 proposes first.
+HINT1: Let $v_1$ be the share player 1 keeps when proposing and $v_2$ the share player 2 keeps when proposing.
+HINT2: $v_1=1-\delta_2v_2$ and $v_2=1-\delta_1v_1$.
+HINT3: Substitute and solve.
+ANSWER: Player 1 proposing first gets $\frac{1-\delta_2}{1-\delta_1\delta_2}=5/7\approx0.714$ (player 2 gets $2/7$). Player 2 proposing first gets $\frac{1-\delta_1}{1-\delta_1\delta_2}=5/14$ (player 1 gets $9/14$).
+SOLUTION: The responder accepts at least the discounted value of proposing next: player 2 accepts $\delta_2v_2$, so $v_1=1-\delta_2v_2$; similarly $v_2=1-\delta_1v_1$. Then $v_1=1-\delta_2+\delta_1\delta_2v_1$, so $v_1=\frac{0.2}{1-0.72}=\frac57$, and $v_2=1-0.9\cdot\frac57=\frac5{14}$. The more patient player gets the larger share regardless of who moves first.
+---
+TITLE: Three-round bargaining with a take-it-or-leave-it end
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: A pie of 12 dollars is split by alternating offers: player 1 proposes in round 1, player 2 in round 2, and player 1 again in round 3, which is final (if the round-3 offer is refused both get zero). A payoff received in round $t$ is multiplied by $\delta^{t-1}$ with $\delta=1/2$. What happens in equilibrium?
+HINT1: Start from round 3, where the proposer keeps everything.
+HINT2: In round 2 player 2 must offer player 1 what round 3 is worth to him then.
+HINT3: Round 3 is worth 12 to player 1 and $1/2\cdot12=6$ in round-2 terms.
+ANSWER: Player 1 offers 3 to player 2 and keeps 9 in round 1; player 2 accepts immediately.
+SOLUTION: Round 3: player 1 keeps 12. Round 2: player 1 would get $\delta\cdot12=6$ from waiting, so player 2 offers 6 and keeps 6. Round 1: player 2 would get $\delta\cdot6=3$ from rejecting, so player 1 offers 3 and keeps $12-3=9$. The first-mover share is 9 out of 12 although both discount at the same rate.
+---
+TITLE: Agenda setting with a voting cycle
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Game theory
+Q: Three voters rank options A, B, C: voter 1 has A over B over C, voter 2 has B over C over A, and voter 3 has C over A over B. The agenda is: first vote A against B, then the winner against C. What is the outcome if everyone votes sincerely, and what if every voter looks ahead (sophisticated voting)?
+HINT1: Find the pairwise majority results.
+HINT2: A beats B, B beats C, and C beats A.
+HINT3: In round 1 a sophisticated voter compares what each round-1 winner leads to in round 2.
+ANSWER: Sincere voting gives C. Sophisticated voting gives B: voters 1 and 2 both vote B in round 1, and B then beats C.
+SOLUTION: Pairwise: A beats B (voters 1 and 3), B beats C (voters 1 and 2), C beats A (voters 2 and 3). Sincere: A wins round 1, then C beats A, so C. Sophisticated: if A wins round 1 the final outcome is C, if B wins it is B. So round 1 is effectively B versus C: voter 1 (B over C) votes B, voter 2 (B over C) votes B, voter 3 (C over B) votes A, so B wins and then B beats C. Voter 1 does not sincerely vote A, since that leads to his worst option.
+---
+TITLE: Two ice-cream vendors on a skewed beach
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Customers are spread along a beach of unit length with density $f(x)=2x$ (more people at the right end) and each buys from the nearest vendor. Two vendors simultaneously choose locations to maximise their share of customers. What is the equilibrium, and what share does each get?
+HINT1: Fix vendor 2's position and ask where vendor 1 gets the larger half.
+HINT2: Moving next to your rival and onto the side with more customers is profitable.
+HINT3: The equilibrium location is the median of the customer distribution.
+ANSWER: Both locate at the median $x=1/\sqrt2\approx0.7071$ and split the customers 50-50.
+SOLUTION: The CDF is $F(x)=x^2$, so the median solves $x^2=1/2$, giving $x=1/\sqrt2$. If vendor 2 is at $m\neq$ median, vendor 1 sits just on the side of $m$ facing the larger mass and gets more than half. At the median neither can improve: moving away concedes the side containing at least half of the customers. This is the median voter theorem.
+---
+TITLE: A Stackelberg quantity leader
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: Inverse demand is $P=100-Q$ and both firms have marginal cost 10. Firm 1 commits to its quantity first; firm 2 observes it and then chooses its own. Find the quantities, price and profits, and compare with simultaneous Cournot competition.
+HINT1: Firm 2's best response to $q_1$ is $(90-q_1)/2$.
+HINT2: Firm 1 maximises $q_1(90-q_1-q_2(q_1))$.
+HINT3: Plug in the best response and differentiate.
+ANSWER: $q_1=45$, $q_2=22.5$, price $32.5$; profits $1012.5$ (leader) and $506.25$ (follower). Cournot gives $q=30$ each, price 40 and profit 900 each.
+SOLUTION: Follower: $q_2=(90-q_1)/2$. Leader profit $q_1(90-q_1-(90-q_1)/2)=q_1(90-q_1)/2$, maximised at $q_1=45$. Then $q_2=22.5$, $P=100-67.5=32.5$, profits $(32.5-10)\cdot45=1012.5$ and $22.5\cdot22.5=506.25$. Cournot: $q=(100-10)/3=30$, $P=40$, profit $30\cdot30=900$. Moving first helps the leader (+112.5) and hurts the follower.
+---
+TITLE: Overproducing to keep a rival out
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Inverse demand is $P=100-Q$ and both firms have marginal cost 20. Firm 1 chooses a capacity (quantity) $q_1$ first. Firm 2 then decides whether to enter (paying a fixed cost of 100 dollars) and, if so, chooses $q_2$. Firm 2 enters only if its profit is strictly positive. Find the smallest $q_1$ that deters entry, and compare the leader's profit with accommodating entry.
+HINT1: Firm 2's best response is $(80-q_1)/2$.
+HINT2: Its profit is $\left(\frac{80-q_1}{2}\right)^2-100$.
+HINT3: Entry is blocked when $(80-q_1)/2\le10$.
+ANSWER: $q_1=60$ deters entry and earns $1200$; accommodating entry (best $q_1=40$) earns only $800$ while the entrant still makes $300$. So the leader overproduces to 60.
+SOLUTION: Entrant profit after entry is $\left(\frac{80-q_1}{2}\right)^2-100\le0$ iff $q_1\ge60$. At $q_1=60$ the price is $40$ and the leader earns $60\cdot(40-20)=1200$. If instead the leader accommodates, the Stackelberg choice is $q_1=40$, giving price $40$ and profit $40\cdot20=800$ while the entrant earns $20\cdot20-100=300$. Deterrence is better by 400. The monopoly output 40 would invite entry, so the incumbent produces more than monopoly.
+---
+TITLE: The chain-store paradox over three markets
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Game theory
+Q: A chain store faces entrants in three markets, one after another. In each market the entrant either stays out (payoffs entrant 1, store 5) or enters, after which the store either fights (0 for each) or accommodates (entrant 2, store 2). Each entrant sees the earlier outcomes. What does backward induction predict, and why is the result paradoxical?
+HINT1: Solve the last market as a one-shot game.
+HINT2: In market 3 fighting is not credible; then ask whether market 2 is any different.
+HINT3: Fighting in market 2 cannot change what the third entrant does.
+ANSWER: Every entrant enters and the store always accommodates; the store earns $3\cdot2=6$ in total instead of 15 if all entrants stayed out. The paradox is that intuitively a store would fight to build a reputation.
+SOLUTION: In the last market, after entry the store compares 0 (fight) with 2 (accommodate) and accommodates, so the third entrant enters. Thus fighting in market 2 produces no reputation benefit (market 3 is entered anyway), so the store accommodates there as well, and by induction in market 1. Backward induction is unique, yet small amounts of incomplete information (a chance the store is a committed fighter) restore reputation-building in finite games.
+---
+TITLE: Separating education signals
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Workers have productivity 10 (low type) or 20 (high type). Education has no effect on productivity but costs a low type 4 per year and a high type 2 per year. Competitive firms pay a wage equal to expected productivity given education. Find the range of education levels $e^*$ such that "low types choose 0 and high types choose $e^*$" is an equilibrium, and the cheapest one for the high type.
+HINT1: Wage 20 if $e\ge e^*$, wage 10 otherwise.
+HINT2: The low type must not want to imitate: $20-4e^*\le10$.
+HINT3: The high type must prefer to signal: $20-2e^*\ge10$.
+ANSWER: $2.5\le e^*\le5$. The least costly equilibrium is $e^*=2.5$, which leaves the high type with net payoff $20-2\cdot2.5=15$.
+SOLUTION: Low type's incentive constraint $20-4e^*\le10$ gives $e^*\ge2.5$; high type's constraint $20-2e^*\ge10$ gives $e^*\le5$. Any $e^*$ in $[2.5,5]$ supports separation with off-path beliefs that lower education signals a low type. The high type's payoff $20-2e^*$ is largest, 15, at $e^*=2.5$, which is the Riley outcome.
+---
+TITLE: Pooling versus signalling when high types are common
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Continuing the model with productivities 10 and 20 and education costs 4 and 2 per year, suppose a fraction $\pi$ of workers is high type. If nobody signals, the wage is the average productivity. For which $\pi$ do high types prefer the cheapest separating equilibrium to pooling on zero education?
+HINT1: Pooling wage is $10+10\pi$.
+HINT2: The cheapest separating payoff for the high type is 15.
+HINT3: Compare $10+10\pi$ with 15.
+ANSWER: High types prefer separation exactly when $\pi<1/2$. For $\pi=0.3$ the pooling wage is 13 against 15; for $\pi\ge1/2$ pooling pays at least 15.
+SOLUTION: Pooling wage: $w_p=20\pi+10(1-\pi)=10+10\pi$. Separation gives the high type $20-2(2.5)=15$. So $15>10+10\pi$ iff $\pi<1/2$. Low types always prefer pooling (a wage of at least 10 with no cost). Pooling at zero education is a perfect Bayesian equilibrium under pessimistic off-path beliefs even when high types dislike it, so the model alone does not select an equilibrium.
+---
+TITLE: When used-car markets collapse
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Game theory
+Q: Car quality $q$ (its worth to the seller, in dollars) is uniform on $[0,1000]$; a buyer values the car at $1.5\,q$. Only the seller knows $q$. At price $p$ every seller with $q\le p$ sells. What prices can be sustained in equilibrium, and what condition on the buyer premium $\lambda$ (buyer value $\lambda q$) is needed for trade?
+HINT1: Average quality of cars offered at price $p$ is $p/2$.
+HINT2: Buyers will pay at most $\lambda p/2$.
+HINT3: Require $\lambda p/2\ge p$.
+ANSWER: The only equilibrium price is 0: no trade. Trade at positive prices requires $\lambda\ge2$.
+SOLUTION: At price $p\le1000$ the cars offered have mean quality $p/2$, worth $1.5\cdot p/2=0.75p<p$ to buyers, so buyers lose money at any positive price and the market unravels to $p=0$. More generally buyers break even iff $\lambda p/2\ge p$, i.e. $\lambda\ge2$; for $\lambda=1.5$ every car is worth 50 percent more to a buyer, yet nothing trades. This is Akerlof's lemons result.
+---
+TITLE: How good must the used-car pool be?
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: A fraction $g$ of used cars are good, the rest bad. Good cars are worth 9000 to their owner and 10000 to a buyer; bad cars are worth 3000 to the owner and 4000 to a buyer. Buyers cannot tell them apart and pay the expected value. For what $g$ do good cars trade, and what happens for $g=3/4$ and $g=0.9$?
+HINT1: A pooled price is $g\cdot10000+(1-g)\cdot4000$.
+HINT2: Owners of good cars sell only if the price is at least 9000.
+HINT3: Solve $6000g+4000\ge9000$.
+ANSWER: Good cars trade iff $g\ge5/6\approx0.833$. At $g=3/4$ the pooled value is 8500, so only bad cars sell (at about 4000); at $g=0.9$ the value is 9400 and everything trades.
+SOLUTION: Pooled willingness to pay is $4000+6000g$. It exceeds the reservation 9000 of good-car owners exactly when $g\ge\frac{5000}{6000}=\frac56$. Below this threshold good cars exit, buyers rationally expect only bad cars and pay at most 4000; bad cars (worth 3000 to owners) still trade. For $g=0.9$ the price 9400 clears both types.
+---
+TITLE: Beer and quiche
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: A sender is strong (prior 0.9) or weak (0.1). He chooses beer or quiche for breakfast; the strong type prefers beer and the weak type prefers quiche, each worth 1 to its owner. Afterwards a receiver, who observes only the breakfast, fights or does not fight. A sender gets an extra 2 if not fought. The receiver gains 1 if he fights a weak sender or does not fight a strong one, else 0. Find the pure-strategy pooling equilibria and say which survives the intuitive criterion.
+HINT1: In a pooling equilibrium on quiche, ask what belief after beer makes the receiver fight.
+HINT2: The weak type can gain at most 2 from deviating to beer, which is below his equilibrium payoff 3.
+HINT3: So off-path beliefs should not put weight on the weak type after beer.
+ANSWER: Both "everyone drinks beer" and "everyone eats quiche" are pooling equilibria. Quiche pooling needs the receiver to fight after beer with probability at least $1/2$ (belief on weak at least $1/2$) and fails the intuitive criterion; beer pooling survives.
+SOLUTION: Pooling on beer: the receiver does not fight after beer (posterior 0.9 strong), strong gets $1+2=3$ and weak gets $0+2=2$; a deviation to quiche gives weak at most $1+2$ only if not fought, so with the belief that quiche means weak (receiver fights) it yields 1, and strong gets at most 2 by deviating, so beer pooling holds. Pooling on quiche: strong gets $0+2=2$ and deviating to beer yields $1+2(1-f)$ where $f$ is the fight probability after beer, which is at most 2 iff $f\ge1/2$. The weak type gets $1+2=3$ in equilibrium and at most 2 by deviating, so only the strong type could gain from beer; the intuitive criterion forces the belief "strong", the receiver stops fighting, and the strong type then deviates, so quiche pooling fails. For beer pooling the only possible deviator to quiche would be the weak type (the strong gets at most 2 below 3, the weak at most 3 versus 2), so the criterion lets him deviate only if the receiver does not fight, which is consistent: the belief assigns quiche to weak, the receiver fights, and the equilibrium survives. Brute-force enumeration of pure equilibria finds exactly these two pooling outcomes.
+---
+TITLE: Cheap talk with a biased advisor
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: The state $\theta$ is uniform on $[0,1]$ and known only to an advisor, who sends a costless message; a decision maker then picks an action $a$. The decision maker wants $a=\theta$, the advisor wants $a=\theta+b$ with $b=1/20$, both with quadratic loss. In the most informative equilibrium the advisor only reveals which of $N$ intervals contains $\theta$. Find $N$, the interval boundaries and the actions taken.
+HINT1: Indifference at each boundary $x_i$: $x_i+b$ lies halfway between the actions of the adjacent intervals.
+HINT2: This gives $x_{i+1}-x_i=x_i-x_{i-1}+4b$.
+HINT3: A partition into $N$ cells exists iff $2bN(N-1)<1$.
+ANSWER: $N=3$ with boundaries $0,\,2/15,\,7/15,\,1$ and actions $1/15,\;3/10,\;11/15$.
+SOLUTION: The decision maker plays the midpoint of the revealed interval. Indifference of type $x_i$ gives $x_{i+1}-x_i=(x_i-x_{i-1})+4b$, so lengths grow by $4b=0.2$. With $N$ cells, lengths are $\ell,\ell+0.2,\dots$ with total 1; a positive $\ell$ requires $2bN(N-1)<1$, i.e. $0.1\,N(N-1)<1$, so $N\le3$ ($0.6<1$ but $N=4$ gives $1.2$). For $N=3$: $3\ell+0.6=1$ gives $\ell=2/15$, hence cells of length $2/15,1/3,8/15$ and boundaries $2/15$ and $7/15$. The decision maker's mean squared error is $43/2700\approx0.0159$, against $1/12\approx0.083$ with no information.
+---
+TITLE: Common-value second-price auction
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Auction
+Q: Two bidders receive independent signals $X_1,X_2$ uniform on $[0,1]$, and the item is worth $V=X_1+X_2$ to both. They bid in a sealed-bid second-price auction. Find the symmetric equilibrium bid function, the expected revenue and the expected profit of each bidder.
+HINT1: If bidder 1 bids $b$ and wins, the other's bid just ties with $b$, which reveals $X_2$.
+HINT2: Suppose the rival bids $2X_2$; a marginal tie occurs at $2X_2=b$.
+HINT3: At a tie $V=x+b/2$ should equal the price $b$.
+ANSWER: $b(x)=2x$. Expected revenue $E[2\min(X_1,X_2)]=2/3$; each bidder earns $1/6$.
+SOLUTION: Bidder 1 with signal $x$ bidding $b$ wins when $2X_2<b$ and pays $2X_2$, so his payoff is $\int_0^{b/2}(x+u-2u)\,du=xb/2-b^2/8$, maximised at $b=2x$. Hence bids are $2X_i$; revenue is the lower bid, $E[2\min(X_1,X_2)]=2\cdot\frac13=\frac23$. The mean value is $E[V]=1$, so the two bidders share $1/3$, giving $1/6$ each. A $10^6$-draw simulation gave $0.6667$ and $0.1670$.
+---
+TITLE: Winner's curse with naive bidders
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Auction
+Q: An item is worth 80 or 120 dollars with equal prior probability. Two bidders each get a private signal that equals the true value with probability 0.7 (independently), otherwise the other value. Each bids the expected value given **only his own signal** in a first-price auction (ties broken by a coin). What is a bidder's expected profit given that he wins?
+HINT1: A bidder with signal 120 bids $0.7\cdot120+0.3\cdot80$.
+HINT2: A bidder with signal 80 bids 92.
+HINT3: Enumerate the signal pairs that make bidder 1 win, and compute the posterior value for each.
+ANSWER: Expected profit given a win is $-84/25=-3.36$ dollars (and $-1.68$ per auction, since bidder 1 wins with probability $1/2$).
+SOLUTION: Bids are 108 (signal 120) and 92 (signal 80). The signal pairs have probabilities $0.21$ for (120,80), $0.21$ for (80,120), $0.29$ for (120,120) and $0.29$ for (80,80). Bidder 1 wins outright with (120,80), and half the time on the ties. With (120,80) the posterior mean value is 100, so profit $100-108=-8$; with (120,120) the posterior mean is $80+40\cdot\frac{0.49}{0.58}\approx113.8$ so profit $+5.8$; with (80,80) it is about $86.2$ so profit $-5.8$. Unconditional profit: $0.21(-8)+0.145(5.8)+0.145(-5.8)=-1.68$; dividing by the win probability $0.5$ gives $-3.36$. The mistake is that winning is itself bad news about the rival's signal.
+---
+TITLE: Glosten-Milgrom first quotes
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Market making
+Q: An asset is worth 90 or 110 with equal probability. Each trade comes from an informed trader with probability 0.3 (who buys if the value is 110 and sells if 90) and from a noise trader with probability 0.7 (who buys or sells with probability $1/2$ each). A competitive market maker quotes a bid and ask equal to the conditional expectation given the trade direction. Find the bid, ask and spread.
+HINT1: Compute $P(\text{buy}\mid V=110)$ and $P(\text{buy}\mid V=90)$.
+HINT2: These are $0.3+0.35=0.65$ and $0.35$.
+HINT3: The posterior probability of 110 after a buy is $0.65$.
+ANSWER: Ask $103$, bid $97$, spread $6$.
+SOLUTION: After a buy the posterior is $P(110\mid\text{buy})=\frac{0.5\cdot0.65}{0.5\cdot0.65+0.5\cdot0.35}=0.65$, so the ask is $90+20\cdot0.65=103$. By symmetry the bid is $110-20\cdot0.65=97$. The spread $6=20\cdot0.3$ equals the value range times the informed fraction, so adverse selection alone sets it. Check: an informed buyer pays 103 for something worth 110 (market maker loses 7 with probability 0.3) while a noise buyer pays 103 for something worth 100 on average (gain 3 with probability 0.7), and $-2.1+2.1=0$.
+---
+TITLE: How quickly the ask rises after repeated buys
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Market making
+Q: Using the previous setup (values 90 or 110 equally likely, informed fraction 0.3, competitive quotes) consider a run of consecutive buy orders. Find the ask just before the first buy, after one buy, and after two buys, and say how many buys are needed before the ask exceeds 109. What is the bid right after the first buy?
+HINT1: After a buy the probability of 110 becomes $13/20$.
+HINT2: Update again using $P(\text{buy}\mid110)=0.65$, $P(\text{buy}\mid90)=0.35$.
+HINT3: A sell after one buy has likelihoods $0.35$ and $0.65$.
+ANSWER: Asks: $103.00$, then $105.50$, then $107.30$; the ask exceeds 109 after 4 buys ($109.13$). Right after the first buy the bid is $100$.
+SOLUTION: Each buy multiplies the odds of 110 by $0.65/0.35=13/7$, so after $k$ buys the probability of 110 is $\frac{13^k}{13^k+7^k}$. The ask after $k$ buys is the expected value given one more buy: $90+20\cdot\frac{13^{k+1}}{13^{k+1}+7^{k+1}}$, which gives $103.00,\ 105.50,\ 107.30,\ 108.45,\ 109.13$ for $k=0,\dots,4$, so 4 buys are needed to pass 109. After one buy and then a sell the likelihood ratio is $\frac{13}{7}\cdot\frac{7}{13}=1$, so the posterior returns to $1/2$ and the bid right after the first buy is $100$.
+---
+TITLE: One-period Kyle model
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Market making
+Q: An asset's final value $v$ is normal with mean 0 and standard deviation $\sigma_v=2$. An informed trader sees $v$ and submits $x$; noise traders submit $u\sim N(0,1)$; the market maker sees only $y=x+u$ and sets $p=\lambda y$ to break even. Find the linear equilibrium $x=\beta v$, $\lambda$, and the informed trader's expected profit.
+HINT1: Given $\lambda$ the informed trader maximises $x(v-\lambda x)$.
+HINT2: That gives $x=v/(2\lambda)$.
+HINT3: The market maker needs $\lambda=\beta\sigma_v^2/(\beta^2\sigma_v^2+\sigma_u^2)$.
+ANSWER: $\beta=\sigma_u/\sigma_v=1/2$, $\lambda=\sigma_v/(2\sigma_u)=1$, informed expected profit $\sigma_u\sigma_v/2=1$ (noise traders lose 1 in total).
+SOLUTION: The informed trader's first-order condition gives $\beta=1/(2\lambda)$. Market-maker pricing is the regression slope $\lambda=\frac{\beta\sigma_v^2}{\beta^2\sigma_v^2+\sigma_u^2}$. Substituting $\beta=1/(2\lambda)$ and solving gives $\lambda=\frac{\sigma_v}{2\sigma_u}=1$, $\beta=\frac{\sigma_u}{\sigma_v}=\frac12$. Expected profit is $E[x(v-\lambda x)]=\beta\sigma_v^2-\lambda\beta^2\sigma_v^2=\sigma_u\sigma_v/2=1$. A $2\times10^6$ simulation gave $0.997$.
+---
+TITLE: Herding after two agreeing guesses
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Game theory
+Q: One of two urns is the truth (urn A, prior $1/2$ each). Agents arrive one by one; each gets a private signal that is correct with probability $2/3$, sees the guesses of all earlier agents (not their signals), and guesses the more probable urn (following his own signal if indifferent). If A is the true urn, what is the probability that a wrong cascade starts, and the probability of a right cascade?
+HINT1: Track the difference between the number of A and B signals revealed by guesses.
+HINT2: Once two net guesses agree, the next agent ignores his signal.
+HINT3: From a tied state, AA has probability $4/9$, BB $1/9$ and a split $4/9$.
+ANSWER: A wrong cascade has probability $1/5$ and a right cascade $4/5$.
+SOLUTION: From the empty history, if the first two agents are both A (prob $4/9$) a right cascade starts, if both B (prob $1/9$) a wrong cascade starts; a split $(4/9)$ resets the game to the empty state. Hence the probability of a right cascade is $\frac{4/9}{5/9}=\frac45$ and wrong $\frac19\big/\frac59=\frac15$. Though every agent is individually more than 50 percent accurate, there is a one-in-five chance the whole crowd locks into the wrong urn.
+---
+TITLE: Three jurors and a majority verdict
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Warm-up
+Q: Three jurors independently reach the correct verdict with probability $0.7$ each and vote sincerely. What is the probability that the majority is correct, and how does it compare with a single juror?
+HINT1: Count cases with at least two correct votes.
+HINT2: Exactly two correct: $3\cdot0.7^2\cdot0.3$.
+HINT3: Add all three correct, $0.7^3$.
+ANSWER: $0.784=98/125$, better than $0.7$.
+SOLUTION: $P=3(0.7)^2(0.3)+(0.7)^3=0.441+0.343=0.784$. With independent votes and individual accuracy above $1/2$ the majority accuracy increases with the number of jurors (Condorcet).
+---
+TITLE: Three hats, three colours, one guaranteed save
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Brainteaser
+Q: Three prisoners, numbered 0, 1, 2, each get a hat of one of three colours (coded 0, 1, 2), chosen arbitrarily. Each sees the other two hats but not his own, and all simultaneously guess their own colour; they may agree a strategy beforehand. Find a strategy so that at least one prisoner is certainly right.
+HINT1: Use arithmetic modulo 3 and the prisoner's number.
+HINT2: Let prisoner $i$ assume the total of all three hats is $i\pmod3$.
+HINT3: Exactly one $i$ equals the true total.
+ANSWER: Prisoner $i$ guesses the colour that makes the total $\equiv i\pmod3$. The team wins with probability 1.
+SOLUTION: Let $S$ be the true sum mod 3. Prisoner $i$ guesses $g_i=i-(\text{sum of the other two})$, which equals his hat exactly when $S\equiv i$. Since $S$ takes some value in $\{0,1,2\}$, exactly one prisoner (with $i=S$) is right. Exhaustive checking over all 27 assignments confirms it.
+---
+TITLE: Two prisoners, three hat colours
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Brainteaser
+Q: Two prisoners each get a hat of one of three colours uniformly at random, see the other's hat, and simultaneously guess their own; both are freed if at least one is right. What is the best winning probability and a strategy achieving it?
+HINT1: A single guess is right with probability $1/3$ for each prisoner.
+HINT2: The union of two events cannot exceed the sum of the probabilities.
+HINT3: Make the two correct-guess events disjoint.
+ANSWER: The best is $2/3$: prisoner 1 guesses the colour he sees on prisoner 2, and prisoner 2 guesses the colour he sees plus 1 (mod 3).
+SOLUTION: Each prisoner is right with probability $1/3$ for any strategy, so the union has probability at most $2/3$. With the strategy above, prisoner 1 is right when $h_1=h_2$ and prisoner 2 when $h_2=h_1+1$, which are disjoint events covering 6 of the 9 assignments. Hence $6/9=2/3$.
+---
+TITLE: Seven hats and a perfect-code strategy
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Brainteaser
+Q: Seven prisoners, labelled 1 to 7, each get a red or blue hat at random, see the other six, and simultaneously either guess their own colour or pass. They win if at least one guesses and all guessers are right. Find a strategy with winning probability $7/8$.
+HINT1: Use the binary Hamming code of length 7: words whose red positions XOR to 0.
+HINT2: Each prisoner considers both possibilities for his hat.
+HINT3: If neither possibility is a codeword he passes; otherwise he guesses the colour that is not a codeword.
+ANSWER: Prisoner $i$ computes $s$, the XOR of the labels of the red hats he sees. If $s=0$ he guesses red; if $s=i$ he guesses blue; otherwise he passes. The win probability is $7/8$.
+SOLUTION: Let $S$ be the XOR of the labels of all red hats. If $S=0$ the pattern is a Hamming codeword (16 of the 128 patterns); then every prisoner who guesses is wrong, so the team loses with probability $1/8$. If $S=j\neq0$, prisoner $j$ sees $s=S\oplus j=0$ when his own hat is red and $s=j$ when it is blue, so he guesses correctly in both cases, and nobody else guesses (their $s$ is neither 0 nor their own label). Exhaustive checking of the 128 patterns gives 112 wins, probability $7/8$. This is optimal because the Hamming code is a perfect code.
+---
+TITLE: One hundred prisoners and a light switch
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Brainteaser
+Q: A hundred prisoners are visited one at a time in a room with a light switch, the visitor chosen uniformly at random each day. They may agree a strategy beforehand but cannot communicate otherwise. Any prisoner may declare that all have visited. Describe a safe strategy and estimate the expected number of days.
+HINT1: Choose one prisoner as the counter.
+HINT2: Everyone else turns the light on once, the first time they find it off.
+HINT3: The counter switches it off and counts to 99.
+ANSWER: The counter strategy takes $\sum_{j=1}^{99}\left(\frac{100}{j}+100\right)=9900+100H_{99}\approx10418$ days (about 28.5 years).
+SOLUTION: The counter turns the light off whenever he finds it on, counting each time; the other 99 turn it on exactly once. Each count needs two waiting periods: for the light to be turned on (when $j$ tokens remain, the wait has mean $100/j$) and for the counter to visit (mean 100). The total is $9900+100H_{99}$, with $H_{99}\approx5.177$. A simulation of 3000 trials gave $10392$ days on average.
+---
+TITLE: Grim trigger in the repeated prisoner's dilemma
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: In a prisoner's dilemma the per-round payoffs are temptation 5, reward 3, punishment 1 and sucker 0. Both players use grim trigger (cooperate until the opponent defects, then defect forever) and discount at factor $\delta$ per round. For which $\delta$ is mutual cooperation an equilibrium?
+HINT1: Cooperating forever pays $3/(1-\delta)$.
+HINT2: Defecting once pays $5$ now and $1$ forever after.
+HINT3: Compare $3/(1-\delta)$ with $5+\delta/(1-\delta)$.
+ANSWER: $\delta\ge1/2$.
+SOLUTION: The deviation payoff is $5+\frac{\delta}{1-\delta}$ and the cooperation payoff is $\frac{3}{1-\delta}$. Cooperation is optimal iff $3\ge5(1-\delta)+\delta$, i.e. $4\delta\ge2$, so $\delta\ge\frac{T-R}{T-P}=\frac12$. Expected game length at $\delta=1/2$ is only 2 rounds.
+---
+TITLE: How patient must players be to sustain tit-for-tat
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: Using the same payoffs (temptation 5, reward 3, punishment 1, sucker 0), find the discount factor above which tit-for-tat against tit-for-tat is a subgame-perfect equilibrium. Which deviation is binding?
+HINT1: Check the deviation "defect once, then return to tit-for-tat play".
+HINT2: That gives $5,0,3,3,\dots$ versus $3,3,3,\dots$.
+HINT3: Compare $5-3$ with $\delta(3-0)$, and also check defecting forever.
+ANSWER: $\delta\ge2/3$ (that is $(T-R)/(R-S)$); the binding deviation is defect once and then cooperate, which exposes the deviator to being punished while he cooperates. Defecting forever only needs $\delta\ge1/2$.
+SOLUTION: One defection followed by cooperation gives payoff stream $5,0,3,3,\dots$ against $3,3,3,\dots$, so deviating is unprofitable iff $5-3\le\delta(3-0)$, i.e. $\delta\ge\frac23$. Permanent defection requires $\delta\ge\frac12$, weaker. A numerical check of expected discounted payoffs confirms that at $\delta=0.66$ the one-shot deviation still pays $+0.02$ and at $\delta=0.667$ it does not. Tit-for-tat therefore needs more patience than grim trigger.
+---
+TITLE: Why a known last round kills cooperation
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: Two players play the prisoner's dilemma (payoffs 5, 3, 1, 0) exactly 10 times. What does backward induction say about round 1? If instead the game stops after each round with probability $0.1$, how long does it last on average and is cooperation sustainable?
+HINT1: What happens in round 10?
+HINT2: Round 10 is a one-shot game, so round 9 is too.
+HINT3: With random stopping the effective discount factor is $\delta=0.9$.
+ANSWER: Both defect in all 10 rounds. With a 10 percent stopping chance the game lasts 10 rounds on average, and grim trigger sustains cooperation since $\delta=0.9\ge1/2$.
+SOLUTION: In round 10 defection is dominant. Given that, round 9 behaviour does not affect the future, so defection is dominant again, and so on back to round 1. If the stopping chance is $0.1$ there is no last round that is known, and continuing is worth $\delta=0.9$, above the $1/2$ threshold from the grim-trigger condition. The expected length is $1/0.1=10$.
+---
+TITLE: A round-robin of three strategies
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Warm-up
+Q: Three strategies, AllC, AllD and tit-for-tat, play one 10-round prisoner's dilemma with each other (payoffs 5, 3, 1, 0). Find each strategy's total score and the winner.
+HINT1: Compute the three pairwise scores.
+HINT2: Tit-for-tat cooperates in round 1 then copies.
+HINT3: AllD versus tit-for-tat scores $5+9\cdot1$.
+ANSWER: AllC 30, AllD 64, tit-for-tat 39; AllD wins this small tournament.
+SOLUTION: AllC vs AllD: $0$ vs $50$. AllC vs TFT: $30$ each. AllD vs TFT: AllD gets $5+9\cdot1=14$, TFT gets $0+9\cdot1=9$. Totals: AllC $0+30=30$, AllD $50+14=64$, TFT $30+9=39$. The result flips in tournaments with many conditional cooperators.
+---
+TITLE: War of attrition for a prize
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: Two players each value a prize at 100 dollars. Time runs continuously and each pays 1 dollar per unit time until one quits; the other wins the prize. In the symmetric mixed equilibrium each player quits at a constant hazard rate. Find it, the equilibrium payoff and the expected duration.
+HINT1: A player must be indifferent between quitting now and staying a little longer.
+HINT2: Staying a moment $dt$ costs $dt$ and wins the prize with probability $\lambda\,dt$.
+HINT3: $\lambda V=1$.
+ANSWER: Hazard $\lambda=1/100$ per unit time, expected payoff 0 for each player, expected duration $E[\min]=50$.
+SOLUTION: Indifference requires that the gain from the rival quitting equal the flow cost: $\lambda V=1$, so $\lambda=0.01$. Each quit time is exponential with mean 100, and the first quit has mean $\frac{1}{2\lambda}=50$. A player wins with probability $1/2$ (value 50) and pays 50 on average, so the payoff is 0; the prize is entirely dissipated, with total waste $2\cdot50=100=V$.
+---
+TITLE: The dollar auction with budget limits
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Auction
+Q: A prize worth 10 dollars is auctioned: bids rise in steps of exactly 1 dollar, a player may stop at any time, and both players pay their own last bid while the highest bidder gets the prize. Each player has a budget of $B$ dollars. Player 1 opens with a bid of 1. What happens (and who profits) when $B=7$ and when $B=8$?
+HINT1: Solve by backward induction from the budget limit.
+HINT2: At the top, the player who can reach $B$ nets $10-B$ and the other nets $-(B-1)$.
+HINT3: Work out which positions are "raise" and which are "quit"; they alternate.
+ANSWER: $B=7$: player 2 quits at once, player 1 nets $+9$. $B=8$: player 2 bids 2, player 1 quits; player 1 nets $-1$ and player 2 nets $+8$.
+SOLUTION: Backward induction on (current high bid $h$, mover) shows that at the largest bid levels the mover raises (to avoid losing his previous bid and still win $10-B>0$), at the next level down he quits, and so on, alternating; the pattern depends on the parity of $B$. For odd $B$ the mover at $h=1$ quits, for even $B$ he raises to 2, after which player 1 quits. A table from the DP gives these payoffs. Without a budget the logic never ends, which produces the famous overbidding.
+---
+TITLE: Burning money before a coordination game
+TOPIC: Game Theory & Strategic Games
+LEVEL: 5
+STYLE: Game theory
+Q: Player 1 and Player 2 play a battle of the sexes: both choose Opera giving payoffs (3,1), both choose Football giving (1,3), mismatch gives (0,0). Before it Player 1 may publicly burn 1 unit of payoff (reducing his payoff by 1). Using iterated elimination of weakly dominated strategies, what is the predicted outcome, and why does the burning option matter?
+HINT1: Burning and then playing Football is weakly dominated by not burning and playing Opera.
+HINT2: After burning, the only sensible follow-up for Player 1 is Opera.
+HINT3: Then Player 2 should reply Opera after a burn, and a non-burner gets 3 anyway.
+ANSWER: The unique outcome surviving iterated weak dominance is no burning and (Opera, Opera) with payoffs (3,1). The burn option rules out Player 2's preferred equilibrium.
+SOLUTION: Eliminate (burn, Football): it gives at most $1-1=0$, weakly less than (no burn, Opera). Then Player 2's strategies that play Football after a burn lose to Opera after a burn (since the only remaining burning strategy is Opera). Now (no burn, Football) yields at most 1 while (burn, Opera) yields 2, so it is eliminated; Player 2 then plays Opera after no burn as well. Finally (burn, Opera) gives 2 versus 3 for (no burn, Opera). The mere threat of burning tilts equilibrium selection to Player 1's favourite outcome (3,1).
+---
+TITLE: Committing in a game of chicken
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: Two drivers play chicken with payoffs (row, column): both swerve $(3,3)$; row straight and column swerve $(5,1)$; row swerve and column straight $(1,5)$; both straight $(-10,-10)$. Find the mixed equilibrium payoff, then say what happens if Row visibly throws away his steering wheel before the game.
+HINT1: In the mixed equilibrium Column goes straight with probability $s$ making Row indifferent.
+HINT2: Row's swerve payoff $3-2s$ equals straight payoff $5-15s$.
+HINT3: A committed Row has only one strategy.
+ANSWER: The mixed equilibrium has both going straight with probability $2/13$ and payoff $35/13\approx2.69$ each. After commitment, Column best responds by swerving, giving Row 5 and Column 1.
+SOLUTION: Row is indifferent when $3(1-s)+s=5(1-s)-10s$, i.e. $3-2s=5-15s$ and $s=2/13$; payoff $3-4/13=35/13$. If Row's wheel is visibly gone, he goes straight, and Column's best response (swerve gives 1, straight gives $-10$) is to swerve. The reduction of one's own options is valuable because it changes the opponent's beliefs credibly.
+---
+TITLE: A bank run as a coordination game
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: Two depositors each choose Run or Wait. If both Wait, each gets 15. If both Run, each gets 5. If one Runs and the other Waits, the runner gets 10 and the waiter 2. Find all equilibria and the run probability in the mixed equilibrium.
+HINT1: Check the symmetric pure profiles first.
+HINT2: In the mixed equilibrium the opponent runs with probability $q$ making you indifferent.
+HINT3: $5q+10(1-q)=2q+15(1-q)$.
+ANSWER: Two pure equilibria (both Run, both Wait) and a mixed one with run probability $q=5/8$ and expected payoff $55/8=6.875$.
+SOLUTION: If the other Runs, Run pays 5 against Wait 2, so Run is best; if the other Waits, Wait pays 15 against 10, so Wait is best. Hence (Run, Run) and (Wait, Wait) are both equilibria. Mixing: Run pays $5q+10(1-q)=10-5q$ and Wait pays $2q+15(1-q)=15-13q$; equal at $8q=5$, $q=5/8$, and both give $55/8$. Beliefs, not fundamentals, pick the outcome.
+---
+TITLE: VCG for two identical items
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Auction
+Q: Two identical items are sold to three bidders. A bidder's value for 1 or 2 items is: A (6, 10), B (5, 7), C (3, 4). Use the VCG mechanism: choose the welfare-maximising allocation and charge each bidder the externality he imposes. Find the allocation and payments.
+HINT1: Enumerate the allocations of at most 2 items.
+HINT2: A payment is the others' best welfare without you minus the others' welfare with you present.
+HINT3: The optimum gives one item to A and one to B.
+ANSWER: A and B get one item each (welfare 11). A pays 3, B pays 4, C pays 0; revenue 7.
+SOLUTION: Best allocation: A one, B one gives 11; A two gives 10, A and C give 9, B and C give 8. Without A, the best for the others is B one and C one, 8; with A present, the others obtain 5 (B's item), so A pays $8-5=3$. Without B, the best is A two, 10; with B present the others obtain 6, so B pays $10-6=4$. C pays 0 since the others' best welfare is the same with or without him. Truthful reporting is a dominant strategy.
+---
+TITLE: The optimal reserve price
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Auction
+Q: Two bidders have independent private values uniform on $[0,1]$ in a second-price auction, and the seller values the item at 0. How much revenue does a reserve price $r$ raise, which $r$ maximises it, and what is the gain over no reserve?
+HINT1: Three cases: no bid above $r$, exactly one, both.
+HINT2: With exactly one above $r$ the price is $r$; with both it is their minimum.
+HINT3: $R(r)=2r^2(1-r)+(1-r)^2\left(r+\tfrac{1-r}{3}\right)$.
+ANSWER: $R(r)=\frac{(1-r)(4r^2+r+1)}{3}$, maximised at $r=1/2$ with revenue $5/12\approx0.4167$, compared with $1/3$ without a reserve.
+SOLUTION: Revenue is $r\cdot P(\text{exactly one bid above }r)$ plus the expected minimum when both are above: $R(r)=2r(1-r)\cdot r+(1-r)^2\left(r+\frac{1-r}{3}\right)=\frac{(1-r)(4r^2+r+1)}{3}$. Differentiating, $R'(r)=\frac{-12r^2+6r}{3}=0$ gives $r=\frac12$. At $r=1/2$: $2\cdot\frac12\cdot\frac12\cdot\frac12=\frac14$ from the one-bid case plus $\frac14\cdot\frac23=\frac16$ from the two-bid case, total $\frac5{12}$; at $r=0$ it is $\frac13$. The reserve is the zero of the virtual value $2v-1$ and sometimes leaves the item unsold, even though the seller values it at 0.
+---
+TITLE: Dutch clock against English auction
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Auction
+Q: Two bidders have independent private values uniform on $[0,100]$. In a descending (Dutch) auction the first bidder to stop the clock wins and pays the clock price; in an ascending (English) auction the price rises until one drops out. Find the expected price in each.
+HINT1: In the Dutch auction the equilibrium bid is half the value.
+HINT2: In the English auction the winner pays the loser's value.
+HINT3: $E[\max]=200/3$ and $E[\min]=100/3$.
+ANSWER: Both give an expected price of $100/3\approx33.33$ dollars (revenue equivalence).
+SOLUTION: Dutch: the winner (value $\max$) stops at $\max/2$, so the expected price is $\frac12\cdot\frac{200}{3}=\frac{100}{3}$. English: the price equals the lower value, $E[\min]=\frac{100}{3}$. Identical expected revenue arises because both formats allocate to the highest value and give a zero-value bidder zero surplus.
+---
+TITLE: Why bidding above your value cannot help
+TOPIC: Game Theory & Strategic Games
+LEVEL: 1
+STYLE: Warm-up
+Q: In a second-price auction your value is 100 dollars. The highest rival bid is 110. Compare bidding 100 with bidding 120 when the rival bid is 110, and then when it is 90.
+HINT1: You pay the rival's bid, not your own.
+HINT2: With a rival bid of 110, bidding 120 wins; what is your profit?
+HINT3: With a rival bid of 90 both bids win.
+ANSWER: Against 110: bidding 100 loses (profit 0), bidding 120 wins and loses 10. Against 90: both win and earn 10. So truthful bidding is never worse.
+SOLUTION: Bid 120 against 110 wins at price 110 for an item worth 100: profit $-10$; bid 100 gives 0. Against 90 both bids win and pay 90, profit $+10$. Overbidding only adds outcomes where you win at a price above your value, so telling the truth is weakly dominant.
+---
+TITLE: Cutting a cake knowing your partner's tastes
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Classic
+Q: A cake is the interval $[0,1]$. Alice values it uniformly (she values a piece by its length) while Bob values a piece by $\int 2x\,dx$ (he likes the right end). Alice cuts at a point and Bob chooses a piece. If Alice knows Bob's tastes, where should she cut, and what do the two get? Compare with cutting at the midpoint.
+HINT1: Bob values $[0,c]$ at $c^2$ and $[c,1]$ at $1-c^2$.
+HINT2: Bob picks the left piece iff $c^2>1/2$.
+HINT3: Alice wants to keep a long piece but make Bob choose the other.
+ANSWER: Alice cuts just below $c=1/\sqrt2\approx0.707$; Bob takes the right piece (worth just over $1/2$ to him) and Alice keeps $[0,c]$ worth about $0.707$. At the midpoint Alice gets $0.5$ and Bob $0.75$.
+SOLUTION: For $c<1/\sqrt2$ Bob prefers the right piece and Alice gets $c$; for $c>1/\sqrt2$ Bob takes the left piece and Alice gets $1-c<0.293$. Alice's payoff $c$ increases up to $1/\sqrt2$, so her best payoff is the supremum $0.7071$ as $c\to1/\sqrt2$ from below (it is attained exactly if Bob breaks his tie in her favour). Cutting at $1/2$ would give her $1/2$. Knowledge of the chooser's preferences gives the cutter a large advantage.
+---
+TITLE: Men-proposing deferred acceptance
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Classic
+Q: Men a, b, c rank women: a: X, Y, Z; b: Y, X, Z; c: X, Y, Z. Women rank men: X: b, a, c; Y: a, b, c; Z: a, b, c. Run Gale-Shapley with men proposing and give the matching. Is there another stable matching?
+HINT1: Each man proposes to his top remaining choice; women keep the best proposer so far.
+HINT2: Round 1: a and c propose to X, b to Y.
+HINT3: A matching is stable if no man and woman prefer each other to their partners.
+ANSWER: Men-proposing gives $a$-X, $b$-Y, $c$-Z. There is exactly one other stable matching: $a$-Y, $b$-X, $c$-Z (women-optimal).
+SOLUTION: Round 1: a, c to X, b to Y. X ranks b, a, c so keeps a over c; Y keeps b; c is rejected and proposes to Y, who prefers b to c so rejects, and c goes to Z. Result: a-X, b-Y, c-Z. Searching all six matchings for blocking pairs finds exactly two stable ones; the second pairs each of a and b with the other's choice and is the women-proposing outcome.
+---
+TITLE: Three stable matchings in a cycle
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Classic
+Q: Men a, b, c rank women: a: X, Y, Z; b: Y, Z, X; c: Z, X, Y. Women rank men: X: b, c, a; Y: c, a, b; Z: a, b, c. How many stable matchings exist, and which is men-optimal?
+HINT1: Each man has a different first choice.
+HINT2: Each woman's first choice is a man whose first choice is not her.
+HINT3: Test the matchings obtained by rotating the partners.
+ANSWER: Three stable matchings: $\{a\text{-}X,b\text{-}Y,c\text{-}Z\}$ (men-optimal), $\{a\text{-}Y,b\text{-}Z,c\text{-}X\}$ and $\{a\text{-}Z,b\text{-}X,c\text{-}Y\}$ (women-optimal).
+SOLUTION: Men-proposing: each man gets his first choice, since all first choices differ, giving a-X, b-Y, c-Z. Women-proposing: X to b, Y to c, Z to a, giving a-Z, b-X, c-Y. Enumerating all six matchings shows the cyclic shift a-Y, b-Z, c-X is also free of blocking pairs. The set of stable matchings forms a lattice between these two extremes.
+---
+TITLE: Claiming high with a die
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Poker
+Q: Player 1 privately rolls a fair die and then announces either "high" or "low". Announcing "low" ends the game with payoff 0. After "high", Player 2 either folds (Player 1 wins 1 dollar) or challenges: Player 1 then wins 2 if the die really was 4 to 6, and loses 2 otherwise. Find the equilibrium and the game value for Player 1.
+HINT1: Player 1 always announces high with a high die.
+HINT2: With a low die he bluffs with probability $b$; Player 2 challenges with probability $c$.
+HINT3: Player 2 is indifferent when the posterior bluff probability is $1/4$.
+ANSWER: Bluff with probability $1/3$ on low dice, challenge with probability $1/3$; the value to Player 1 is $2/3$ dollar.
+SOLUTION: A bluffer's payoff is $(1-c)-2c=1-3c$ against 0 for announcing low, so indifference gives $c=1/3$. Given a "high" announcement the bluff probability is $\frac{b/2}{1/2+b/2}$; Player 2 compares challenging, $2p_b-2(1-p_b)$, with folding, $-1$, giving $p_b=1/4$, so $b=1/3$. The value is $\frac12(1+c)+\frac12\cdot0=\frac12\cdot\frac43=\frac23$. Solving the $64\times2$ matrix game by linear programming gives value $0.6667$.
+---
+TITLE: Pig: when to hold
+TOPIC: Game Theory & Strategic Games
+LEVEL: 3
+STYLE: Game theory
+Q: In one turn of the dice game Pig you roll a fair die repeatedly, adding each roll to a turn total. A roll of 1 ends the turn with a score of 0; otherwise you may hold and bank the turn total. If you follow the rule "hold as soon as the turn total is at least $T$", which $T$ maximises the expected score of the turn, and what is that expectation?
+HINT1: Let $E(t)$ be the expected final score from a turn total $t<T$.
+HINT2: $E(t)=\frac16\sum_{d=2}^{6}E(t+d)$ for $t<T$.
+HINT3: Compute for several $T$ and compare.
+ANSWER: Hold at 20 (equivalently 21): expected score $\approx8.14$ points.
+SOLUTION: At total $t$ rolling once adds on average $\frac56\cdot4=3.33$ if you survive and loses $t$ with probability $1/6$, so continuing is attractive iff $\frac16t\le\frac{5}{6}\cdot4$, i.e. $t\le20$. Thus the one-step threshold is 20. Evaluating the recursion gives $E=7.85,8.09,8.12,8.14,8.14,8.13,8.00$ for $T=15,18,19,20,21,22,25$, with a tie at 20 and 21.
+---
+TITLE: A flip order with unequal turns
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 2
+STYLE: Brainteaser
+Q: Alice and Bob race to flip the first head with a fair coin. Alice flips once, then Bob flips twice, then Alice twice, then Bob twice, and so on, two flips each from then on. What is the probability that Alice wins?
+HINT1: Let $a$ be Alice's win probability when she is about to take two flips.
+HINT2: A player with two flips wins with probability $3/4$.
+HINT3: $a=\frac34+\frac1{16}a$.
+ANSWER: $3/5$.
+SOLUTION: Let $a$ be the chance that Alice eventually wins when she is about to take a two-flip turn, and $b=a/4$ when Bob is about to flip twice (Alice wins only if Bob misses both flips and then it is her turn). Then $a=\frac34+\frac14b$, so $a=\frac{3/4}{15/16}=\frac45$ and $b=\frac15$. Alice wins on her first flip with probability $\frac12$, otherwise Bob goes next: $P=\frac12+\frac12\cdot\frac15=\frac35$.
+---
+TITLE: The bonus that makes effort worthwhile
+TOPIC: Game Theory & Strategic Games
+LEVEL: 2
+STYLE: Game theory
+Q: A manager can exert effort (a private cost of 2 dollars) which raises the success probability of a project from 0.4 to 0.8. The project pays the owner 20 dollars on success. The owner offers a wage of $w$ dollars only if the project succeeds (zero on failure). What is the cheapest $w$ that makes effort optimal, and what is the owner's expected profit compared with not inducing effort?
+HINT1: Effort adds $0.4w$ to the manager's expected pay.
+HINT2: Incentive compatibility: $0.4w\ge2$.
+HINT3: Owner's profit with effort is $0.8(20-w)$.
+ANSWER: $w=5$ dollars; the owner earns $0.8\cdot15=12$ with effort versus $8$ with no incentive and no effort, so inducing effort is worth it.
+SOLUTION: The manager works iff $0.8w-2\ge0.4w$, i.e. $w\ge5$. His expected payoff is $0.8\cdot5-2=2\ge0$, so participation holds. The owner's expected profit is $0.8(20-5)=12$. Without effort and with wage 0 the project succeeds with probability 0.4 and yields $0.4\cdot20=8$, so the incentive pay adds 4.
+---
+TITLE: Designing a two-version menu
+TOPIC: Game Theory & Strategic Games
+LEVEL: 4
+STYLE: Game theory
+Q: A seller offers a basic and a premium version. Half the customers are high-type, half low-type. The high type values basic at 6 and premium at 10; the low type values them at 4 and 5. Costs are 1 (basic) and 3 (premium). Prices are whole dollars. Find the profit-maximising menu and the profit per customer.
+HINT1: The low type is extracted fully on the basic version: price 4.
+HINT2: The high type's information rent from buying basic is $6-4=2$.
+HINT3: Premium must leave him at least 2 of surplus.
+ANSWER: Basic at 4 dollars (low type buys), premium at 8 dollars (high type buys); expected profit per customer 4 dollars.
+SOLUTION: Low type buys basic at 4 (margin 3, zero surplus). The high type would get surplus $6-4=2$ from basic, so premium must satisfy $10-p\ge2$, i.e. $p=8$ (margin 5). Profit per customer $\frac12\cdot3+\frac12\cdot5=4$. Alternatives are worse: premium alone at 10 yields $3.5$, basic alone at 4 yields 3 per customer. An enumeration over all integer price pairs agrees.
+---
+TITLE: Muddy children and common knowledge
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Brainteaser
+Q: Several children play; some have mud on their foreheads and each sees the others' foreheads but not his own. The father announces that at least one child is muddy and asks, repeatedly, "step forward if you know you are muddy". If $k$ children are muddy and everybody reasons perfectly, in which round do they step forward?
+HINT1: Solve $k=1$ then $k=2$.
+HINT2: With $k=2$, a muddy child sees one muddy child and waits to see whether he steps forward in round 1.
+HINT3: Induct on $k$.
+ANSWER: All $k$ muddy children step forward in round $k$.
+SOLUTION: For $k=1$ the muddy child sees none and knows at once. For $k=2$ each muddy child sees one other muddy child; when no one steps forward in round 1, each deduces the other also saw a muddy child, so he must be muddy too and steps forward in round 2. In general, silence in round $k-1$ rules out the case of exactly $k-1$ muddy children, so each muddy child (who sees $k-1$ others) concludes in round $k$. A Kripke-model simulation for $k=1,\dots,4$ reproduces rounds $1,2,3,4$. The paradox is that the father's announcement told them something they already seemed to know when $k\ge2$.
+---
+TITLE: Pennies on a round table
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 2
+STYLE: Brainteaser
+Q: Two players alternately place identical pennies on a large circular table, without overlapping and entirely on the table. The first player who cannot place a penny loses. Who wins, and how?
+HINT1: Exploit the symmetry of the table.
+HINT2: Where should the first penny go?
+HINT3: Answer every move with its reflection.
+ANSWER: The first player wins: put the first penny exactly at the centre, then place each penny at the point diametrically opposite the opponent's last penny.
+SOLUTION: After the central penny, suppose the second player places a penny with centre $P$. The point-reflected position $P'=-P$ is on the table by symmetry, it does not overlap the central penny (since $|P'|=|P|\ge d$, the penny diameter, as $P$ did not overlap the central penny), and it does not overlap the penny at $P$ because their centres are $2|P|\ge2d$ apart. So the first player always has a reply, and the game ends on the second player.
+---
+TITLE: Breaking a chocolate bar
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 1
+STYLE: Warm-up
+Q: A chocolate bar of $4\times6$ squares must be broken into single squares, one break along a grid line of a single piece at a time. What is the minimum number of breaks, and does the order matter?
+HINT1: Each break increases the number of pieces by 1.
+HINT2: Count how many pieces you need.
+HINT3: You start with 1 piece and need 24.
+ANSWER: 23 breaks, whatever the order.
+SOLUTION: Every break splits one piece into two, so the piece count rises by exactly 1 per break. Going from 1 piece to $4\cdot6=24$ pieces takes $24-1=23$ breaks, independent of the strategy; the order only matters for the effort in handling the pieces.
