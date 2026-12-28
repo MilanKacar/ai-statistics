@@ -1,0 +1,45 @@
+ID: input
+TITLE: Token vectors
+SHAPE: $(T, d)$ - $T$ tokens, each a vector of $d$ numbers
+DOES: Each word-piece has already been turned into a list of $d$ numbers (its embedding). This table of numbers is what flows through the block.
+CONNECTS: Comes from the embedding layer (or the previous block). Goes both into the norm and along the skip path.
+WHY: Everything in a transformer is a table of shape (tokens x width); keeping that shape constant is what lets blocks be stacked.
+---
+ID: norm1
+TITLE: RMSNorm
+SHAPE: $(T,d)\to(T,d)$
+DOES: Rescales every token vector so its typical size is 1, then multiplies by learned per-channel gains.
+MATH: $\mathrm{RMSNorm}(x)=\dfrac{x}{\sqrt{\tfrac1d\sum_i x_i^2+\epsilon}}\odot g$
+CONNECTS: Input is the block input; output feeds attention.
+WHY: Keeps numbers from exploding or vanishing so deep stacks train stably.
+---
+ID: attn
+TITLE: Self-attention
+SHAPE: $(T,d)\to(T,d)$
+DOES: Every token asks "which earlier tokens matter to me?", takes a weighted average of their values and writes the result back.
+MATH: $\mathrm{softmax}\!\left(\dfrac{QK^\top}{\sqrt{d_k}}\right)V$
+CONNECTS: Reads the normalized vectors; its output is added back to the block input (next step).
+WHY: This is the only place tokens exchange information.
+---
+ID: add1
+TITLE: Residual add
+SHAPE: $(T,d)+(T,d)\to(T,d)$
+DOES: Adds the attention output to the original input instead of replacing it.
+MATH: $h = x + \mathrm{Attn}(\mathrm{Norm}(x))$
+CONNECTS: Takes the dashed skip path from the input and the attention output.
+WHY: Gives gradients a highway straight through the network and lets each block make small edits.
+---
+ID: ffn
+TITLE: Feed-forward network
+SHAPE: $(T,d)\to(T,d)$, hidden width is about $\tfrac{8}{3}d$ inside
+DOES: Processes every token on its own with a small two-layer network (gated), storing facts and transforming features.
+MATH: $\mathrm{FFN}(x)=\big(\mathrm{SiLU}(xW_1)\odot xW_3\big)W_2$
+CONNECTS: Input is the residual stream (after its own norm in real models); output is added back again.
+WHY: Attention mixes tokens; the FFN does the per-token computation.
+---
+ID: out
+TITLE: Block output
+SHAPE: $(T,d)$
+DOES: The same-shaped table goes to the next block, ready to be refined again.
+CONNECTS: Feeds block $\ell+1$, or the final output head after the last block.
+WHY: Stacking dozens of identical-shaped blocks is the whole architecture.

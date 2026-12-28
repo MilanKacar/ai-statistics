@@ -91,3 +91,22 @@ def load_all_problems(pdir):
         if fn.endswith(".txt"):
             allp += parse_problems(os.path.join(pdir, fn), fn[:-4] + "-")
     return allp
+
+
+def parse_layers(path):
+    """DIAGRAM LAYER FILE (book/diagrams/NAME.layers.txt): blocks separated by '---' in walk-through order.
+        ID: matches data-layer="ID" on a <g class="layer"> in NAME.svg
+        TITLE: short name
+        SHAPE: tensor shapes in/out, e.g. (T, d) -> (T, d)
+        DOES: plain-English description of what happens in this layer
+        MATH: the formula(s), LaTeX in $...$ (optional)
+        CONNECTS: what feeds this layer and where its output goes
+        WHY: why the authors put it there / what breaks without it
+    """
+    out = []
+    for b in _blocks(open(path, encoding="utf-8").read()):
+        f = _fields(b, ["ID", "TITLE", "SHAPE", "DOES", "MATH", "CONNECTS", "WHY"])
+        assert f.get("ID") and f.get("TITLE") and f.get("DOES"), "%s: layer block missing ID/TITLE/DOES: %r" % (path, b[:60])
+        out.append({"id": f["ID"].strip(), "title": inline_md(f["TITLE"]).replace("<p>", "").replace("</p>", ""),
+                    **{k.lower(): inline_md(f[k]) for k in ("SHAPE", "DOES", "MATH", "CONNECTS", "WHY") if f.get(k)}})
+    return out

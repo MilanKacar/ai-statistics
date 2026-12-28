@@ -28,8 +28,9 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # book/
 CHAPTERS_DIR = os.path.join(BASE, "chapters")
 IMAGES_DIR = os.path.join(BASE, "images")
 ASSETS_DIR = os.path.join(BASE, "site_assets")
-SITE_DIR = os.path.join(BASE, "site")
+SITE_DIR = os.environ.get("SITE_OUT") or os.path.join(BASE, "site")
 QUIZ_DIR = os.path.join(BASE, "quizzes")
+DIAGRAM_DIR = os.path.join(BASE, "diagrams")
 PROB_DIR = os.path.join(BASE, "problems")
 
 
@@ -107,6 +108,7 @@ window.MathJax = {{
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
 </head>
 <body data-chapter="{chapter_id}">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="archArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink-soft)"/></marker></defs></svg>
 <div class="topbar">
   <div class="left">
     <button class="iconbtn hamburger" id="btnSidebarToggle">☰</button>
@@ -177,9 +179,27 @@ window.MathJax = {{
 <script src="{root}assets/quiz.js"></script>
 <script src="{root}assets/problems.js"></script>
 <script src="{root}assets/labs.js"></script>
+<script src="{root}assets/diagrams.js"></script>
 </body>
 </html>
 """
+
+
+def render_diagram(name, caption):
+    svg_path = os.path.join(DIAGRAM_DIR, name + ".svg")
+    lay_path = os.path.join(DIAGRAM_DIR, name + ".layers.txt")
+    svg = open(svg_path, encoding="utf-8").read()
+    svg = re.sub(r"<\?xml[^>]*\?>", "", svg).strip()
+    layers = _content.parse_layers(lay_path)
+    ids = set(re.findall(r'data-layer="([^"]+)"', svg))
+    missing = [l["id"] for l in layers if l["id"] not in ids]
+    assert not missing, "diagram %s: layers without svg group: %s" % (name, missing)
+    return ('<figure class="arch" data-diagram="{n}"><figcaption><b>Interactive diagram.</b> {c}</figcaption>'
+            '<div class="archsvg">{svg}</div>'
+            '<div class="archctl"><button data-act="play">\u25B6 Walk through</button><button data-act="prev">\u25C0</button><button data-act="next">\u25B6</button><span class="archstep"></span></div>'
+            '<div class="archpanel"></div>'
+            '<script type="application/json" class="archdata">{d}</script></figure>').format(
+                n=name, c=_content.inline_md(caption).replace("<p>", "").replace("</p>", "") if caption else "Tap a block to see what happens inside it.", svg=svg, d=json_for_script(layers))
 
 
 def inject_block_ids(html_body):
@@ -282,11 +302,18 @@ def build():
         with open(os.path.join(CHAPTERS_DIR, fname), encoding="utf-8") as f:
             text = f.read()
 
+        text = re.sub(r"(?m)^\{\{diagram:([A-Za-z0-9_\-]+)(?:\|([^}]*))?\}\}\s*$", lambda m: "\n\nXDIAGRAM%sX\n\n" % m.group(1).replace("_", "ZZ").replace("-", "YY"), text)
+        diag_names = {}
+        for dm in re.finditer(r"(?m)^\{\{diagram:([A-Za-z0-9_\-]+)(?:\|([^}]*))?\}\}\s*$", open(os.path.join(CHAPTERS_DIR, fname), encoding="utf-8").read()):
+            diag_names[dm.group(1).replace("_", "ZZ").replace("-", "YY")] = (dm.group(1), dm.group(2) or "")
         protected_text, placeholders = protect_math(text)
         html_body = md.convert(protected_text)
         html_body = restore_math(html_body, placeholders)
+
         html_body = mark_figures_for_rail(html_body)
         html_body = inject_block_ids(html_body)
+        for key, (dname, cap) in diag_names.items():
+            html_body = re.sub(r"<p[^>]*>XDIAGRAM%sX</p>" % key, lambda m, d=dname, c=cap: render_diagram(d, c), html_body)
 
         quiz_path = os.path.join(QUIZ_DIR, fname[:2] + ".txt")
         if os.path.exists(quiz_path):

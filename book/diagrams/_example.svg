@@ -1,0 +1,14 @@
+<svg viewBox="0 0 360 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Example: one transformer block">
+  <g class="layer" data-layer="input"><rect class="blk blk-io" x="80" y="10" width="200" height="40" rx="9"/><text class="lbl" x="180" y="28">Token vectors x</text><text class="sub" x="180" y="43">(T, d)</text></g>
+  <path class="arrow" d="M180 50 V72"/>
+  <g class="layer" data-layer="norm1"><rect class="blk blk-norm" x="110" y="72" width="140" height="32" rx="8"/><text class="lbl" x="180" y="93">RMSNorm</text></g>
+  <path class="arrow" d="M180 104 V124"/>
+  <g class="layer" data-layer="attn"><rect class="blk blk-attn" x="70" y="124" width="220" height="50" rx="9"/><text class="lbl" x="180" y="146">Self-attention</text><text class="sub" x="180" y="162">tokens look at earlier tokens</text></g>
+  <path class="arrow" d="M180 174 V196"/>
+  <g class="layer" data-layer="add1"><circle class="blk" cx="180" cy="208" r="12"/><text class="lbl" x="180" y="213">+</text></g>
+  <path class="skip" d="M180 60 H330 V208 H193"/>
+  <path class="arrow" d="M180 220 V240"/>
+  <g class="layer" data-layer="ffn"><rect class="blk blk-ffn" x="70" y="240" width="220" height="44" rx="9"/><text class="lbl" x="180" y="260">Feed-forward (SwiGLU)</text><text class="sub" x="180" y="275">per-token thinking</text></g>
+  <path class="arrow" d="M180 284 V306"/>
+  <g class="layer" data-layer="out"><rect class="blk blk-io" x="80" y="306" width="200" height="20" rx="6"/><text class="sub" x="180" y="320">x' (T, d) to next block</text></g>
+</svg>

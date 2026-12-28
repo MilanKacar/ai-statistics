@@ -429,3 +429,38 @@ html,body{overflow-x:hidden; max-width:100%;}
 .pbbar .labbtn.secondary{background:transparent; color:var(--ink); border:1.5px solid var(--btn2-border);}
 #quizReset{background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--btn-bg); padding:9px 16px; border-radius:999px; font-weight:600; cursor:pointer; font-family:inherit;}
 .article code{white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word;}
+
+/* ---------- interactive architecture diagrams ---------- */
+figure.arch{margin:26px 0; padding:14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--panel); box-shadow:var(--shadow-sm);}
+figure.arch figcaption{font-size:13px; color:var(--ink-soft); margin-bottom:8px;}
+figure.arch .archsvg svg{width:100%; max-width:560px; height:auto; display:block; margin:0 auto;}
+figure.arch .archctl{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0;}
+figure.arch .archctl button{background:var(--btn-bg); color:var(--btn-text); border:0; border-radius:999px; padding:7px 14px; font:600 12.5px inherit; cursor:pointer;}
+figure.arch .archctl button[data-act="prev"],figure.arch .archctl button[data-act="next"]{background:transparent; color:var(--ink); border:1.5px solid var(--btn2-border);}
+figure.arch .archstep{font-size:12px; color:var(--ink-muted);}
+figure.arch .archpanel{border-left:3px solid var(--accent); background:color-mix(in srgb,var(--accent) 7%,transparent); border-radius:0 10px 10px 0; padding:10px 14px; font-size:14px; min-height:48px;}
+figure.arch .archpanel:empty::before{content:"Tap any block in the diagram (or press Walk through) to see what happens in that layer, the tensor shapes, the formula and how it connects to its neighbours."; color:var(--ink-muted);}
+.archtitle{font-weight:800; margin-bottom:6px; display:flex; gap:8px; align-items:center;}
+.archnum{width:22px; height:22px; border-radius:50%; background:var(--accent); color:var(--accent-text); font-size:12px; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto;}
+.archrow{margin:5px 0;}
+.archrow>b{display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-muted);}
+.archrow p{margin:.2em 0;}
+/* svg vocabulary */
+.arch svg text{font-family:-apple-system,"Segoe UI",system-ui,sans-serif; fill:var(--ink); text-anchor:middle; pointer-events:none;}
+.arch svg .lbl{font-size:12.5px; font-weight:700;}
+.arch svg .sub{font-size:11px; fill:var(--ink-soft); font-weight:500;}
+.arch svg .tag{font-size:11px; fill:var(--ink-muted); font-weight:600; text-anchor:start;}
+.arch svg .blk{fill:var(--panel-2); stroke:var(--border); stroke-width:1.6; transition:stroke .15s, stroke-width .15s;}
+.arch svg .blk-attn{fill:color-mix(in srgb,#3b82f6 18%,transparent); stroke:#3b82f6;}
+.arch svg .blk-ffn{fill:color-mix(in srgb,#22a35a 18%,transparent); stroke:#22a35a;}
+.arch svg .blk-moe{fill:color-mix(in srgb,#a855f7 18%,transparent); stroke:#a855f7;}
+.arch svg .blk-norm{fill:color-mix(in srgb,#9ca3af 22%,transparent); stroke:#9ca3af;}
+.arch svg .blk-io{fill:color-mix(in srgb,#f59e0b 20%,transparent); stroke:#f59e0b;}
+.arch svg .blk-loss{fill:color-mix(in srgb,#ef4444 18%,transparent); stroke:#ef4444;}
+.arch svg .blk-mem{fill:color-mix(in srgb,#06b6d4 18%,transparent); stroke:#06b6d4;}
+.arch svg .arrow{fill:none; stroke:var(--ink-soft); stroke-width:1.6; marker-end:url(#archArrow);}
+.arch svg .skip{fill:none; stroke:var(--ink-muted); stroke-width:1.4; stroke-dasharray:5 4; marker-end:url(#archArrow);}
+.arch svg .group{fill:none; stroke:var(--border); stroke-width:1.2; stroke-dasharray:3 4;}
+.arch svg g.layer{cursor:pointer; transition:opacity .2s;}
+.arch svg g.layer:hover .blk{stroke-width:2.6;}
+.arch svg g.layer.active .blk{stroke:var(--accent); stroke-width:3.4; filter:drop-shadow(0 0 5px color-mix(in srgb,var(--accent) 60%,transparent));}
