@@ -1,0 +1,63 @@
+Q: What is the closed-form optimal policy for the KL-regularized reward objective?
+A) $\pi^*(y\mid x)\propto\pi_{\mathrm{ref}}(y\mid x)-\beta r(x,y)$
+B) $\pi^*(y\mid x)\propto r(x,y)$
+C) $\pi^*(y\mid x)\propto\pi_{\mathrm{ref}}(y\mid x)\,\exp\!\big(r(x,y)/\beta\big)$
+D) $\pi^*(y\mid x)=\arg\max_y r(x,y)$ with probability one
+ANSWER: C
+WHY: The optimum is the reference policy tilted by an exponential of the reward. Option D is the $\beta\to0$ limit only; a finite $\beta$ keeps the policy stochastic.
+---
+Q: Why does the intractable partition function $Z(x)$ not hurt DPO?
+A) $Z(x)$ is always 1
+B) $Z(x)$ depends only on the prompt, so it cancels in the reward difference $r(x,y_w)-r(x,y_l)$
+C) It is estimated with Monte Carlo
+D) It is absorbed into $\beta$
+ANSWER: B
+WHY: Both rewards share $\beta\log Z(x)$, and Bradley-Terry needs only their difference. $Z$ is not 1, it is just never computed.
+---
+Q: A reference policy gives two responses probability $0.5$ each. With rewards $r=1$ and $r=0$ and $\beta=1$, what probability does the optimal policy give the first response?
+A) 0.73
+B) 0.50
+C) 0.63
+D) 1.00
+ANSWER: A
+WHY: $\propto0.5e^1$ and $0.5e^0$, so $p=\frac{e}{e+1}\approx0.731$. Option D would require $\beta\to0$.
+---
+Q: At initialization $\pi_\theta=\pi_{\mathrm{ref}}$. What is the DPO loss for any pair?
+A) 0
+B) $\beta$
+C) 1
+D) $\ln 2\approx0.693$
+ANSWER: D
+WHY: Both log-ratios are zero so the logit is $0$, $\sigma(0)=0.5$, and the loss is $-\ln0.5=\ln2$. A loss of $0$ would require perfect separation.
+---
+Q: A pair has $\log\pi_\theta(y_w)=-1.0$, $\log\pi_\theta(y_l)=-2.5$, $\log\pi_{\mathrm{ref}}(y_w)=-1.5$, $\log\pi_{\mathrm{ref}}(y_l)=-2.0$, and $\beta=0.2$. What is the DPO loss?
+A) 0.20
+B) 0.69
+C) 0.60
+D) 0.45
+ANSWER: C
+WHY: The bracket is $(-1.0+1.5)-(-2.5+2.0)=0.5+0.5=1.0$, so the logit is $0.2$ and loss $=-\ln\sigma(0.2)\approx0.598$. Option A is the logit, not the loss.
+---
+Q: **Trap:** "DPO still needs a trained reward model and a PPO loop; it just hides them." What is wrong?
+A) DPO is exactly PPO
+B) The reward is implicit in the policy-to-reference log-ratio, so DPO is a supervised logistic loss on preference pairs with no reward model or on-policy sampling
+C) DPO needs more models than PPO
+D) DPO needs no preference data
+ANSWER: B
+WHY: Substituting the inverted reward into Bradley-Terry gives a classification loss on fixed pairs. It needs only the policy and a frozen reference.
+---
+Q: **Trap:** "Because DPO has the KL leash built into the loss, it cannot be over-optimized or exploit its data." What does the chapter say?
+A) DPO optimizes a proxy (comparison data) and can still over-optimize and drift, with $\beta$ playing the role of the leash strength
+B) It is correct
+C) Over-optimization only affects PPO
+D) The leash makes DPO ignore preferences
+ANSWER: A
+WHY: Any proxy can be exploited when pushed hard; $\beta$ and the reference reduce the problem but do not eliminate it. Reward hacking is not unique to PPO (C).
+---
+Q: How does GRPO obtain its advantage without a learned value network?
+A) It uses the reference policy's log-probability
+B) It uses human advantage labels
+C) It sets the advantage to the raw reward
+D) It samples a group of responses per prompt and measures each reward relative to the group's mean (normalized by its spread)
+ANSWER: D
+WHY: The group mean plays the role of the baseline $V(s)$, at the cost of sampling several responses per prompt. Using the raw reward (C) would drop the variance reduction.

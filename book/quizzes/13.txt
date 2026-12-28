@@ -1,0 +1,63 @@
+Q: Compared with the standard Normal, how does the $t$-distribution look?
+A) It has heavier tails, with the difference shrinking as the degrees of freedom increase
+B) It has lighter tails and is narrower
+C) It is skewed to the right
+D) It is identical to the Normal for every $n$
+ANSWER: A
+WHY: Using $s$ instead of $\sigma$ adds uncertainty, producing heavier tails. As df grows the $t$ converges to the Normal, and it is symmetric, not skewed.
+---
+Q: When should you use a paired $t$-test rather than a two-sample $t$-test?
+A) Whenever the two groups have equal sample sizes
+B) When the variances differ
+C) When each observation in one group is naturally matched to one in the other (e.g. the same subject before and after)
+D) When you have three or more groups
+ANSWER: C
+WHY: The paired test takes differences within each pair and runs a one-sample $t$-test on them, removing between-subject variation. Equal sizes alone do not make data paired, and three or more groups call for ANOVA.
+---
+Q: One-sample $t$-test: $n=36$, $\bar x=52$, $s=6$, $H_0:\mu=50$. What are $t$ and the degrees of freedom?
+A) $t=2$, df $=36$
+B) $t=12$, df $=35$
+C) $t=0.33$, df $=35$
+D) $t=2$, df $=35$
+ANSWER: D
+WHY: $t=(52-50)/(6/\sqrt{36})=2/1=2$, with df $=n-1=35$. Forgetting the $\sqrt n$ gives $0.33$, and df is $n-1$, not $n$.
+---
+Q: A die is rolled 60 times with counts $8,12,10,9,11,10$. What is the chi-square goodness-of-fit statistic for fairness, and its df?
+A) $\chi^2=1.0$, df $=6$
+B) $\chi^2=1.0$, df $=5$
+C) $\chi^2=10$, df $=5$
+D) $\chi^2=0.1$, df $=5$
+ANSWER: B
+WHY: The expected count is $10$ each, so $\sum(O-E)^2/E=(4+4+0+1+1+0)/10=1.0$, with df $=6-1=5$. Forgetting to divide by $E$ gives $10$.
+---
+Q: What are the degrees of freedom for a chi-square test of independence on a $3\times4$ contingency table?
+A) $12$
+B) $11$
+C) $6$
+D) $7$
+ANSWER: C
+WHY: df $=(r-1)(c-1)=2\cdot3=6$. Counting all 12 cells ignores the row and column totals that constrain the table.
+---
+Q: One-way ANOVA with 4 groups and 20 observations in total has $MS_{\text{between}}=30$ and $MS_{\text{within}}=10$. What is $F$ and its df?
+A) $F=3$ with df $(3,16)$
+B) $F=3$ with df $(4,20)$
+C) $F=0.33$ with df $(3,16)$
+D) $F=3$ with df $(4,16)$
+ANSWER: A
+WHY: $F=MS_B/MS_W=30/10=3$, with $k-1=3$ numerator and $N-k=16$ denominator df. The ratio must be between over within, not the reverse.
+---
+Q: TRAP: ANOVA returns a significant $F$ for three drug groups. What does that tell you?
+A) All three means are different from each other
+B) Group 1 is the best drug
+C) The group variances are different
+D) At least one group mean differs from the others, but not which one; follow-up (post-hoc) comparisons are needed
+ANSWER: D
+WHY: The ANOVA null is that all means are equal, so rejecting it only says they are not all equal. Identifying which pairs differ requires post-hoc tests with multiplicity correction.
+---
+Q: TRAP: Why not simply run all pairwise $t$-tests across three groups at $\alpha=0.05$ instead of ANOVA?
+A) The tests would be exactly 3 times too conservative
+B) Three tests inflate the family-wise false-positive rate to about $14\%$ ($1-0.95^3$)
+C) $t$-tests cannot compare more than two groups at once
+D) The p-values would all be identical
+ANSWER: B
+WHY: Each test has a 5% error rate, so the chance of at least one false positive is $1-0.95^3\approx0.143$. The inflation goes in the liberal direction, not conservative.

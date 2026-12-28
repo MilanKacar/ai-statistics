@@ -1,0 +1,63 @@
+Q: What does a Bayesian network's factorization $P(X_1,\dots,X_n)=\prod_i P(X_i\mid \mathrm{Pa}(X_i))$ assume beyond the always-true chain rule?
+A) That all variables are independent
+B) That the graph has cycles
+C) That each variable depends only on its parents, conditionally independent of its other predecessors
+D) That every variable is Gaussian
+ANSWER: C
+WHY: The chain rule is exact; the network's content is the conditional independence from missing edges. Full independence (A) would remove all edges.
+---
+Q: How many free parameters does a full joint table over $n=10$ binary variables have?
+A) 10
+B) 1023
+C) 1024
+D) 100
+ANSWER: B
+WHY: There are $2^{10}=1024$ entries, but they must sum to 1, leaving $2^{10}-1=1023$ free. Option C forgets the normalization constraint.
+---
+Q: In a chain $A\to B$ with $P(A{=}1)=0.2$, $P(B{=}1\mid A{=}1)=0.9$, $P(B{=}1\mid A{=}0)=0.3$, what is $P(B{=}1)$?
+A) 0.42
+B) 0.60
+C) 0.18
+D) 0.90
+ANSWER: A
+WHY: The message from $A$ is $0.2\cdot0.9+0.8\cdot0.3=0.18+0.24=0.42$. Option C is only the $A{=}1$ term.
+---
+Q: A Markov network has two binary variables with a single factor $\phi(0,0)=2$, $\phi(0,1)=1$, $\phi(1,0)=1$, $\phi(1,1)=4$. What is $P(X_1{=}1,X_2{=}1)$?
+A) 0.25
+B) 4
+C) 0.125
+D) 0.5
+ANSWER: D
+WHY: The partition function is $Z=2+1+1+4=8$, so $P=4/8=0.5$. Option B forgets to divide by $Z$.
+---
+Q: Why is the partition function $Z$ a computational bottleneck for undirected models?
+A) It is only defined for trees
+B) It requires differentiating the factors
+C) It is a single global sum over all configurations, which is exponential in general
+D) It is always zero
+ANSWER: C
+WHY: Unlike the CPTs of a Bayesian network, undirected factors are not normalized, so $Z$ sums over $2^n$ states and is #P-hard in general. Trees help with marginals, but a general $Z$ remains the wall.
+---
+Q: **Trap:** "Message passing computes exact marginals on any graph, including ones with loops." What is wrong?
+A) Nothing; sum-product is always exact
+B) It is exact on trees (and chains); on loopy graphs it is only approximate ("loopy BP") and may not converge
+C) It only works on directed graphs
+D) It is exact only for Gaussian variables
+ANSWER: B
+WHY: Messages summarize one side of an edge only when removing that edge disconnects the graph, which fails with cycles. On trees the cost is linear in the number of edges.
+---
+Q: **Trap:** "In the 3-node chain $A\to B\to C$ the message from $C$ to $B$ is the constant 1 because $C$ is unobserved." What condition made that true?
+A) $C$'s factor was a normalized conditional, $\sum_c P(c\mid b)=1$; an unnormalized factor would not give a constant message
+B) Any factor on $C$ makes the message 1
+C) $C$ was binary
+D) The graph was undirected
+ANSWER: A
+WHY: Summing out a leaf conditional gives exactly 1 for every $b$. For an arbitrary factor $\phi(B,C)$ the message depends on $b$, and normalization needs $Z$.
+---
+Q: What is the forward-backward algorithm for an HMM?
+A) A sampling method that requires MCMC
+B) A way to remove hidden states
+C) Gradient descent on the emission probabilities
+D) Sum-product belief propagation on a chain: forward messages carry past evidence and backward messages carry future evidence
+ANSWER: D
+WHY: The HMM graph is a chain, so sum-product applies exactly. The forward pass alone gives filtering; adding the backward pass gives marginals using the whole sequence.

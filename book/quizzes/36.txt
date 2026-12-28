@@ -1,0 +1,63 @@
+Q: Why does time-series data require different tools from the i.i.d. toolbox?
+A) Consecutive observations are dependent, so the joint cannot be modeled as a product of identical marginals
+B) Time series have no variance
+C) Time series are always Gaussian
+D) Sample means do not exist for time series
+ANSWER: A
+WHY: Yesterday informs today, which violates independence, and so classical standard errors and tests would be misleading. The chain rule over history replaces the i.i.d. product.
+---
+Q: A stationary AR(1) has $\phi=0.6$ and innovation variance $\sigma^2=1.28$. What is its stationary variance $\gamma_0=\sigma^2/(1-\phi^2)$?
+A) 1.28
+B) 0.82
+C) 3.2
+D) 2.0
+ANSWER: D
+WHY: $1-0.36=0.64$ and $1.28/0.64=2.0$. Option A forgets the feedback amplification.
+---
+Q: For an AR(1) with $\phi=0.6$, what is the lag-3 autocorrelation $\rho_3$?
+A) 0.6
+B) 1.8
+C) 0.216
+D) 0.18
+ANSWER: C
+WHY: $\rho_h=\phi^h$, so $0.6^3=0.216$. Multiplying $0.6\cdot3=1.8$ (B) is impossible for a correlation.
+---
+Q: An AR(1) with $\phi=0.9$ and mean zero has current value $x_t=5$. What is the one-step-ahead point forecast?
+A) 5.0
+B) 4.5
+C) 0.9
+D) 0
+ANSWER: B
+WHY: $\hat x_{t+1}=\phi x_t=0.9\cdot5=4.5$, a pull toward the mean. Forecasting 5.0 (persistence) would be the random-walk answer.
+---
+Q: For an AR(1) with $\phi=0.5$, what is the half-life $\ln 2/\ln(1/\phi)$ of a shock, in steps?
+A) 1
+B) 2
+C) 0.5
+D) 0.69
+ANSWER: A
+WHY: $\ln 2/\ln 2=1$: $\phi^1=0.5$, so half the shock is gone after one step. Option D is just $\ln 2$.
+---
+Q: **Trap:** "An AR(1) with $\phi=1$ is just a very persistent stationary series." What is wrong?
+A) Nothing
+B) $\phi=1$ makes the series constant
+C) It becomes an MA model
+D) With $|\phi|\ge1$ there is no finite stationary variance; $\phi=1$ is a unit root (random walk) where shocks accumulate permanently
+ANSWER: D
+WHY: $\gamma_0=\sigma^2/(1-\phi^2)$ blows up as $|\phi|\to1$, and at $\phi=1$ the variance grows with time. Differencing is the standard fix.
+---
+Q: **Trap:** A series trends steadily upward. Fitting a stationary AR model directly to it is flawed because:
+A) Trends are removed automatically by the AR term
+B) AR models cannot have positive coefficients
+C) The mean is not constant, violating stationarity; differencing $x_t-x_{t-1}$ typically removes a linear trend
+D) The ACF would be exactly zero
+ANSWER: C
+WHY: Stationarity needs a constant mean and a lag-dependent-only autocorrelation, and a trend violates the first. Differencing is the "I" in ARIMA.
+---
+Q: The ACF of a series cuts off sharply after lag $q$ and is near zero beyond. Which model does this suggest?
+A) AR(1)
+B) MA($q$)
+C) White noise only
+D) A random walk
+ANSWER: B
+WHY: A moving-average model has memory only for $q$ past shocks, hence the cutoff; an AR(1) has geometric decay $\phi^h$ instead.

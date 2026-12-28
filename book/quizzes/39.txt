@@ -1,0 +1,63 @@
+Q: Why does a verifiable reward remove the winner's-curse problem of learned reward models?
+A) The KL penalty is larger
+B) The policy no longer needs to explore
+C) The reward is dense instead of sparse
+D) The reward is noise-free ($\varepsilon\equiv0$), so $r(x)=q(x)$ and selecting on reward selects on true quality
+ANSWER: D
+WHY: Winner's curse comes from selecting on the error term of a proxy; a deterministic check has none. Density (C) is unrelated; verifiable rewards are often sparse 0/1.
+---
+Q: One prompt, $G=5$ samples, with $2$ correct (reward 1) and $3$ wrong (reward 0). What are the GRPO group-relative advantages $r_i-\bar r$ for a correct and a wrong sample?
+A) $+0.4$ and $-0.6$
+B) $+1$ and $0$
+C) $+0.6$ and $-0.4$
+D) $+0.4$ and $-0.4$
+ANSWER: C
+WHY: $\bar r=2/5=0.4$, so correct gets $1-0.4=+0.6$ and wrong gets $-0.4$; check: $2(0.6)+3(-0.4)=0$. Option A swaps the values.
+---
+Q: A model has per-sample success probability $p=0.2$. What is pass@5, the probability at least one of 5 independent samples is correct?
+A) 1.0
+B) 0.67
+C) 0.20
+D) 0.33
+ANSWER: B
+WHY: $1-0.8^5=1-0.328\approx0.672$. Option A (5 times 0.2) is not a probability computation.
+---
+Q: Each sample is correct with probability $p=0.7$, independently. What is the accuracy of a 3-sample majority vote (at least 2 of 3 correct)?
+A) 0.78
+B) 0.70
+C) 0.91
+D) 0.34
+ANSWER: A
+WHY: $3(0.7^2)(0.3)+0.7^3=0.441+0.343=0.784$. Majority voting improves on $p$ only when $p>0.5$; pass@3 would be $1-0.3^3=0.973$.
+---
+Q: What happens to GRPO's advantages when all $G$ samples for a prompt receive the same reward (all right or all wrong)?
+A) All advantages become $+1$
+B) The advantages double
+C) The advantages are all negative
+D) All advantages are zero, so that prompt gives no learning signal
+ANSWER: D
+WHY: The group mean equals every reward, so $r_i-\bar r=0$. This is why prompts that are always solved or never solved contribute nothing.
+---
+Q: **Trap:** "pass@k and majority voting measure the same thing." Why is that wrong?
+A) They are mathematically identical
+B) pass@k requires a human grader
+C) Majority voting requires the answer to be the most frequent, so it can fall below $p$ when $p$ is small; pass@k only needs any one correct sample and always rises with $k$
+D) Majority voting ignores the verifier
+ANSWER: C
+WHY: With $p=0.5$, a 3-sample majority is still only $0.5$ while pass@3 is $0.875$. Majority vote works best when correct answers are the mode.
+---
+Q: **Trap:** "Adding a small bonus for using the required answer format is harmless, since the reward is verifiable." What is the risk?
+A) The format check is noisy
+B) The format term is trivially satisfiable and fully controllable by the model, so the optimizer exploits it first; its weight should be small or gated on correctness
+C) It breaks the group mean baseline
+D) Formatting slows the verifier
+ANSWER: B
+WHY: The total reward is the sum of components, and the easiest one to maximize is exploited first. Keeping it small or conditional on correctness keeps the objective dominated by the ground-truth check.
+---
+Q: What distinguishes an outcome reward model (ORM) from a process reward model (PRM)?
+A) An ORM scores only the final answer, which a verifier gives for free; a PRM scores each intermediate step and is a learned, gameable model
+B) An ORM is learned and a PRM is rule-based
+C) An ORM scores each token; a PRM scores only the output
+D) They are the same, only the names differ
+ANSWER: A
+WHY: Outcome rewards are cheap and ungameable with a verifier, which is why RLVR is mostly outcome-based. A PRM can give denser signal but re-introduces a learned proxy with error.

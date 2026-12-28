@@ -1,0 +1,63 @@
+Q: What is the bootstrap?
+A) Collecting new samples from the true population
+B) Resampling the observed data with replacement many times to approximate the sampling distribution of a statistic
+C) Splitting the data into training and test sets
+D) Shuffling labels to simulate the null hypothesis
+ANSWER: B
+WHY: The sample stands in for the population, and drawing $n$ points with replacement repeatedly shows how the statistic would vary. Shuffling labels describes the permutation test.
+---
+Q: Which procedure is the right tool for testing $H_0$: 'the treatment has no effect on the outcome'?
+A) The bootstrap percentile interval for the mean
+B) A random forest
+C) A permutation test, which shuffles group labels to build the null distribution
+D) Resampling without changing the labels
+ANSWER: C
+WHY: If the labels are irrelevant under $H_0$, shuffling them shows what differences chance alone produces, and the p-value is the share of shuffles at least as extreme as the observed one. The bootstrap quantifies estimation uncertainty rather than testing a null.
+---
+Q: Why must bootstrap resampling be done with replacement?
+A) It makes the sample larger than the original
+B) It removes outliers
+C) It makes the data Normal
+D) Without replacement every resample would be an exact copy of the original data, with no variability in the statistic
+ANSWER: D
+WHY: Drawing $n$ out of $n$ without replacement just permutes the data, leaving the mean or median unchanged. With replacement some points repeat and others drop out, producing variation.
+---
+Q: What is the probability that a specific data point is never selected in a bootstrap resample of size $5$ from $5$ points?
+A) $0.8^5\approx0.328$
+B) $0.2$
+C) $0.5$
+D) $1/5!$
+ANSWER: A
+WHY: Each draw misses it with probability $4/5$, so over 5 independent draws it is $(4/5)^5=0.32768$. Multiplying across draws is needed, and $0.2$ is only the single-draw hit probability.
+---
+Q: A permutation test compares two groups of $3$ observations each. How many distinct ways are there to split the 6 values into two labelled groups?
+A) $20$
+B) $6$
+C) $36$
+D) $720$
+ANSWER: A
+WHY: $\binom{6}{3}=20$; the test enumerates which three values get the 'treatment' label. $720=6!$ counts orderings, which ignore that order within a group is irrelevant.
+---
+Q: For a large dataset of $n=1000$ points, roughly how many distinct original points appear in one bootstrap resample?
+A) About $368$
+B) About $500$
+C) $1000$
+D) About $632$
+ANSWER: D
+WHY: Each point is missed with probability $(1-1/n)^n\approx e^{-1}=0.368$, so about $63.2\%$ of points appear. The other roughly $368$ form the out-of-bag set.
+---
+Q: TRAP: Does bootstrapping a small dataset 10,000 times give you more information than the original sample?
+A) Yes, it creates 10,000 new independent observations
+B) No; it only reveals the variability implied by the data you have, and cannot fix a biased or tiny sample
+C) Yes, the accuracy grows with the number of resamples without limit
+D) Yes, but only for the mean
+ANSWER: B
+WHY: All resamples reuse the same $n$ observations, so more resamples only reduce Monte Carlo noise in the estimate of spread. If the sample is unrepresentative, the bootstrap inherits that problem.
+---
+Q: TRAP: In a 95% percentile bootstrap interval from $10{,}000$ resamples, which values form the endpoints?
+A) The mean plus or minus 1.96 resample standard deviations of the original data
+B) The minimum and maximum of the resampled statistics
+C) The 2.5th and 97.5th percentiles of the bootstrap statistics
+D) The 5th and 95th percentiles
+ANSWER: C
+WHY: A central 95% interval cuts $2.5\%$ off each tail, i.e. the 250th and 9750th sorted values. The min/max would cover nearly 100% and the 5th/95th would give only a 90% interval.

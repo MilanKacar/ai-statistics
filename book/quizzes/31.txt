@@ -1,0 +1,63 @@
+Q: Why is the exact posterior $p(z\mid x)$ typically intractable?
+A) Because the prior $p(z)$ is always non-Gaussian
+B) Because the likelihood cannot be evaluated pointwise
+C) Because Bayes' theorem fails for latent variables
+D) Because the evidence $p(x)=\int p(x\mid z)p(z)\,dz$ is an integral over all latent values with no closed form
+ANSWER: D
+WHY: The normalizer in Bayes' theorem is the hard integral. The likelihood and prior can each be evaluated pointwise; it is only the integral over $z$ that is hopeless.
+---
+Q: Which identity shows that maximizing the ELBO is the same as minimizing the KL to the true posterior?
+A) $\mathrm{ELBO}(\phi)=\log p(x)+D_{KL}(q_\phi\|p(z\mid x))$
+B) $\log p(x)=\mathrm{ELBO}(\phi)-D_{KL}(q_\phi(z)\,\|\,p(z))$
+C) $\log p(x)=\mathrm{ELBO}(\phi)+D_{KL}(q_\phi(z)\,\|\,p(z\mid x))$
+D) $\mathrm{ELBO}(\phi)=D_{KL}(q_\phi(z)\,\|\,p(z))$
+ANSWER: C
+WHY: $\log p(x)$ does not depend on $\phi$, so raising the ELBO must shrink the KL gap. Option A has the wrong sign: the ELBO sits below $\log p(x)$, never above.
+---
+Q: A VAE has prior $p(z)=N(0,1)$, likelihood $p(x\mid z)=N(z,1)$ (constants dropped), observation $x=2$, and $q(z)=N(\mu=1,\sigma=0.5)$. What is the ELBO approximately? Use $D_{KL}=\log\frac{\sigma_0}{\sigma}+\frac{\sigma^2+(\mu-\mu_0)^2}{2\sigma_0^2}-\frac12$.
+A) $-0.63$
+B) $-1.44$
+C) $-0.82$
+D) $-2.07$
+ANSWER: B
+WHY: Reconstruction $=-\frac12[(2-1)^2+0.25]=-0.625$; KL $=\ln 2+\frac{0.25+1}{2}-0.5\approx0.818$; ELBO $=-0.625-0.818\approx-1.44$. Option A forgets the KL penalty entirely.
+---
+Q: For some data point, $\log p(x)=-1.2$ and the ELBO of your current $q_\phi$ is $-1.5$. What is $D_{KL}(q_\phi(z)\,\|\,p(z\mid x))$?
+A) $0.3$
+B) $-0.3$
+C) $2.7$
+D) $1.8$
+ANSWER: A
+WHY: The gap is $\log p(x)-\mathrm{ELBO}=-1.2-(-1.5)=0.3$. It cannot be $-0.3$ because KL divergence is non-negative.
+---
+Q: Why is the reparameterization trick $z=\mu+\sigma\odot\epsilon$, $\epsilon\sim N(0,I)$, needed?
+A) It makes the prior Gaussian
+B) It removes the KL term from the objective
+C) It guarantees the ELBO is tight
+D) It moves the randomness into $\epsilon$, which does not depend on $\phi$, so gradients can flow through $z$ to $\mu,\sigma$
+ANSWER: D
+WHY: Sampling $z$ directly from $q_\phi$ is not a differentiable operation in $\phi$. Writing $z$ as a deterministic function of $\phi$ and fixed noise makes $\nabla_\phi$ pass inside the expectation.
+---
+Q: **Trap:** "The ELBO can be larger than $\log p(x)$ if $q$ is flexible enough." Is this true?
+A) Yes, for sufficiently flexible $q$ the ELBO overshoots the evidence
+B) Yes, but only for discrete latents
+C) No: the gap equals a KL divergence, which is $\ge 0$, so ELBO $\le\log p(x)$ always
+D) No, because the ELBO is always exactly equal to $\log p(x)$
+ANSWER: C
+WHY: ELBO $=\log p(x)-D_{KL}(q\|p(z\mid x))\le\log p(x)$ with equality only when $q$ equals the true posterior. Option D is tempting but confuses the bound being valid with being tight.
+---
+Q: **Trap:** A VAE encoder outputs exactly the prior, $q(z\mid x)=N(0,1)$, for every input. The KL term is $0$. Why is this not optimal?
+A) KL being zero is always penalized by the ELBO
+B) The reconstruction term suffers badly because $z$ carries no information about $x$
+C) The prior must never equal the posterior
+D) Because $\sigma=1$ makes the gradient vanish
+ANSWER: B
+WHY: Minimizing KL alone is trivial; the ELBO balances it against $\mathbb{E}_q[\log p(x\mid z)]$, which collapses if the code ignores the input. A zero KL is perfectly legal, not penalized (A).
+---
+Q: Compared with MCMC, variational inference is best described as:
+A) Fast optimization within a restricted family $q_\phi$, which can leave a bias if the family cannot express the true posterior
+B) Asymptotically exact but slow
+C) A method that samples directly from the true posterior
+D) A point-estimate method like EM with no uncertainty
+ANSWER: A
+WHY: VI turns inference into optimization, trading exactness for speed; even perfect optimization returns only the closest member of the family. MCMC is the asymptotically exact one (B).

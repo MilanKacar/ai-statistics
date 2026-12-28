@@ -1,0 +1,63 @@
+Q: A random variable is Uniform on $[0,\,0.5]$. What is the value of its density $f(x)$ inside the interval?
+A) $0.5$
+B) $1$
+C) It is undefined for a continuous variable
+D) $2$
+ANSWER: D
+WHY: The density must make the total area equal 1, so height $=\frac{1}{0.5-0}=2$. Densities are not probabilities and can exceed 1; options A and B wrongly assume $f(x)\le1$.
+---
+Q: Adult height is $N(175,\,7^2)$ cm. What is the z-score of a person who is 189 cm tall?
+A) $14$
+B) $2$
+C) $0.5$
+D) $-2$
+ANSWER: B
+WHY: $z=\frac{189-175}{7}=2$, meaning two standard deviations above the mean. Option A is the raw difference $x-\mu$, before dividing by $\sigma$.
+---
+Q: Service times are Exponential with rate $\lambda=0.25$ per minute. What is $P(X>8)$?
+A) $e^{-2}\approx0.135$
+B) $e^{-8}\approx0.0003$
+C) $1-e^{-2}\approx0.865$
+D) $0.25\times 8=2$
+ANSWER: A
+WHY: $P(X>x)=e^{-\lambda x}=e^{-0.25\cdot8}=e^{-2}\approx0.135$. Option C is $P(X\le 8)$, the complement.
+---
+Q: The same service times (Exponential, $\lambda=0.25$) have already lasted 5 minutes. What is the probability that the service lasts at least 8 more minutes?
+A) Larger than $0.135$, because it is "due" to finish soon
+B) Smaller than $0.135$, because it has already used up time
+C) Still $e^{-2}\approx0.135$, because the Exponential is memoryless
+D) Exactly $0.5$
+ANSWER: C
+WHY: Memorylessness means the remaining wait has the same distribution as a fresh one. Options A and B apply "wear out" intuition, which is exactly what the Exponential assumes away.
+---
+Q: A variable is Uniform on $[2,\,6]$. What is $P(3\le X\le 4)$?
+A) $1$
+B) $0.25$
+C) $0.5$
+D) $0.75$
+ANSWER: B
+WHY: The probability is the area, width $1$ times height $\frac14$, which is $0.25$. Option C mistakenly uses $\frac12$ for "one of two cases".
+---
+Q: Regression residuals are roughly $N(0,\,2^2)$ in thousands of dollars. Roughly what fraction of residuals lie between $-4$ and $+4$?
+A) 68%
+B) 99.7%
+C) 50%
+D) 95%
+ANSWER: D
+WHY: $\pm4=\pm2\sigma$, which holds about 95% by the 68-95-99.7 rule. Option A would be $\pm2$ (one $\sigma$), the mistake of forgetting that $\sigma=2$.
+---
+Q: According to the chapter, why does the Normal distribution show up so often in nature?
+A) Because quantities are often sums of many small independent influences, which tend toward a Normal (Central Limit Theorem)
+B) Because every measurement is exactly Normal by definition
+C) Because the Normal is the only distribution with a mean
+D) Because the Exponential distribution becomes Normal at large $\sigma$
+ANSWER: A
+WHY: Height, measurement error, and sample means are all sums of many small effects, which approach a bell curve almost regardless of the individual shapes. Option B is false; real data are only approximately Normal.
+---
+Q: How are the Poisson and Exponential distributions related?
+A) The Exponential is the Poisson with $\lambda=1$
+B) Both are discrete distributions of counts
+C) If event counts per unit time are Poisson, the time gaps between consecutive events are Exponential
+D) The Exponential counts events, and the Poisson measures waiting time
+ANSWER: C
+WHY: The Poisson counts events in a window; the Exponential is its continuous cousin for the waiting time between events. Option D swaps their roles.

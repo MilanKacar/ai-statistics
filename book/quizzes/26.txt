@@ -1,0 +1,63 @@
+Q: Variant A converts 100 of 1000 sessions and variant B converts 130 of 1000. Using the pooled two-proportion z-test, what is $z$, and is it significant at the two-sided 0.05 level (critical value about 1.96)?
+A) $z\approx1.05$, not significant
+B) $z\approx2.10$, significant
+C) $z\approx3.0$, significant
+D) $z\approx0.03$, not significant
+ANSWER: B
+WHY: Pooled $\hat p=230/2000=0.115$, $\text{SE}=\sqrt{0.115\cdot0.885\cdot(2/1000)}\approx0.01427$, and $z=0.03/0.01427\approx2.10>1.96$. Option D reports the raw difference, not the standardized statistic.
+---
+Q: What is the difference between $P(Y\mid X)$ and $P(Y\mid\text{do}(X))$ in causal inference?
+A) The first describes what we see among units that happened to have $X$; the second describes what happens when we intervene to set $X$
+B) They are identical whenever $Y$ is binary
+C) The second is always smaller
+D) The first is for experiments, the second for observational data
+ANSWER: A
+WHY: Observed $X$ can be tangled up with confounders, whereas $\text{do}(X)$ breaks those links. Option D has it backwards: randomized experiments are what make the two coincide.
+---
+Q: A product team checks its A/B dashboard every day and ships the moment $p<0.05$ appears. What is wrong with this?
+A) Nothing, since each look is a valid test
+B) The test should be one-sided
+C) They should wait for $p<0.5$
+D) Repeated peeking is a multiple-comparisons problem that inflates false positives, so a sequential method or fixed pre-planned sample is needed
+ANSWER: D
+WHY: Each extra look gives another chance for noise to cross the threshold, so the overall false-positive rate exceeds 5%. Validity of one test at a fixed sample size does not carry over to stopping at the first significant look.
+---
+Q: Why do standard methods such as ordinary t-tests fail for many time series?
+A) Time series are always non-Normal
+B) Time series have too few observations
+C) Consecutive observations are correlated, violating the independence assumption most methods rely on
+D) Time series cannot be averaged
+ANSWER: C
+WHY: Today's value depends on yesterday's, which is autocorrelation, so standard errors assuming independence are too small. Normality is a separate issue and not the central problem.
+---
+Q: If an experimenter peeks 5 times and the looks were independent, each at $\alpha=0.05$ under a true null, what is the chance of at least one false positive?
+A) About 23%
+B) 25%
+C) 5%
+D) About 0.001%
+ANSWER: A
+WHY: $1-0.95^5\approx0.226$. Option B adds $5\times5\%$, which overcounts slightly since it ignores overlap; option C is the one-look rate.
+---
+Q: Why does random assignment let you interpret an A/B-test difference causally?
+A) It guarantees a significant result
+B) It increases the sample size
+C) It breaks the link between treatment and pre-existing differences such as engagement, so observed and intervened effects coincide
+D) It makes the data Normal
+ANSWER: C
+WHY: With random assignment, groups differ only by chance in confounders, so the observed difference estimates the effect of intervening. It does not make a result significant, which depends on the effect and sample size.
+---
+Q: An A/B test returns $z=1.59$, two-sided $p\approx0.11$. Which conclusion is correct?
+A) The new variant has no effect
+B) The new variant is worse
+C) The result is significant because the difference is positive
+D) The result is inconclusive; failing to reject is not proof of no effect
+ANSWER: D
+WHY: $p=0.11>0.05$ means the data are compatible with no difference, but also with a modest real lift that this sample is too small to detect. Option A treats absence of evidence as evidence of absence.
+---
+Q: PCA is limited to linear structure. According to the chapter, which family of methods is the natural next step for nonlinear structure in high-dimensional data?
+A) Ridge regression
+B) t-SNE and UMAP
+C) The t-test
+D) Metropolis-Hastings
+ANSWER: B
+WHY: The chapter points to t-SNE and UMAP as nonlinear dimensionality reduction beyond PCA's linear projections. Ridge regression is a regularizer for supervised models, not a dimensionality reduction method.

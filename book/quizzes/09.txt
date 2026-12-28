@@ -1,0 +1,63 @@
+Q: What is the difference between an estimator and an estimate?
+A) An estimator is a number, and an estimate is a formula
+B) They are synonyms
+C) An estimator is a rule applied to sample data (and is a random variable); an estimate is the specific number it produces on one dataset
+D) An estimator is the true parameter, and an estimate is its sample counterpart
+ANSWER: C
+WHY: $\bar X$ is the estimator, a random variable with its own sampling distribution, while $32.25$ computed from one sample is an estimate. Option A has the two roles reversed.
+---
+Q: The estimator $s_n^2=\frac1n\sum(X_i-\bar X)^2$ has bias $-\sigma^2/n$. With $n=3$ and $\sigma^2=4$, what is its bias?
+A) $-4/3\approx-1.33$
+B) $+4/3$
+C) $-4$
+D) $0$
+ANSWER: A
+WHY: $E[s_n^2]=\sigma^2(1-\frac1n)$, so the bias is $-4/3$, meaning it systematically underestimates. Option D is the bias of the $n-1$ version, not the $n$ version.
+---
+Q: The "first data point collected" is used as an estimator of the population mean. What is the correct assessment?
+A) It is biased and consistent
+B) It is unbiased but not consistent, since its variance is the full $\sigma^2$ and does not shrink with more data
+C) It is biased and has zero variance
+D) It is the best estimator because it is unbiased
+ANSWER: B
+WHY: A single draw has expectation $\mu$, but ignoring the other data keeps the variance at $\sigma^2$ forever. Option D is the trap: unbiasedness alone does not make an estimator good.
+---
+Q: A test set of $n=25$ emails gives 22 correct, so $\hat p=0.88$. What is the estimated standard error of $\hat p$?
+A) $0.88$
+B) $0.12$
+C) $0.0042$
+D) $0.065$
+ANSWER: D
+WHY: $SE=\sqrt{\frac{0.88\cdot0.12}{25}}=\sqrt{0.004224}\approx0.065$. Option C is the variance, not the standard error.
+---
+Q: An estimator has variance $0.09/n$ and a constant bias of $0.03$. At $n=100$, what is its MSE?
+A) $0.0009$
+B) $0.0027$
+C) $0.0018$
+D) $0.03$
+ANSWER: C
+WHY: $\text{MSE}=\text{Var}+\text{Bias}^2=\frac{0.09}{100}+0.03^2=0.0009+0.0009=0.0018$. Option A counts only one of the two terms, and D confuses the bias with the MSE.
+---
+Q: A benchmark systematically leaves out a hard class of inputs, giving a bias of $+0.03$ in measured accuracy. What happens if you collect far more benchmark examples?
+A) The bias vanishes as $n\to\infty$
+B) The error floors at the bias, since more data shrinks only the variance, not the bias
+C) The estimator becomes unbiased but inconsistent
+D) The MSE grows
+ANSWER: B
+WHY: MSE $=\text{Var}+\text{Bias}^2\to\text{Bias}^2$ as the variance term vanishes. Option A is the common misconception that more data fixes unfair sampling.
+---
+Q: According to Fisher, how do you choose between two unbiased estimators of the same parameter?
+A) Choose the one with lower variance across repeated samples (the more efficient one)
+B) Choose the one with the larger variance
+C) Choose the one that is computed faster
+D) Choose whichever has the smaller bias, even though both are zero
+ANSWER: A
+WHY: Both are correct on average, so the steadier one (lowest variance) is preferred; this defines efficiency. Option B is backwards.
+---
+Q: For data close to Normal, the sample mean is preferred over the sample median as a center estimator. What explains this, and what is the caveat?
+A) The median is biased; there is no caveat
+B) The median is inconsistent; there is no caveat
+C) The mean is more robust to outliers; the caveat is that it has higher variance
+D) The mean has lower variance for Normal data; the caveat is that the median is far more robust to outliers in skewed or heavy-tailed data
+ANSWER: D
+WHY: Both are unbiased for symmetric data, but the mean varies less when data are Normal. With outliers the median's robustness can be worth its extra variance, as in the income example. Option C swaps the roles.

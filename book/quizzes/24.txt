@@ -1,0 +1,63 @@
+Q: What does the Markov property say?
+A) The next state depends on the entire history, with older states weighted less
+B) States must be visited in a fixed cyclic order
+C) The chain must eventually reach a state it can never leave
+D) The distribution of the next state depends only on the current state, not on how the chain got there
+ANSWER: D
+WHY: That is the definition of memorylessness for state sequences, encoded entirely in the transition matrix. Option A describes a process with memory, which is not a Markov chain.
+---
+Q: A Markov chain has transition matrix $T=\begin{bmatrix}0.6&0.4\\0.3&0.7\end{bmatrix}$ (rows are the current state). What is its stationary distribution?
+A) $(3/7,\ 4/7)$
+B) $(0.6,\ 0.7)$
+C) $(0.5,\ 0.5)$
+D) $(4/7,\ 3/7)$
+ANSWER: A
+WHY: Balance for state 1 gives $0.6\pi_1+0.3\pi_2=\pi_1$, so $0.3\pi_2=0.4\pi_1$ and $\pi_1=0.75\pi_2$; normalizing gives $(3/7,4/7)$. Option B just reads the diagonal, which is not a probability distribution (it does not sum to 1).
+---
+Q: You target $p(\theta)\propto e^{-\theta^2/2}$ with a symmetric random-walk Metropolis-Hastings sampler. You are at $\theta=0$ and propose $\theta'=1$. What is the probability of accepting the move?
+A) 1, since a symmetric proposal is always accepted
+B) 0.39
+C) 0.61
+D) 0.5
+ANSWER: C
+WHY: The ratio is $e^{-1/2}/e^{0}=e^{-0.5}\approx0.607$, which is below 1, so you accept with that probability. Option A mistakes the symmetry of the proposal for acceptance; downhill moves are only accepted sometimes.
+---
+Q: A Monte Carlo estimate has standard error proportional to $1/\sqrt n$. By what factor must you increase $n$ to make the error 10 times smaller?
+A) 10
+B) 100
+C) 1000
+D) $\sqrt{10}\approx3.2$
+ANSWER: B
+WHY: Error $\propto n^{-1/2}$, so a 10x smaller error needs $n$ multiplied by $10^2=100$. Option A assumes error falls linearly with $n$.
+---
+Q: Why can Metropolis-Hastings sample a Bayesian posterior without ever computing the evidence $P(\text{data})$?
+A) The evidence is always equal to 1
+B) The algorithm approximates the evidence by averaging the samples
+C) The normalizing constant is the same at both points, so it cancels in the ratio $p(\theta')/p(\theta)$
+D) The prior is chosen to be flat, which removes the evidence
+ANSWER: C
+WHY: Only the ratio of unnormalized posteriors, likelihood times prior, enters the accept/reject rule, and the constant divides out. A flat prior does not remove the evidence, and it is not needed for the method to work.
+---
+Q: A Metropolis-Hastings variant accepts only uphill moves and rejects every downhill proposal. What goes wrong?
+A) Nothing, it converges faster
+B) It always rejects the first move
+C) The acceptance ratio becomes undefined
+D) It climbs to a peak and sticks there, so its stationary distribution is not the target and low-density regions are never visited
+ANSWER: D
+WHY: Occasional downhill acceptance (with probability equal to the ratio) is what balances probability flow and makes the target stationary. Without it the chain behaves like hill climbing and misrepresents the distribution.
+---
+Q: For the weather chain, a friend says the long-run fraction of sunny days depends heavily on whether day 1 was sunny. What is the correct response?
+A) Correct, a chain remembers its start forever
+B) For a chain like the weather example, the long-run fractions converge to the stationary distribution ($2/3$ sunny) regardless of the starting state
+C) Correct, but only if the first day was rainy
+D) Wrong, because the long-run fraction is always 50%
+ANSWER: B
+WHY: Solving $\pi T=\pi$ for $T=\begin{bmatrix}0.8&0.2\\0.4&0.6\end{bmatrix}$ gives $\pi_{\text{Sunny}}=0.4/(0.2+0.4)=2/3$ whatever the start. Option D mistakes "two states" for "equal split".
+---
+Q: In the weather chain $T=\begin{bmatrix}0.8&0.2\\0.4&0.6\end{bmatrix}$ (Sunny, Rainy), today is Sunny. What is the probability that the day after tomorrow is Rainy?
+A) 0.20
+B) 0.40
+C) 0.28
+D) 0.36
+ANSWER: C
+WHY: Sum over tomorrow's weather: $0.8\cdot0.2+0.2\cdot0.6=0.16+0.12=0.28$. Option A is the one-step probability, which ignores the second transition.

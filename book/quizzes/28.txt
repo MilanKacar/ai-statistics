@@ -1,0 +1,63 @@
+Q: With $\bar\alpha_t=0.36$, a clean value $x_0=5$ and sampled noise $\varepsilon=1$, what is $x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\varepsilon$?
+A) 3.8
+B) 2.8
+C) 1.8
+D) 5.64
+ANSWER: A
+WHY: $\sqrt{0.36}=0.6$ and $\sqrt{1-0.36}=\sqrt{0.64}=0.8$, so $x_t=0.6\cdot5+0.8\cdot1=3.8$. Option D uses $\bar\alpha_t$ and $1-\bar\alpha_t$ without the square roots.
+---
+Q: Let $x_0$ have variance 1 and be independent of $\varepsilon\sim N(0,1)$, and let $\bar\alpha_t=0.81$. What is $\text{Var}(x_t)$ for $x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\varepsilon$?
+A) $0.9+0.436=1.336$
+B) $0.9$
+C) $1.0$
+D) $1.9$
+ANSWER: C
+WHY: Using $\text{Var}(aX)=a^2\text{Var}(X)$: $0.81\cdot1+0.19\cdot1=1$. This is the point of the square-root coefficients, since they conserve variance; option A wrongly adds standard deviations instead of variances.
+---
+Q: What does the DDPM network $\varepsilon_\theta(x_t,t)$ actually learn to output?
+A) The density $p(x_0)$ of the data
+B) The label of the image
+C) The next pixel in raster order
+D) The noise that was added to produce $x_t$, trained by mean-squared-error regression
+ANSWER: D
+WHY: The loss is $\|\varepsilon-\varepsilon_\theta(x_t,t)\|^2$, plain regression onto the known noise, which is equivalent to Gaussian maximum likelihood and to estimating the score. It does not output a density, which is intractable in high dimensions.
+---
+Q: A colleague says "a diffusion model learns the data density $p(x)$ directly and outputs it for any image." What is the correct statement?
+A) That is exactly right
+B) It learns a regression target (noise or score) and generates by running the reverse chain; it never needs to evaluate $p(x)$ directly
+C) It learns only the mean of the data
+D) It learns a classifier of real versus fake
+ANSWER: B
+WHY: Score matching lets you fit $\nabla_x\log p(x)$ without knowing $p(x)$ or its normalizing constant, and sampling uses that gradient. Option C is too weak: the model learns how to move from noise to full data samples.
+---
+Q: Why does the forward process use many tiny noise steps rather than one huge jump to near-pure noise?
+A) A huge jump would make the forward process non-Markov
+B) Tiny steps use less memory
+C) A huge jump cannot be written in closed form
+D) The reverse of a tiny Gaussian step is approximately Gaussian and easy to learn, while the reverse of a huge jump is complicated and multimodal
+ANSWER: D
+WHY: For small $\beta_t$, $q(x_{t-1}\mid x_t)$ is close to Gaussian so a simple network can model it. Option C is wrong: the closed-form jump $x_t=\sqrt{\bar\alpha_t}x_0+\dots$ works for any $t$, but learning its reverse in one shot is the hard part.
+---
+Q: Using $s_\theta(x_t)\approx-\varepsilon_\theta/\sqrt{1-\bar\alpha_t}$, what is the score estimate when the predicted noise is $\varepsilon_\theta=0.6$ and $\bar\alpha_t=0.64$?
+A) $-1.0$
+B) $+1.0$
+C) $-0.36$
+D) $-0.6$
+ANSWER: A
+WHY: $\sqrt{1-0.64}=0.6$, so $s=-0.6/0.6=-1.0$, meaning density increases toward smaller $x$. Option D forgets to divide by the noise scale.
+---
+Q: A guided diffusion model predicts $\varepsilon_\theta(x_t,\varnothing)=0.2$ and $\varepsilon_\theta(x_t,c)=0.5$. With guidance weight $w=3$, what is the classifier-free-guided estimate $\hat\varepsilon$?
+A) 1.5
+B) 1.1
+C) 0.5
+D) 0.8
+ANSWER: B
+WHY: $\hat\varepsilon=0.2+3(0.5-0.2)=0.2+0.9=1.1$, an extrapolation beyond the conditional prediction. Option A multiplies the conditional prediction by $w$ instead of the difference.
+---
+Q: In Langevin dynamics $x\leftarrow x+\tfrac{\eta}{2}\nabla_x\log p(x)+\sqrt{\eta}\,\varepsilon$, why is the noise term $\sqrt{\eta}\,\varepsilon$ included?
+A) To make the step size smaller
+B) To compute the gradient more accurately
+C) To keep the walk exploring instead of collapsing onto a single density peak, so samples cover the whole distribution
+D) To normalize the density
+ANSWER: C
+WHY: Without noise this is deterministic gradient ascent on density, which converges to a mode; the injected randomness turns it into MCMC whose samples follow $p$. The gradient term is the drift and does not depend on the noise.

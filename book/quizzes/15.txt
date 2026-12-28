@@ -1,0 +1,63 @@
+Q: What does a coefficient $\beta_j$ in a multiple regression mean?
+A) The change in $y$ for a one-unit increase in $x_j$, regardless of other variables
+B) The correlation between $x_j$ and $y$
+C) The expected change in $y$ for a one-unit increase in $x_j$, holding the other predictors fixed
+D) The share of variance explained by $x_j$ alone
+ANSWER: C
+WHY: Each coefficient is a partial effect, adjusted for the other predictors. It can differ in size and even in sign from the simple-regression slope.
+---
+Q: The normal equations give $\hat\beta=(X^TX)^{-1}X^Ty$. When does this fail?
+A) When $n$ is larger than the number of predictors
+B) When predictors are perfectly collinear, so $X^TX$ is not invertible
+C) When the predictors are measured in different units
+D) When $y$ has a non-zero mean
+ANSWER: B
+WHY: Perfectly collinear columns make $X^TX$ singular, so no unique solution exists. Different units are fine since the coefficients simply rescale.
+---
+Q: Why can a confounder reverse the sign of a relationship, as in Simpson's Paradox?
+A) Pooling groups with different baselines mixes group effects into the slope, while a model including the group variable separates them
+B) Because $R^2$ always increases when variables are added
+C) Because regression coefficients are random
+D) Because sample sizes are unequal across groups
+ANSWER: A
+WHY: The pooled trend can reflect differences between groups rather than the within-group relationship. Adding the grouping variable controls for it, and the within-group sign can be opposite.
+---
+Q: A fitted model is $\hat y=10+2x_1-3x_2$. What is the prediction at $x_1=4,\ x_2=1$?
+A) $21$
+B) $9$
+C) $12$
+D) $15$
+ANSWER: D
+WHY: $10+2\cdot4-3\cdot1=15$. Adding the second term instead of subtracting it would give $21$.
+---
+Q: $R^2=0.80$, $n=30$, $p=5$ predictors. What is the adjusted $R^2$?
+A) $\approx0.758$
+B) $0.80$
+C) $0.795$
+D) $0.667$
+ANSWER: A
+WHY: $1-(1-R^2)\frac{n-1}{n-p-1}=1-0.2\cdot\frac{29}{24}\approx0.758$. It is lower than $R^2$ because it penalizes the five predictors.
+---
+Q: With $n=50$ observations and $p=4$ predictors plus an intercept, how many residual degrees of freedom does the model have?
+A) $46$
+B) $45$
+C) $50$
+D) $44$
+ANSWER: B
+WHY: Five parameters are estimated, so df $=n-p-1=50-4-1=45$. Using $n-p$ forgets the intercept.
+---
+Q: TRAP: You add a pure-noise predictor to a regression. What happens to $R^2$ on the training data?
+A) It decreases, because the noise adds error
+B) It stays exactly the same
+C) It becomes negative
+D) It does not decrease, and typically increases slightly
+ANSWER: D
+WHY: With extra freedom OLS can always fit at least as well, so training $R^2$ never goes down. That is why adjusted $R^2$ or held-out data is needed to judge a model.
+---
+Q: TRAP: A predictor has the largest coefficient in the model. Does that mean it is the most important?
+A) Yes, a larger coefficient always means greater importance
+B) Yes, but only if the intercept is zero
+C) Not necessarily, because coefficient size depends on the units of the predictor; standardizing makes comparisons fairer
+D) No, because coefficients are always the same size
+ANSWER: C
+WHY: Measuring $x$ in meters instead of millimeters changes its coefficient by a factor of 1000 without changing the model. Compare standardized coefficients or effects over realistic ranges.

@@ -1,0 +1,63 @@
+Q: A game pays a net $+9$ with probability $0.2$ and a net $-2$ with probability $0.8$. What is the expected net profit per play?
+A) $+0.20$
+B) $-0.20$
+C) $+3.50$
+D) $+1.80$
+ANSWER: A
+WHY: $E=9(0.2)+(-2)(0.8)=1.8-1.6=0.2$. Option D computes only the winning part and forgets the expected loss.
+---
+Q: A loss $X$ equals $1$ with probability $0.1$, $2$ with probability $0.6$, and $5$ with probability $0.3$. What is $\text{Var}(X)$?
+A) $10.0$
+B) $2.16$
+C) $7.84$
+D) $2.8$
+ANSWER: B
+WHY: $E[X]=2.8$ and $E[X^2]=0.1+2.4+7.5=10.0$, so $\text{Var}=10.0-2.8^2=2.16$. Option A is $E[X^2]$, which forgets to subtract $(E[X])^2$.
+---
+Q: $\text{Var}(X)=4$. What is $\text{Var}(3X+5)$?
+A) $17$
+B) $12$
+C) $36$
+D) $41$
+ANSWER: C
+WHY: $\text{Var}(aX+b)=a^2\text{Var}(X)=9\cdot4=36$; the shift $b$ does not change spread. Option D wrongly adds the constant to the variance.
+---
+Q: $\text{Cov}(X,Y)=6$, $\sigma_X=2$ and $\sigma_Y=4$. What is the correlation $\rho$?
+A) $3$
+B) $1.5$
+C) $0.5$
+D) $0.75$
+ANSWER: D
+WHY: $\rho=\frac{6}{2\cdot4}=0.75$. Option A divides by only one standard deviation, which is not scale-free and can exceed 1, which is impossible for a correlation.
+---
+Q: $X$ and $Y$ are dependent random variables. Which statement about $E[X+Y]$ is true?
+A) $E[X+Y]=E[X]+E[Y]$ still holds
+B) $E[X+Y]=E[X]+E[Y]+\text{Cov}(X,Y)$
+C) It cannot be computed without independence
+D) $E[X+Y]=E[X]E[Y]$
+ANSWER: A
+WHY: Linearity of expectation holds with or without independence. Option B describes something that is true for the variance of a sum, a likely confusion.
+---
+Q: $X$ is uniform on $[-1,1]$ and $Y=X^2$. The correlation is about $0$. What follows?
+A) $X$ and $Y$ are independent
+B) There is no linear relationship, yet $Y$ is completely determined by $X$ non-linearly
+C) The covariance formula must be wrong
+D) $Y$ carries no information about $X$
+ANSWER: B
+WHY: Symmetry makes $\text{Cov}(X,X^2)=E[X^3]=0$, but $Y$ is a deterministic function of $X$. Zero correlation means no linear relation, not independence (option A).
+---
+Q: A rookie athlete has a spectacular season and then a more average second season. What does the chapter say is the most likely explanation?
+A) The athlete lost skill
+B) Genetics pulls values downward
+C) Part of the first season was luck, and luck does not repeat, so performance regresses toward the mean
+D) Correlation proves the second season caused the decline
+ANSWER: C
+WHY: An extreme observation selects for lucky noise as well as skill, and the noise does not carry over, which is Galton's regression to the mean. Option A treats the drop as a causal change in skill, which is the trap.
+---
+Q: Height and weight are measured, and the heights are converted from meters to centimeters. What happens?
+A) Both covariance and correlation change by 100
+B) Neither changes
+C) Correlation changes by 100, covariance stays the same
+D) Covariance changes by a factor of 100, correlation stays the same
+ANSWER: D
+WHY: Covariance carries the units of both variables, whereas dividing by both standard deviations cancels them, so $\rho$ is scale-free. Option C reverses the roles.

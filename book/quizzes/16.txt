@@ -1,0 +1,63 @@
+Q: A model has very low training error but much higher validation error. What is the likely diagnosis?
+A) High bias (underfitting)
+B) Too much regularization
+C) Irreducible noise only
+D) High variance (overfitting)
+ANSWER: D
+WHY: A large train-validation gap means the model fits idiosyncrasies of the training sample. High bias would show high error on both sets.
+---
+Q: What does the bias-variance decomposition say about expected squared error?
+A) It equals bias$^2$ + variance + irreducible noise
+B) It equals bias + variance
+C) It equals bias$^2$ $\times$ variance
+D) It equals variance minus noise
+ANSWER: A
+WHY: The expected test error splits into three additive parts: systematic error (squared), sensitivity to the training sample, and noise no model can remove. Bias enters squared, not linearly.
+---
+Q: What is the key difference between ridge (L2) and lasso (L1) regularization?
+A) Ridge sets coefficients to zero, lasso does not
+B) Lasso can set coefficients exactly to zero (sparsity), while ridge shrinks them smoothly toward zero
+C) They are the same penalty with different names
+D) Ridge increases variance, lasso reduces it
+ANSWER: B
+WHY: The L1 penalty has a corner at zero, which produces sparse solutions, whereas the L2 penalty only shrinks. Both reduce variance at the cost of added bias.
+---
+Q: A model has bias $=2$, variance $=3$ and noise variance $=1$. What is the expected squared error?
+A) $6$
+B) $10$
+C) $8$
+D) $4$
+ANSWER: C
+WHY: $\text{bias}^2+\text{var}+\text{noise}=4+3+1=8$. Using bias unsquared gives $6$.
+---
+Q: One-feature ridge: $\sum x_iy_i=20$, $\sum x_i^2=10$. The OLS slope is $2$. What is the ridge slope for $\lambda=10$?
+A) $2$
+B) $1$
+C) $0.5$
+D) $4$
+ANSWER: B
+WHY: $\hat\beta=\frac{\sum xy}{\sum x^2+\lambda}=\frac{20}{20}=1$, a shrinkage of the OLS slope of $2$ by half. A negative result is impossible because $\lambda$ goes in the denominator.
+---
+Q: In 5-fold cross-validation with $1000$ points, how many points are used to train in each fold?
+A) $200$
+B) $1000$
+C) $500$
+D) $800$
+ANSWER: D
+WHY: Each fold holds out $1000/5=200$ points for validation and trains on the remaining $800$. Every point is used for validation exactly once.
+---
+Q: TRAP: Since regularization reduces overfitting, is a larger $\lambda$ always better?
+A) Yes, a larger $\lambda$ always lowers test error
+B) Yes, until the training error reaches zero
+C) No; too large a $\lambda$ pushes coefficients toward zero and causes underfitting (high bias)
+D) No, because $\lambda$ only affects the training error
+ANSWER: C
+WHY: Validation error is U-shaped in $\lambda$: variance falls but bias rises. Regularization does not reduce training error either; it typically increases it.
+---
+Q: TRAP: You tune hyperparameters on the test set and report the best test score. What is wrong?
+A) The test set is no longer independent, so the score is optimistically biased; use a separate validation set or cross-validation
+B) Nothing, test data are meant for tuning
+C) The score is pessimistically biased
+D) The test score is exact because it is held out
+ANSWER: A
+WHY: Choosing the best of many configurations on the test data fits that noise, just like p-hacking. Keep the test set for a single final evaluation.

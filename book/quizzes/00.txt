@@ -1,0 +1,39 @@
+Q: Why do statisticians work with the log-likelihood (a sum of logs) instead of the likelihood itself (a product of many per-point probabilities)?
+A) Logs make every probability larger, so the model fits better
+B) A product of many small numbers underflows to zero on a computer, while a sum of logs is stable and easy to differentiate
+C) Logs change which model fits best, in a way that is more accurate
+D) The product of probabilities is not defined for more than 10 data points
+ANSWER: B
+WHY: Since $\log(a\cdot b)=\log a+\log b$, the product becomes a sum with the same ranking of models. Option C is the tempting one, but the log is monotonic and does not change which model wins; it only fixes the arithmetic.
+---
+Q: The derivative of $f(x)=x^2$ is $f'(x)=2x$. At $x=5$, about how many times faster than the input nudge does $f$ increase?
+A) 5
+B) 25
+C) 2
+D) 10
+ANSWER: D
+WHY: The slope is $f'(5)=2\cdot 5=10$. Option B confuses the function value $f(5)=25$ with its slope.
+---
+Q: Which of these identities is correct?
+A) $\log(a\times b)=\log a+\log b$
+B) $\log(a+b)=\log a+\log b$
+C) $\log(a^b)=\log a\cdot\log b$
+D) $\log(a\times b)=\log a\times\log b$
+ANSWER: A
+WHY: Logs turn products into sums, and $\log(a^b)=b\log a$. Option B is the common mistake: logs do not distribute over addition.
+---
+Q: You multiply 500 independent probabilities, each equal to $0.5$. Instead, you add their natural logs. About what value do you get?
+A) $-250$
+B) $-0.69$
+C) $-1000$
+D) $-346.6$
+ANSWER: D
+WHY: $500\ln 0.5=-500\ln 2\approx-346.6$, an ordinary number, whereas $0.5^{500}\approx10^{-151}$ is too small to be stored reliably in floating point. Option A would be $500\times 0.5$ with a sign, which ignores the log.
+---
+Q: In the book's "ML renames statistics" map, which statistical idea does **regularization** correspond to?
+A) A prior belief that penalizes complexity
+B) The sample mean of the loss
+C) A confidence interval around the loss
+D) A larger training set
+ANSWER: A
+WHY: The chapter says regularization is a disguised prior belief (or a penalty on the estimator). It does not enlarge the data (D) or summarize the loss (B).

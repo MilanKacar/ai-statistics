@@ -1,0 +1,63 @@
+Q: A team reports "test accuracy is 0.91" for their model. In the population/sample vocabulary of this chapter, what is 0.91?
+A) A parameter, because it is a true fact about the model
+B) A statistic computed from a sample, used to estimate the unknown population accuracy
+C) The population accuracy, since the test set is held out
+D) A Greek-letter quantity, $\mu$
+ANSWER: B
+WHY: The test set is only a sample, so 0.91 is a statistic (like $\bar{x}$) estimating the unobservable true accuracy. Option C is the trap: a held-out test set is still just a sample.
+---
+Q: Ten employees have true mean age $\mu=34.1$. A random sample of four has ages $25,28,31,45$. What is the estimation error $\bar{x}-\mu$?
+A) $-1.85$
+B) $+1.85$
+C) $-2.0$
+D) $0$
+ANSWER: A
+WHY: $\bar{x}=129/4=32.25$, so $\bar{x}-\mu=32.25-34.1=-1.85$. Option B has the sign backwards, which matters because the sample underestimates.
+---
+Q: Encoding "small/medium/large" as $1/2/3$ and feeding it to a model as a numeric feature implicitly claims what?
+A) That the feature is nominal
+B) That the feature has no order
+C) That the feature is the dependent variable
+D) That the gap from small to medium equals the gap from medium to large
+ANSWER: D
+WHY: Treating an ordinal variable as a plain number assumes equal spacing between levels, which is a statistical claim that may be false. It does not remove the order (B); it adds a spacing assumption.
+---
+Q: A sample of 5 latencies is $60,58,52,49,61$ ms. The true mean is $\mu=54$ ms. What is the sample mean?
+A) 52.2 ms
+B) 54 ms
+C) 56 ms
+D) 58 ms
+ANSWER: C
+WHY: $(60+58+52+49+61)/5=280/5=56$ ms, which overestimates $\mu$ by 2 ms. Option B is the tempting one only because you know $\mu$; a sample mean need not equal it.
+---
+Q: Laplace estimated the population of France by counting people fully in a few regions. What played the role of the "statistic" in his method?
+A) The ratio of population to births computed in the sampled regions
+B) The whole population of France
+C) The national count of births
+D) The church baptism registries
+ANSWER: A
+WHY: The sampled regions were the sample, France was the population, and the region-level population-to-births ratio was the statistic, scaled up by the nationwide birth count. The birth count (C) was known everywhere, so it is not an estimate.
+---
+Q: You survey **all 10** employees in the small team instead of 4. Is $\bar{x}$ still a random quantity depending on which people you happened to draw?
+A) Yes, it still varies from survey to survey
+B) Yes, because $\bar{x}$ is always random
+C) No, it equals the population mean $\mu$ exactly, since there is no sampling left
+D) No, but only if the ages are all different
+ANSWER: C
+WHY: A full census has no sampling variability, so the statistic coincides with the parameter. The randomness of $\bar{x}$ comes from drawing a subset, not from the symbol itself.
+---
+Q: Which variable type does a 1 to 5 star rating belong to, and what does that allow?
+A) Continuous; any arithmetic is fine
+B) Nominal; only counting frequencies
+C) Discrete numeric; gaps are always equal
+D) Ordinal; you can say higher or lower, but not assume equal gaps between levels
+ANSWER: D
+WHY: Star ratings have an order but unclear spacing, so the gap from 1 to 2 stars need not equal that from 4 to 5. Option C is tempting because the labels look like integers.
+---
+Q: A model trained on last year's traffic is deployed on this year's inputs, whose distribution has changed. In this chapter's language, what has happened?
+A) The sample size has increased
+B) The offline validation statistic no longer estimates the population the model now faces
+C) The sample and population have been swapped
+D) The model's parameters have become statistics
+ANSWER: B
+WHY: Distribution shift reopens the sample/population gap: the validation set sampled the old population, not the new one. Collecting more of the old data (A) would not fix it.

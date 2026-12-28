@@ -1,0 +1,63 @@
+Q: What is the difference between $P(Y\mid X=x)$ and $P(Y\mid do(X=x))$?
+A) None, they are the same notation
+B) The first filters the observed population with $X=x$; the second describes a world where $X$ is set to $x$ for everyone, cutting arrows into $X$
+C) The second uses more data
+D) The first is causal and the second is predictive
+ANSWER: B
+WHY: Conditioning observes who happens to have $X=x$, while $do$ intervenes and breaks $X$'s usual causes. They coincide only without confounding.
+---
+Q: Why does randomizing treatment make $P(Y\mid do(X))=P(Y\mid X)$?
+A) The coin flip causes $X$ but has no other path to $Y$, so no backdoor paths remain
+B) It removes noise from $Y$
+C) It increases the sample size
+D) It ensures the treatment effect is positive
+ANSWER: A
+WHY: Randomness is the only cause of $X$, so confounders cannot influence who is treated. Randomization does not change the size or sign of the effect (D).
+---
+Q: Confounder $Z$ has $P(Z{=}1)=0.6$. Observed: $P(Y{=}1\mid X{=}1,Z{=}1)=0.8$ and $P(Y{=}1\mid X{=}1,Z{=}0)=0.5$. What is $P(Y{=}1\mid do(X{=}1))$ via backdoor adjustment?
+A) 0.62
+B) 0.65
+C) 0.80
+D) 0.68
+ANSWER: D
+WHY: $0.8\cdot0.6+0.5\cdot0.4=0.48+0.20=0.68$. Option B takes an unweighted average of the two strata, ignoring $P(Z)$.
+---
+Q: Pooled data: drug group recovered $490/700$; no-drug group recovered $855/1050$. What is the naive recovery-rate difference (drug minus no drug)?
+A) $+0.114$
+B) $-0.05$
+C) $-0.114$
+D) $+0.057$
+ANSWER: C
+WHY: $490/700=0.700$ and $855/1050\approx0.814$, so the difference is $\approx-0.114$. The chapter's point is that the within-age strata show a benefit, so the naive sign is misleading.
+---
+Q: In a causal graph $X\to C\leftarrow Y$ with $X$ and $Y$ independent, what happens if you condition on the collider $C$?
+A) Nothing changes
+B) A spurious association between $X$ and $Y$ appears
+C) The association between $X$ and $Y$ is removed
+D) The effect of $X$ on $Y$ becomes identified
+ANSWER: B
+WHY: Selecting on a common effect (e.g. only studying famous people) opens a path between independent causes. Conditioning on a confounder is what removes association (C).
+---
+Q: **Trap:** "To estimate the total effect of exercise on heart health, adjust for fitness, since fitness is related to both." Exercise $\to$ Fitness $\to$ Heart health. What is wrong?
+A) Fitness is a mediator on the causal path, so adjusting for it blocks part of the effect you want to measure
+B) Nothing; always adjust for everything
+C) Fitness is a collider
+D) Fitness is an instrumental variable
+ANSWER: A
+WHY: A chain's middle variable carries the effect forward; conditioning on it removes the indirect effect. The backdoor criterion forbids adjusting for descendants of $X$.
+---
+Q: **Trap:** In the hospital example, every age group shows the drug helping, yet the pooled data shows it hurting. What is the best explanation?
+A) The data must be wrong
+B) Random noise in small samples only
+C) The drug is harmful in a hidden subgroup
+D) Simpson's paradox: age confounds treatment (treated patients were mostly older and sicker), so pooling mixes the groups
+ANSWER: D
+WHY: Reversal occurs when the treated group has a very different confounder mix, and it is fixed by stratifying or standardizing. It is a property of unadjusted averaging, not an error in the data (A).
+---
+Q: Which criterion must a valid adjustment set $Z$ satisfy under the backdoor criterion?
+A) It contains all variables measured in the study
+B) It contains only descendants of $Y$
+C) It contains no descendant of $X$ and blocks every backdoor path from $X$ to $Y$
+D) It must include the outcome $Y$
+ANSWER: C
+WHY: Conditioning on descendants of $X$ can block effect paths or open collider paths, so they are excluded. "Adjust for everything" (A) is exactly the mistake colliders punish.

@@ -1,0 +1,63 @@
+Q: In what sense is attention a "weighted average" like an expectation?
+A) The weights are fixed constants set before training
+B) The weights can be negative, so it is a signed combination
+C) The weights are only defined for the first token
+D) The weights $a_j\ge0$ sum to 1, forming a distribution over tokens, and the output $\sum_j a_jv_j$ averages the values with them
+ANSWER: D
+WHY: This mirrors $E[f(X)]=\sum_xP(x)f(x)$, except the weights are computed from the data for each query. Softmax makes them non-negative, so option B is wrong.
+---
+Q: A query has raw (already scaled) scores $(0,0,2)$ against three tokens. What attention weight does the third token get?
+A) 0.67
+B) 0.79
+C) 0.50
+D) 0.11
+ANSWER: B
+WHY: $a_3=\frac{e^2}{e^0+e^0+e^2}=\frac{7.389}{9.389}\approx0.787$. Option A treats the scores as plain proportions ($2/(0+0+2)$-style thinking), but the exponential makes the largest score dominate differently.
+---
+Q: Query and key coordinates are independent with mean 0 and variance 1, and $d=64$. What is $\text{Var}(q\cdot k)$ before any scaling, and what does dividing by $\sqrt d$ do?
+A) 64; dividing by $\sqrt{64}=8$ brings the variance to 1
+B) 8; dividing by 8 brings the variance to 1/8
+C) 1; dividing by 8 brings it to 1/64
+D) 64; dividing by 8 brings it to 8
+ANSWER: A
+WHY: The dot product is a sum of $d$ independent variance-1 terms, so the variance is $d=64$; scaling the score by $1/8$ multiplies variance by $1/64$, giving 1. Option D forgets that variance scales with the square of the constant.
+---
+Q: Attention weights over two tokens are $0.25$ and $0.75$, and the (scalar) values are $4$ and $8$. What is the attention output?
+A) 6
+B) 5
+C) 7
+D) 8
+ANSWER: C
+WHY: $0.25\cdot4+0.75\cdot8=1+6=7$. The plain mean of the values (6, option A) ignores the weights.
+---
+Q: A single attention head with no positional encoding sees "dog bites man" versus "man bites dog". What happens?
+A) It automatically learns the order from token identity
+B) It gives the same result for both orderings, because a weighted sum does not depend on the order of its terms
+C) It outputs 0 for both
+D) It attends only to the first token
+ANSWER: B
+WHY: Permuting the tokens only permutes the summands, so without position information the set of keys and values is the same. Positional encodings add a position-dependent vector to restore order.
+---
+Q: Why does the transformer divide scores by $\sqrt d$?
+A) It makes the model run faster
+B) It is only a stylistic convention
+C) It forces attention to be uniform
+D) It keeps the score variance near 1 so softmax does not saturate into near one-hot weights with vanishing gradients
+ANSWER: D
+WHY: Unscaled dot products have variance $d$, so for large $d$ softmax becomes saturated and its gradients are tiny. It is a statistical variance correction, not decoration.
+---
+Q: What relationship does the chapter draw between attention and classical statistics?
+A) Attention is Nadaraya-Watson kernel regression: a similarity-weighted average of values, with the similarity learned via $q\cdot k$
+B) Attention is a t-test between tokens
+C) Attention is PCA applied to tokens
+D) Attention is unrelated to any classical estimator
+ANSWER: A
+WHY: Nadaraya-Watson predicts $\hat f(x)=\sum_j w_j(x)y_j$ with normalized kernel weights, which is the same form as attention. PCA uses eigenvectors of a covariance matrix and does not compute a weighted mean of values.
+---
+Q: You divide the attention scores by a temperature $T=2$ before softmax. What happens to the attention distribution?
+A) It becomes sharper (lower entropy)
+B) It is unchanged, since softmax is scale invariant
+C) It becomes flatter (higher entropy), because score gaps shrink
+D) The weights no longer sum to 1
+ANSWER: C
+WHY: Halving the score gaps pushes the weights toward a uniform average; softmax is invariant to adding a constant, not to multiplying by a constant (B). Weights always sum to 1 by construction.

@@ -85,6 +85,8 @@ PARTS = [
     ("Part V - The Statistical Frontier of Modern AI", range(27, 28)),
     ("Part VI - Advanced AI Algorithms: The Statistical Engine Room", range(28, 37)),
     ("Part VII - Aligning AI With Human Preferences: The Statistics of RLHF", range(37, 40)),
+    ("Part VIII - Uncertainty, Evaluation and Decisions", range(40, 46)),
+    ("Part IX - The Quant Track", range(46, 48)),
 ]
 
 PAGE_SHELL = """<!doctype html>
@@ -317,6 +319,7 @@ live, interactive module built right into the text wherever a concept benefits f
 watch the math recompute. Select any text to highlight it or leave yourself a note (saved locally in this
 browser) - click the 📒 My Notes button any time to review everything you've marked.</p>
 <p data-bid="idx2">New here? Start with <b>Chapter 0</b> at the top of the sidebar.</p>
+<p data-bid="idx3">Every chapter ends with a <b>quiz</b> (instant feedback, saved best score). Animated labs sit inside the chapters. When you want to train for quantitative interviews, open the <a href="problems.html"><b>Probability Problem Bank</b></a>: hundreds of problems with progressive hints and full solutions. Formulas wrap onto several lines, so nothing needs sideways scrolling on a phone.</p>
 """
     sidebar_parts = build_sidebar(titles, md_files, current_fname=None, chapter_href_prefix="chapters/")
     index_page = PAGE_SHELL.format(title="Statistics for AI", body=welcome_body, root="", chapter_id="__index__",

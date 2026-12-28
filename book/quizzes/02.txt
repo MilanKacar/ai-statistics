@@ -1,0 +1,63 @@
+Q: Which statement correctly describes what mean and median minimize?
+A) Mean minimizes total absolute distance; median minimizes squared distance
+B) Both minimize total squared distance
+C) Mean minimizes total squared distance; median minimizes total absolute distance
+D) Mean minimizes the range; median minimizes the IQR
+ANSWER: C
+WHY: Setting $\frac{d}{dc}\sum(x_i-c)^2=0$ gives $c=\bar{x}$, while the absolute-error version gives the median. Option A swaps them, which is a common mix-up.
+---
+Q: For the values $2,4,4,4,5,5,7,9$, what is the **sample** variance $s^2$ (dividing by $n-1$)?
+A) 4
+B) 4.571
+C) 32
+D) 2.138
+ANSWER: B
+WHY: The mean is 5, the squared deviations sum to 32, so $s^2=32/7\approx4.571$. Option A is the population variance (divide by 8), and D is the sample standard deviation.
+---
+Q: Latencies are $10,12,14,16,18$ ms and then a $1000$ ms request is added. What is the new median?
+A) 178.3 ms
+B) 14 ms
+C) 16 ms
+D) 15 ms
+ANSWER: D
+WHY: With six values the median is the average of the middle two, $(14+16)/2=15$. Option A is the new mean ($1070/6$), which the outlier ruined while the median barely moved.
+---
+Q: A sample has $Q_1=11$ and $Q_3=17$. Using the $1.5\times\text{IQR}$ rule, what is the upper outlier fence?
+A) 23
+B) 26
+C) 28
+D) 32
+ANSWER: B
+WHY: $\text{IQR}=6$, so the fence is $Q_3+1.5\cdot 6=17+9=26$. Option A would use $1\times$IQR instead of $1.5\times$.
+---
+Q: A student proposes measuring spread as the average of raw deviations $\frac1n\sum(x_i-\bar{x})$. What is wrong with this?
+A) It is always exactly zero, because positive and negative deviations cancel around the mean
+B) It is always larger than the true spread
+C) It cannot be computed for even $n$
+D) It is only zero when the data is symmetric
+ANSWER: A
+WHY: The mean is the balance point, so deviations sum to zero for any dataset. Option D is tempting, but symmetry is not required.
+---
+Q: A dataset is right-skewed, such as incomes with a few very large values. Which relation between mean and median do you expect?
+A) Mean is greater than median, since the long right tail pulls the mean up
+B) Mean is less than median
+C) Mean equals median
+D) Mean and median cannot be compared for skewed data
+ANSWER: A
+WHY: The mean uses the magnitude of extreme values, the median only position, so the tail raises the mean (the chapter's income example: 227k vs 35k). Option B describes left skew.
+---
+Q: Why does the sample variance divide by $n-1$ instead of $n$?
+A) To make the variance smaller for large datasets
+B) Because one data point is always discarded
+C) To convert variance back to the original units
+D) Because $\bar{x}$ is fit to the same sample and makes the squared deviations slightly too small, so $n-1$ corrects the bias
+ANSWER: D
+WHY: $\sum(x_i-\bar{x})^2$ is on average smaller than $\sum(x_i-\mu)^2$, and Bessel's correction makes $s^2$ unbiased. Option C is the job of the square root (standard deviation), not of $n-1$.
+---
+Q: Anscombe's Quartet consists of four datasets with identical means, variances, correlation, and regression line. What is the lesson?
+A) Correlation of a dataset is always misleading
+B) Identical summary statistics imply identical datasets
+C) Regression lines should never be fitted
+D) Summary numbers can hide completely different structure, so you should plot the data first
+ANSWER: D
+WHY: The four sets look very different when plotted (curve, outlier, and so on) even though the summaries match. Option B is exactly the misconception the example refutes.

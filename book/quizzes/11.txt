@@ -1,0 +1,63 @@
+Q: What does a 95% confidence interval mean in the frequentist framework?
+A) There is a 95% probability that the true parameter lies in this specific interval
+B) 95% of the individual data points lie inside the interval
+C) If the procedure were repeated on many samples, about 95% of the intervals it produces would contain the true parameter
+D) The sample mean has a 95% chance of equalling the true mean
+ANSWER: C
+WHY: The 95% describes the long-run coverage of the method, because the parameter is fixed and the interval is random. Saying this particular interval holds the truth with probability 95% is the classic misreading.
+---
+Q: Why do we use the $t$-distribution rather than the Normal when $\sigma$ is unknown?
+A) Estimating $\sigma$ with $s$ adds extra uncertainty, so the critical values must be larger (heavier tails), especially for small $n$
+B) Because $t$ has a narrower center than the Normal, which gives tighter intervals
+C) Because the data are no longer assumed independent
+D) Because $s$ is always larger than $\sigma$
+ANSWER: A
+WHY: The $t$ distribution has heavier tails to account for the noise in $s$, and it converges to the Normal as $n$ grows. It does not give tighter intervals, and $s$ is not systematically larger than $\sigma$.
+---
+Q: Which change makes a confidence interval for a mean narrower, all else equal?
+A) Increasing the confidence level from 95% to 99%
+B) Increasing the sample size $n$
+C) Increasing the population standard deviation
+D) Using a smaller sample but with the same $\bar x$
+ANSWER: B
+WHY: The margin is $z\sigma/\sqrt n$, which shrinks as $n$ grows. Higher confidence requires a bigger $z$ and so a wider interval.
+---
+Q: A sample of $n=36$ has $\bar x=50$ and known $\sigma=6$. What is the 95% margin of error ($z=1.96$)?
+A) $11.76$
+B) $0.33$
+C) $3.92$
+D) $1.96$
+ANSWER: D
+WHY: $SE=6/\sqrt{36}=1$, so the margin is $1.96\cdot1=1.96$. The value $11.76$ forgets to divide $\sigma$ by $\sqrt n$.
+---
+Q: To estimate a mean within $\pm2$ at 95% confidence with $\sigma=10$ ($z=1.96$), how many observations are needed at minimum?
+A) 25
+B) 97
+C) 49
+D) 96
+ANSWER: B
+WHY: $n\ge(z\sigma/E)^2=(1.96\cdot10/2)^2=96.04$, which must be rounded up to 97. Rounding down to 96 would give a margin slightly above 2.
+---
+Q: $n=100$, $\bar x=80$, $\sigma=15$. What is the 99% interval ($z=2.576$)?
+A) $[77.06,\ 82.94]$
+B) $[50.4,\ 109.6]$
+C) $[76.14,\ 83.86]$
+D) $[79.74,\ 80.26]$
+ANSWER: C
+WHY: $SE=15/10=1.5$ and the margin is $2.576\cdot1.5\approx3.86$, giving $80\pm3.86$. The interval $[77.06,82.94]$ is the 95% interval, which is too narrow for 99%.
+---
+Q: TRAP: A 95% CI for mean height is $[168,172]$ cm. Which statement is correct?
+A) It says nothing about how individual heights are spread; it only quantifies uncertainty about the mean
+B) About 95% of people are between 168 and 172 cm
+C) The true mean is within the interval with probability 0.95 for sure
+D) A new person's height will fall in it 95% of the time
+ANSWER: A
+WHY: A CI is about the parameter (the mean), not the data; individual values vary far more than the mean does (by a factor $\sqrt n$). The interval for a new observation would be a prediction interval, which is much wider.
+---
+Q: TRAP: To halve the width of a confidence interval for a mean, how much more data do you need?
+A) Twice as much
+B) Half as much
+C) Eight times as much
+D) Four times as much
+ANSWER: D
+WHY: Width scales as $1/\sqrt n$, so halving it needs $\sqrt n$ to double, meaning $n$ must quadruple. Doubling $n$ only shrinks the width by about 29%.

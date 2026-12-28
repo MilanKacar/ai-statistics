@@ -1,0 +1,63 @@
+Q: In Bayes' theorem for parameters, the posterior is proportional to what?
+A) Likelihood $\times$ prior
+B) Likelihood $+$ prior
+C) Prior divided by likelihood
+D) Likelihood alone
+ANSWER: A
+WHY: $P(\theta\mid\text{data})\propto P(\text{data}\mid\theta)P(\theta)$, with the evidence acting as a normalizing constant. The posterior combines both the data and the prior belief.
+---
+Q: How does a 95% credible interval differ from a 95% confidence interval?
+A) They are the same by definition
+B) A credible interval refers to long-run coverage; a confidence interval is a probability statement about the parameter
+C) A credible interval never uses the data
+D) A credible interval states that, given the data and prior, the parameter lies in it with probability 95%; a confidence interval refers to long-run coverage
+ANSWER: D
+WHY: Because the Bayesian treats $\theta$ as having a distribution, the statement about the parameter is direct. The frequentist statement is about the procedure over repeated samples, so the two answers are not interchangeable.
+---
+Q: What is a conjugate prior?
+A) A prior that carries no information
+B) A prior that equals the likelihood
+C) A prior such that the posterior is in the same family, giving a closed-form update (e.g. Beta for a Bernoulli likelihood)
+D) A prior chosen after seeing the data
+ANSWER: C
+WHY: Conjugacy keeps the update algebraic: Beta$(a,b)$ plus $h$ heads and $t$ tails gives Beta$(a+h,b+t)$. It is a convenience of form, not a statement about informativeness.
+---
+Q: A Beta$(2,2)$ prior for a coin's bias is updated with $7$ heads and $3$ tails. What is the posterior mean?
+A) $0.7$
+B) $9/14\approx0.643$
+C) $9/12=0.75$
+D) $0.5$
+ANSWER: B
+WHY: The posterior is Beta$(9,5)$, so its mean is $9/(9+5)\approx0.643$. The MLE is $0.7$, and the prior pulls the estimate toward $0.5$.
+---
+Q: Prior $\mathcal N(0,\,\text{variance }4)$; one observation $x=10$ with noise variance $1$. What is the posterior mean?
+A) $5$
+B) $10$
+C) $8$
+D) $2$
+ANSWER: C
+WHY: Precisions are $0.25$ (prior) and $1$ (data), so the mean is $(0.25\cdot0+1\cdot10)/1.25=8$. It lies closer to the data because the data is more precise.
+---
+Q: Beta$(1,1)$ prior and data with $3$ heads and $1$ tail. What is the posterior mean, compared with the MLE $0.75$?
+A) $0.75$, identical to the MLE
+B) $2/3\approx0.667$, shrunk toward $0.5$
+C) $0.8$, pushed away from $0.5$
+D) $0.6$
+ANSWER: B
+WHY: The posterior is Beta$(4,2)$ with mean $4/6=0.667$. The uniform prior acts like a pseudo-observation of one head and one tail, which pulls estimates toward $0.5$.
+---
+Q: TRAP: With an extremely large amount of data, what happens to the influence of a reasonable prior?
+A) It grows, since the prior is multiplied by more terms
+B) It stays fixed, so the prior always dominates
+C) It forces the posterior to be uniform
+D) It becomes negligible, and the posterior approaches the MLE
+ANSWER: D
+WHY: The likelihood contains $n$ factors while the prior contributes one, so the data swamp it. Two analysts with different priors end up with nearly the same posterior.
+---
+Q: TRAP: You observe data in two batches and update the posterior after each. How does this compare with using all the data at once?
+A) They give the same posterior, because the order of independent observations does not matter
+B) The sequential posterior is more accurate
+C) The batch posterior is more accurate
+D) The result depends on which batch came first
+ANSWER: A
+WHY: Multiplying likelihoods is commutative, so yesterday's posterior serves as today's prior with the same final result. Only the prior-times-likelihood structure matters.

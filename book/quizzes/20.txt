@@ -1,0 +1,63 @@
+Q: For a covariance matrix $\Sigma$ of $p$ variables, which statement is correct?
+A) The diagonal entries are the correlations of each variable with itself, so they are all equal to 1
+B) The diagonal entries are the variances and the matrix is symmetric
+C) The matrix is symmetric only when the variables are uncorrelated
+D) The off-diagonal entries are always positive
+ANSWER: B
+WHY: Entry $(i,i)$ is $\text{Cov}(X_i,X_i)=\text{Var}(X_i)$ and $\text{Cov}(X_i,X_j)=\text{Cov}(X_j,X_i)$ always. Option A describes a correlation matrix, not a covariance matrix; the diagonal of $\Sigma$ carries the variances' actual sizes.
+---
+Q: A dataset's covariance matrix has eigenvalues $8$, $1.5$ and $0.5$. What is the smallest number of principal components needed to explain at least 90% of the total variance?
+A) 1
+B) 3
+C) 2
+D) It cannot be determined without the eigenvectors
+ANSWER: C
+WHY: Total variance is the trace $=8+1.5+0.5=10$. PC1 explains 80%, PC1+PC2 explain $9.5/10=95\%$, so 2 components suffice; the eigenvectors are not needed.
+---
+Q: Which statement best explains why the top eigenvector of $\Sigma$ is the direction PCA keeps first?
+A) It is the direction along which the covariance matrix stretches the most, which equals the direction of maximum variance
+B) It is the direction that best predicts a target variable $y$
+C) It is the direction along which the data points are closest together
+D) It is the direction of the largest single feature value
+ANSWER: A
+WHY: For a covariance matrix, stretching along a direction corresponds to variance along it, and the largest eigenvalue is the maximum stretch. PCA is unsupervised and never looks at $y$, so option B is wrong.
+---
+Q: A covariance matrix is $\Sigma=\begin{bmatrix}5&2\\2&2\end{bmatrix}$. What fraction of the total variance does the first principal component explain?
+A) $5/7\approx 71\%$
+B) $6/8=75\%$
+C) $2/7\approx 29\%$
+D) $6/7\approx 86\%$
+ANSWER: D
+WHY: Trace $=7$ and determinant $=5\cdot2-2^2=6$, so the eigenvalues are $6$ and $1$ (they sum to 7 and multiply to 6). The ratio is $6/7\approx 86\%$; $5/7$ wrongly uses the largest diagonal entry (variance of one feature) instead of the eigenvalue.
+---
+Q: You keep the top 10 of 100 components, which explain 95% of the variance, yet test accuracy of your classifier drops. What is the most likely explanation?
+A) PCA is supervised and overfit the labels
+B) The 5% discarded variance contained class-separating directions, because PCA maximizes variance, not predictive value
+C) The eigenvalues no longer sum to the trace after truncation
+D) Principal components are correlated with each other, which breaks classifiers
+ANSWER: B
+WHY: PCA ignores $y$; a low-variance direction can still be the one that separates the classes. Option A is backwards (PCA is unsupervised) and the components are uncorrelated by construction, so D is wrong.
+---
+Q: Two variables have equal variance and zero correlation. What do the equal-density contours of their joint Normal distribution look like?
+A) Tilted ellipses at 45 degrees
+B) Straight lines
+C) Circles
+D) Thin ellipses along the x-axis
+ANSWER: C
+WHY: With $\Sigma=\sigma^2 I$ every direction has the same variance, so contours are circles. Tilted ellipses appear only when the variables are correlated, with orientation set by the eigenvectors of $\Sigma$.
+---
+Q: Explained variance ratio for a component is its eigenvalue divided by the sum of all eigenvalues. Why is that sum a legitimate "total variance"?
+A) Because eigenvalues are always probabilities that sum to 1
+B) Because the sum is the determinant, which measures volume
+C) Because it is defined that way by convention, with no mathematical reason
+D) Because the sum of eigenvalues equals the trace, and the trace of $\Sigma$ is the sum of the variances
+ANSWER: D
+WHY: $\text{tr}(\Sigma)=\sum_i\text{Var}(X_i)=\sum_i\lambda_i$, so the ratios are literal fractions of total variance. The determinant equals the product of the eigenvalues, not the sum, so B is wrong.
+---
+Q: Centered data points are $(-1,-2)$, $(0,0)$ and $(1,2)$. Using divide-by-$n$ formulas, what are $\text{Var}(X)$, $\text{Var}(Y)$ and $\text{Cov}(X,Y)$?
+A) $2/3$, $8/3$, $4/3$
+B) $1$, $4$, $2$
+C) $2/3$, $8/3$, $2/3$
+D) $2$, $8$, $4$
+ANSWER: A
+WHY: $\text{Var}(X)=(1+0+1)/3=2/3$, $\text{Var}(Y)=(4+0+4)/3=8/3$, $\text{Cov}=(2+0+2)/3=4/3$. Option B divides by $n-1=2$ instead of $n=3$, which is not the convention used in the chapter's worked example.

@@ -1,0 +1,63 @@
+Q: What is the difference between a probability and a likelihood for the same formula $f(x\mid\theta)$?
+A) They are different formulas that only agree for the Normal distribution
+B) Probability treats $\theta$ as fixed and varies the data $x$; likelihood fixes the observed data and treats $\theta$ as the variable
+C) Likelihood is always a number between 0 and 1, probability is not
+D) Likelihood is defined only for discrete data, probability only for continuous data
+ANSWER: B
+WHY: It is the same function read in two directions: fixed $\theta$ and varying $x$ gives a probability (density), fixed $x$ and varying $\theta$ gives the likelihood. Likelihood is not restricted to $[0,1]$ and is not tied to discrete data.
+---
+Q: Why do we maximize the log-likelihood instead of the likelihood itself?
+A) The log changes the location of the maximum so that it becomes unique
+B) The log makes the likelihood integrate to 1 over $\theta$
+C) The log is required because likelihoods can be negative
+D) The log turns a product over independent observations into a sum, which is easier to differentiate and numerically stable, and it has the same maximizer
+ANSWER: D
+WHY: Since $\log$ is strictly increasing, the argmax is unchanged, while $\prod f(x_i\mid\theta)$ becomes $\sum\log f(x_i\mid\theta)$. The log does not move the maximum, and likelihoods are never negative.
+---
+Q: Which loss function is exactly the negative log-likelihood of a Gaussian noise model with fixed variance?
+A) Mean squared error
+B) Mean absolute error
+C) Hinge loss
+D) Cross-entropy
+ANSWER: A
+WHY: With $y\sim\mathcal N(f(x),\sigma^2)$, $-\log L=\sum\frac{(y_i-f(x_i))^2}{2\sigma^2}+\text{const}$, which is MSE up to scaling. Cross-entropy is the analogue for Bernoulli/categorical outcomes.
+---
+Q: Waiting times $2,3,5$ minutes are modelled as Exponential($\lambda$). What is the MLE $\hat\lambda$?
+A) $3.33$
+B) $0.5$
+C) $0.3$
+D) $10$
+ANSWER: C
+WHY: The MLE is $\hat\lambda=1/\bar x$ with $\bar x=10/3$, so $\hat\lambda=0.3$. The tempting $3.33$ is the mean, i.e. $1/\hat\lambda$, not the rate.
+---
+Q: A classifier assigns probability $0.8$ to the true class of one example. What is its cross-entropy loss (natural log)?
+A) $-\ln 0.8\approx 0.223$
+B) $0.8$
+C) $-\ln 0.2\approx 1.609$
+D) $0.2$
+ANSWER: A
+WHY: Cross-entropy on one example is $-\ln p_{\text{true}}=-\ln0.8\approx0.223$. Using $0.2$ or $-\ln0.2$ penalizes the wrong class, giving a large loss for a mostly correct prediction.
+---
+Q: Data $2,4,6$ are assumed Normal. What is the MLE of the variance?
+A) $4$
+B) $2$
+C) $1.33$
+D) $8/3\approx2.67$
+ANSWER: D
+WHY: The mean is $4$ and $\sum(x_i-\bar x)^2=8$; the MLE divides by $n=3$, giving $8/3$. The value $4$ is the unbiased estimate dividing by $n-1$, which is not the MLE.
+---
+Q: TRAP: Is the likelihood function $L(\theta\mid x)$ a probability distribution over $\theta$ that integrates to 1?
+A) Yes, because it is built from a PDF which integrates to 1
+B) Yes, but only for discrete parameters
+C) No, in general it does not integrate to 1 over $\theta$; it is only a relative measure of plausibility
+D) Yes, after taking the logarithm
+ANSWER: C
+WHY: A PDF integrates to 1 over the data $x$, not over the parameter $\theta$. Turning a likelihood into a distribution over $\theta$ needs a prior and normalization, which is the Bayesian step.
+---
+Q: TRAP: You fit models with more and more parameters by maximum likelihood. What happens to the maximized training likelihood?
+A) It peaks at the true number of parameters and then falls
+B) It never decreases, so MLE alone has no built-in preference for simpler models and can overfit
+C) It stays constant because MLE is unbiased
+D) It decreases because extra parameters add noise
+ANSWER: B
+WHY: A richer nested model can always reproduce the simpler one, so its maximum likelihood is at least as high. The likelihood does not peak at the truth; you need penalties, priors or validation data to control complexity.

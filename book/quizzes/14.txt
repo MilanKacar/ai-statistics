@@ -1,0 +1,63 @@
+Q: What does ordinary least squares choose as the 'best' line?
+A) The line minimizing the sum of perpendicular distances to the points
+B) The line minimizing the sum of squared vertical residuals
+C) The line passing through the most data points
+D) The line minimizing the sum of raw (signed) residuals
+ANSWER: B
+WHY: OLS minimizes $\sum(y_i-\hat y_i)^2$ in the $y$ direction. Minimizing signed residuals is meaningless because positives and negatives cancel.
+---
+Q: Which point does the fitted OLS line (with an intercept) always pass through?
+A) $(\bar x,\bar y)$
+B) $(0,0)$
+C) $(x_{\min},y_{\min})$
+D) The first data point
+ANSWER: A
+WHY: The intercept formula $b_0=\bar y-b_1\bar x$ forces $\bar y=b_0+b_1\bar x$. It only passes through the origin if the intercept is exactly zero.
+---
+Q: What pattern in a residual plot signals that a straight-line model is inappropriate?
+A) Residuals that are randomly scattered around zero
+B) Residuals that add up to zero
+C) A few points with positive residuals
+D) A systematic curve or funnel shape instead of random scatter around zero
+ANSWER: D
+WHY: A curve suggests non-linearity and a funnel suggests non-constant variance. Residuals summing to zero is guaranteed by OLS with an intercept, so it carries no information.
+---
+Q: $r=0.8$, $s_y=10$, $s_x=5$. What is the OLS slope?
+A) $0.8$
+B) $0.4$
+C) $1.6$
+D) $4.0$
+ANSWER: C
+WHY: $b_1=r\,s_y/s_x=0.8\cdot10/5=1.6$. Using $r$ alone ignores the units of $x$ and $y$.
+---
+Q: For $x=1,\dots,5$ and $y=2,4,5,4,5$ the OLS fit is $\hat y=2.2+0.6x$. What is the prediction at $x=6$?
+A) $5.0$
+B) $6.4$
+C) $3.6$
+D) $5.8$
+ANSWER: D
+WHY: $2.2+0.6\cdot6=5.8$. Note that $x=6$ is outside the data range, so this is an extrapolation and should be trusted less.
+---
+Q: A single-feature regression has correlation $r=-0.6$. What is $R^2$?
+A) $0.36$
+B) $-0.6$
+C) $0.6$
+D) $0.77$
+ANSWER: A
+WHY: In simple regression $R^2=r^2=0.36$, so the line explains 36% of the variance. $R^2$ cannot be negative here, and $0.6$ forgets to square.
+---
+Q: TRAP: A regression has $R^2=0.95$. Which conclusion is justified?
+A) The relationship is definitely linear
+B) $x$ causes $y$
+C) None by itself; a high $R^2$ does not prove the linear form is right or that $x$ causes $y$
+D) Predictions are guaranteed to be accurate on new data
+ANSWER: C
+WHY: Curved data can still give a high $R^2$ (residual plots reveal it), and correlation is not causation. High in-sample fit also says nothing about out-of-sample behaviour.
+---
+Q: TRAP: Why does the line from regressing $y$ on $x$ generally differ from the one for $x$ on $y$?
+A) Because one of them is wrong
+B) OLS minimizes errors in one specific direction only, so the two fits differ unless $|r|=1$
+C) Because $R^2$ changes when variables are swapped
+D) They do not differ; the line is unique for any pair of variables
+ANSWER: B
+WHY: Regressing $y$ on $x$ minimizes vertical misses, whereas regressing $x$ on $y$ minimizes horizontal ones, so the slopes are $r\,s_y/s_x$ and $r\,s_x/s_y$. Both $R^2$ values are the same $r^2$.

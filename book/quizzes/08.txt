@@ -1,0 +1,63 @@
+Q: A population has $\sigma=30$. What is the standard error of the sample mean for $n=25$?
+A) $30$
+B) $1.2$
+C) $15$
+D) $6$
+ANSWER: D
+WHY: $SE=\sigma/\sqrt n=30/5=6$. Option B divides by $n$ ($30/25$) instead of $\sqrt n$, the most common slip.
+---
+Q: A validation estimate has a standard error of $0.05$. How much more data do you need to cut it to $0.025$?
+A) $2\times$ as much
+B) $\sqrt2\times$ as much
+C) $4\times$ as much
+D) $8\times$ as much
+ANSWER: C
+WHY: Since $SE\propto1/\sqrt n$, halving it needs $n$ four times larger. Option A would be right only if $SE$ shrank like $1/n$.
+---
+Q: Each validation example is a Bernoulli 0/1 error with true error rate $p=0.2$. With $n=100$ examples, what is the standard error of the measured error rate?
+A) $0.4$
+B) $0.04$
+C) $0.16$
+D) $0.004$
+ANSWER: B
+WHY: $\sigma=\sqrt{0.2\cdot0.8}=0.4$, so $SE=0.4/\sqrt{100}=0.04$. Option A is the per-example standard deviation, not that of the average, and C is the variance.
+---
+Q: What does the Central Limit Theorem say about a heavily right-skewed population?
+A) The raw data become Normal as $n$ grows
+B) The population must be Normal before averaging
+C) The sample mean is exactly Normal for every $n$
+D) The distribution of the sample mean becomes approximately Normal as $n$ grows, even though the raw data remain skewed
+ANSWER: D
+WHY: The theorem concerns the sampling distribution of $\bar X$, which tends to $N(\mu,\sigma^2/n)$. Option A is the classic trap: collecting more data does not change the shape of the population itself.
+---
+Q: The population is already exactly Normal. For which sample sizes is $\bar X$ exactly Normal?
+A) Only for $n\ge30$
+B) For every $n$, even $n=2$
+C) Only as $n\to\infty$
+D) For no finite $n$
+ANSWER: B
+WHY: An average of Normal variables is Normal, so no "large enough $n$" is needed. Option A over-applies the $n\ge30$ rule of thumb, which exists for non-Normal data.
+---
+Q: A statistician says "$n\ge30$ always guarantees a Normal-looking sample mean." What is the chapter's caveat?
+A) $n\ge30$ is never enough
+B) The rule applies only to discrete data
+C) The rule fails when $n$ is odd
+D) For extremely skewed or heavy-tailed populations a larger $n$ is needed
+ANSWER: D
+WHY: $n\ge30$ is only a rule of thumb for typical distributions; very skewed or heavy-tailed data converge more slowly. Option A is too strong, since $n=30$ often suffices.
+---
+Q: Which argument gives $\text{Var}(\bar X)=\sigma^2/n$?
+A) Variances of independent variables add, giving $n\sigma^2$ for the sum, and dividing by $n$ scales the variance by $1/n^2$
+B) The standard deviations of independent variables add, so the sum has $n\sigma$
+C) Averaging replaces each variance by its square root
+D) The Normal distribution has variance $1/n$
+ANSWER: A
+WHY: $\text{Var}(\frac1n\sum X_i)=\frac1{n^2}\cdot n\sigma^2=\frac{\sigma^2}{n}$, and the square root yields $\sigma/\sqrt n$. Option B is the tempting error: it is variances, not standard deviations, that add.
+---
+Q: Incomes have $\mu=50$ and $\sigma=40$ (heavily skewed). For the mean of $n=100$ incomes, roughly 95% of sample means fall in which interval?
+A) $[10,\,90]$
+B) $[46,\,54]$
+C) $[42,\,58]$
+D) $[48,\,52]$
+ANSWER: C
+WHY: $SE=40/10=4$, so $50\pm2\cdot4=[42,58]$. Option A is $\mu\pm2\sigma$, which describes individual incomes, not the average.

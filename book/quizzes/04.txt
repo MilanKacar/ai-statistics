@@ -1,15 +1,63 @@
-Q: A test has $P(+\mid D)=0.9$ and false-positive rate $0.1$; prevalence is $1\%$. What is $P(D\mid +)$ approximately?
-A) 90%
-B) 8.3%
-C) 50%
-D) 1%
+Q: How does the chapter derive Bayes' Theorem?
+A) By assuming $A$ and $B$ are independent and dividing by $P(B)$
+B) By writing the joint probability $P(A\text{ and }B)$ in two ways, $P(B\mid A)P(A)$ and $P(A\mid B)P(B)$, then rearranging
+C) By taking the logarithm of the conditional probability definition
+D) By taking the limit of the Law of Large Numbers
 ANSWER: B
-WHY: $P(D\mid+)=\frac{0.9\cdot0.01}{0.9\cdot0.01+0.1\cdot0.99}\approx 0.083$.
+WHY: Both conditional definitions share the numerator $P(A\text{ and }B)$, so equating the two expressions and dividing by $P(B)$ gives $P(A\mid B)=\frac{P(B\mid A)P(A)}{P(B)}$. Option A is wrong because Bayes' Theorem needs no independence.
 ---
-Q: Two fair dice are rolled. Probability of sum 7?
-A) 1/12
-B) 1/6
-C) 1/36
-D) 1/9
+Q: A disease affects 1% of people. A test is positive 99% of the time for the sick and negative 99% of the time for the healthy. You test positive. What is the probability you are sick?
+A) 99%
+B) 1%
+C) 50%
+D) 98%
+ANSWER: C
+WHY: Per 10,000 people there are 99 true positives and 99 false positives, so $P=\frac{99}{198}=0.5$. Option A is the tempting answer because it confuses $P(+\mid\text{sick})$ with $P(\text{sick}\mid +)$.
+---
+Q: A bug test has prior $P(\text{bug})=0.10$, true positive rate $0.80$, and false positive rate $0.05$. Given a positive result, what is $P(\text{bug}\mid +)$?
+A) $0.64$
+B) $0.80$
+C) $0.08$
+D) $0.95$
+ANSWER: A
+WHY: $P(+)=0.8\cdot0.1+0.05\cdot0.9=0.125$, so $P=\frac{0.08}{0.125}=0.64$. Option B ignores the prior and false positives.
+---
+Q: In odds form, the prior probability of a hypothesis is $0.2$ and the evidence has likelihood ratio $8$. What is the posterior probability?
+A) $0.8$
+B) $0.25$
+C) $0.5$
+D) $2/3$
+ANSWER: D
+WHY: Prior odds are $0.2/0.8=0.25$; posterior odds $=0.25\times8=2$, which is probability $2/(1+2)=2/3$. Option A multiplies the probability, not the odds, by something nearby; odds and probabilities are different scales.
+---
+Q: In the 1%-prevalence example the first positive test gave a posterior of 0.5. A second independent positive test with the same accuracy arrives. Using the posterior as the new prior, what is the updated probability?
+A) $0.50$
+B) $0.99$
+C) $0.75$
+D) $1.00$
 ANSWER: B
-WHY: 6 of 36 outcomes.
+WHY: $P=\frac{0.99\cdot0.5}{0.99\cdot0.5+0.01\cdot0.5}=0.99$. Option A would result from throwing away the first test instead of letting its posterior become the next prior.
+---
+Q: A DNA match has a random-match probability of 1 in a million, and the city has 10 million people. A prosecutor says there is only a 1-in-a-million chance the defendant is innocent. What is the mistake?
+A) The random-match probability should be squared
+B) DNA evidence is never valid in court
+C) It confuses $P(\text{match}\mid\text{innocent})$ with $P(\text{innocent}\mid\text{match})$; about 10 innocent people would be expected to match too
+D) The prior should be ignored because it is unknowable
+ANSWER: C
+WHY: The 1-in-a-million figure is the likelihood, not the posterior; with the prior number of potential suspects, many innocents match by chance. Option D is the opposite of the lesson, which is that the prior matters enormously.
+---
+Q: What is the advantage of the odds form, $\text{posterior odds}=\text{likelihood ratio}\times\text{prior odds}$?
+A) $P(E)$ cancels out, and the likelihood ratio measures how hard the evidence moves belief regardless of the base rate
+B) It is always more accurate than the probability form
+C) It does not require a prior
+D) It works only for two independent pieces of evidence
+ANSWER: A
+WHY: Dividing Bayes' equation for $H$ by the one for "not $H$" cancels the denominator $P(E)$. It still needs a prior (C); it just separates the prior from the evidence strength.
+---
+Q: A fraud model is "99% accurate" on data where 1% of transactions are fraud. Which conclusion is best supported by the chapter?
+A) The model must catch about 99% of fraud
+B) Fraud is not rare for this model
+C) The prior is irrelevant for accuracy
+D) A model that always predicts "not fraud" is also 99% accurate while catching no fraud, so accuracy alone is misleading
+ANSWER: D
+WHY: With a 1% base rate, the trivial classifier is right 99% of the time yet has zero recall; flagged cases also depend on the prior through Bayes. Option A confuses overall accuracy with the true positive rate.

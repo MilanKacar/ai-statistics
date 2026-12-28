@@ -1,0 +1,63 @@
+Q: Why does a single Normal fitted by MLE to adult heights from two overlapping gender groups describe the data poorly?
+A) MLE only works for discrete data
+B) It produces one compromise bell curve and cannot represent the two-humped (bimodal) shape or the mixing proportion
+C) The sample mean is biased for mixtures
+D) The variance estimate is always zero for mixtures
+ANSWER: B
+WHY: One mean and variance can only describe a single hump; recovering both subgroups needs a latent group variable. MLE itself is not the problem, since it gives the best single Normal; the model family is too small.
+---
+Q: A 2-component GMM with equal variances has $\mu_1=0$, $\mu_2=3$, $\pi_1=0.2$, $\pi_2=0.8$. A point sits at $x=1.5$, exactly midway between the means. What is the responsibility $r_1$?
+A) 0.5
+B) 0.8
+C) 0.1
+D) 0.2
+ANSWER: D
+WHY: The two Normal densities at $x=1.5$ are equal, so $r_1=\frac{0.2}{0.2+0.8}=0.2$. Option A forgets that the mixing weights $\pi_k$ multiply the densities in Bayes' theorem.
+---
+Q: In an M-step the points $x=1$ and $x=5$ have cluster-1 responsibilities $0.75$ and $0.25$. What is the updated mean of cluster 1?
+A) 3.0
+B) 1.0
+C) 2.0
+D) 1.5
+ANSWER: C
+WHY: Weighted mean $=\frac{0.75(1)+0.25(5)}{0.75+0.25}=\frac{2.0}{1}=2.0$. The plain average, 3.0, ignores the weights.
+---
+Q: True or false: EM is guaranteed to converge to the global maximum of the likelihood.
+A) False; each iteration never decreases the likelihood, but it can stop at a local optimum, so one runs several random starts
+B) True, because each iteration increases the likelihood
+C) True, because the log-likelihood of a GMM is concave
+D) False; EM can decrease the likelihood on some iterations
+ANSWER: A
+WHY: Monotone ascent only guarantees progress, not global optimality, so different initializations can land on different optima. Option D is wrong: non-decrease is exactly what Dempster, Laird and Rubin proved.
+---
+Q: What is the key difference between a GMM's E-step and a k-means assignment?
+A) The E-step assigns each point to exactly one cluster
+B) k-means uses Bayes' theorem and the E-step does not
+C) The E-step produces soft responsibilities that sum to 1 across clusters; k-means makes hard assignments
+D) k-means estimates mixing proportions and GMM does not
+ANSWER: C
+WHY: A point near the boundary gets, say, 0.6/0.4 responsibility in a GMM rather than an all-or-nothing label. K-means arises as a limiting special case of the GMM's EM, which makes the assignments hard.
+---
+Q: Why can't we simply set the derivatives of the mixture log-likelihood to zero and solve, the way we did for a single Normal?
+A) The likelihood is zero for mixtures
+B) There is a log of a sum, so derivatives involve the responsibilities, which themselves depend on the parameters, giving no closed form
+C) Mixtures have too few parameters
+D) Logs cannot be differentiated
+ANSWER: B
+WHY: $\log\sum_k\pi_kN(\cdot)$ does not split into simple terms, so the update $\mu_k=\sum_i r_{ik}x_i/\sum_i r_{ik}$ has $r_{ik}$ on the right-hand side and can only be iterated. Option D is nonsense; logs are fine, the problem is that the inner object is a sum.
+---
+Q: In a GMM, what is the latent variable $Z$?
+A) The cluster identity each point was secretly drawn from, never observed
+B) The variance of each component
+C) The observed data point $x$
+D) The log-likelihood
+ANSWER: A
+WHY: The generative story is first pick a cluster $Z$ with probabilities $\pi_k$, then draw $x$ from that cluster's Normal. The $\mu_k,\sigma_k$ are parameters, not latent variables.
+---
+Q: Five points have cluster-2 responsibilities $0.6,0.6,0.6,0.2,0.2$. What is the new mixing weight $\pi_2$ in the M-step?
+A) 0.6
+B) 0.44
+C) 0.4
+D) 0.5
+ANSWER: B
+WHY: $\pi_2^{\text{new}}$ is the mean responsibility: $(0.6+0.6+0.6+0.2+0.2)/5=2.2/5=0.44$. Counting points with responsibility above 0.5 would give $3/5=0.6$, which is a hard-assignment shortcut EM does not use.

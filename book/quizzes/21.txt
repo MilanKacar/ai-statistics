@@ -1,0 +1,63 @@
+Q: Why does the information content of an event have to be $-\log P(x)$ rather than, say, $1/P(x)$?
+A) Because probabilities are always smaller than 1
+B) Because logs are easier to differentiate than reciprocals
+C) Because information of independent events must add, while their probabilities multiply, and only the log turns products into sums
+D) Because a certain event should carry maximal information
+ANSWER: C
+WHY: Independence gives $P(A,B)=P(A)P(B)$ and we want $I(A,B)=I(A)+I(B)$, which forces $\log(ab)=\log a+\log b$. Option D is backwards: a certain event ($P=1$) carries $-\log 1=0$ information.
+---
+Q: An event has probability $1/16$. How many bits of information does observing it carry?
+A) 4
+B) 16
+C) 1/16
+D) 8
+ANSWER: A
+WHY: $-\log_2(1/16)=\log_2 16=4$ bits, i.e. four well-chosen yes/no questions. Option B confuses the number of outcomes with bits.
+---
+Q: The true distribution is $P=(0.5,0.5)$ and the model is $Q=(0.25,0.75)$. What is $D_{KL}(P\|Q)$ in nats?
+A) 0
+B) 0.131
+C) 0.693
+D) 0.144
+ANSWER: D
+WHY: $0.5\ln\frac{0.5}{0.25}+0.5\ln\frac{0.5}{0.75}=0.5(0.6931)+0.5(-0.4055)\approx0.144$. Option B is $D_{KL}(Q\|P)\approx0.131$, a different number because KL is not symmetric.
+---
+Q: A language model reports an average cross-entropy of $2$ nats per token. What is its perplexity?
+A) 2
+B) $e^2\approx 7.39$
+C) $2^2=4$
+D) $\ln 2\approx0.69$
+ANSWER: B
+WHY: Perplexity is $e^{\text{cross-entropy}}$ when the cross-entropy is in nats, so $e^2\approx7.39$. Using base 2 (option C) would only be correct if the loss were measured in bits.
+---
+Q: True or false: KL divergence is a proper distance between distributions because $D_{KL}(P\|Q)=D_{KL}(Q\|P)$.
+A) True, since it is zero only when $P=Q$
+B) True, because both directions are non-negative
+C) False, it is generally asymmetric, so it is not a true distance
+D) False, because it can be negative
+ANSWER: C
+WHY: KL is non-negative and zero only when $P=Q$, but swapping its arguments generally changes its value. Non-negativity (Gibbs' inequality) holds, so D is wrong.
+---
+Q: A classifier is trained on data with genuinely ambiguous labels, so the true label distribution has entropy $H(P)=0.5$ nats. After long training the cross-entropy loss stalls at about $0.5$. What should you conclude?
+A) The model is near the best achievable loss, since $H(P,Q)\ge H(P)$
+B) The model has a bug, because loss should reach 0
+C) The model is underfitting badly
+D) The learning rate is certainly too small
+ANSWER: A
+WHY: Cross-entropy can never fall below the data's entropy, with equality only when $Q=P$, so $0.5$ is the floor. Expecting zero loss (option B) ignores irreducible noise.
+---
+Q: Why are minimizing cross-entropy $H(P,Q)$ and minimizing $D_{KL}(P\|Q)$ over the model $Q$ equivalent when the data distribution $P$ is fixed?
+A) Because the two are always numerically equal
+B) Because $H(P,Q)=D_{KL}(P\|Q)\cdot H(P)$
+C) Because KL divergence is symmetric
+D) Because $H(P,Q)=D_{KL}(P\|Q)+H(P)$ and $H(P)$ does not depend on the model
+ANSWER: D
+WHY: The two differ by a constant $H(P)$, so they have the same minimizer. They are not numerically equal (the gap is $H(P)$), and the relation is additive, not multiplicative.
+---
+Q: A variable takes three values with probabilities $0.5$, $0.25$, $0.25$. What is its entropy in bits?
+A) $\log_2 3\approx1.585$
+B) 1.5
+C) 2
+D) 0.75
+ANSWER: B
+WHY: $H=0.5(1)+0.25(2)+0.25(2)=1.5$ bits. $\log_2 3$ is the maximum for three outcomes and applies only to the uniform distribution, which this is not.

@@ -1,0 +1,63 @@
+Q: What does contrastive learning use as its training signal?
+A) Relational signals: augmented views of the same item are positives, other items in the batch are negatives
+B) Human-written class labels for each item
+C) A reconstruction loss on the pixels
+D) A reward given after each full episode
+ANSWER: A
+WHY: Supervision is "this pair goes together, those do not", so no labels are needed. Reconstruction (C) is the VAE approach, not contrastive learning.
+---
+Q: InfoNCE is best described as:
+A) Mean squared error between embeddings
+B) A margin loss with no probabilities
+C) The KL divergence between two Gaussians
+D) Softmax cross-entropy over similarity scores, where the true class is the positive
+ANSWER: D
+WHY: $-\log\frac{\exp(s_+/\tau)}{\sum_k\exp(s_k/\tau)}$ is cross-entropy with a one-hot label on the positive. It is not a regression loss (A).
+---
+Q: What is the cosine similarity between $\mathbf{a}=(3,4)$ and $\mathbf{b}=(4,3)$?
+A) 0.75
+B) 1.00
+C) 0.96
+D) 24
+ANSWER: C
+WHY: $\frac{3\cdot4+4\cdot3}{5\cdot5}=\frac{24}{25}=0.96$. Option D is the raw dot product, which has not been divided by the norms.
+---
+Q: An anchor has similarities $s_+=0.9$ to its positive and $0.1$, $-0.3$ to two negatives. With $\tau=0.5$, what is the InfoNCE loss approximately?
+A) 0.10
+B) 0.26
+C) 1.35
+D) 0.77
+ANSWER: B
+WHY: Scores$/\tau$ are $1.8, 0.2, -0.6$; $p_+=\frac{e^{1.8}}{e^{1.8}+e^{0.2}+e^{-0.6}}\approx0.774$, so loss $=-\ln0.774\approx0.26$. Option D is $p_+$ itself, not the loss.
+---
+Q: With $N=64$ candidates, the InfoNCE loss is $1.2$ nats. What does $I(x;c)\ge\log N-\mathcal{L}$ give as a lower bound on the mutual information?
+A) 2.96 nats
+B) 4.16 nats
+C) 5.36 nats
+D) 1.2 nats
+ANSWER: A
+WHY: $\ln 64\approx4.159$, and $4.159-1.2\approx2.96$. Option C adds instead of subtracts; B ignores the loss.
+---
+Q: **Trap:** "Lowering the temperature $\tau$ just rescales the loss and does not change what the model learns." What is wrong?
+A) Nothing; temperature is cosmetic
+B) A lower $\tau$ removes the need for negatives
+C) Temperature only affects the positive pair
+D) A lower $\tau$ makes the softmax sharper, so hard negatives are penalized far more and the gradient $\frac1\tau(p_k-\mathbb{1}[k=+])$ changes
+ANSWER: D
+WHY: Dividing by $\tau$ amplifies score gaps and changes both the softmax probabilities and the gradient weights, so it changes which negatives dominate learning. It is not a mere rescaling of the loss.
+---
+Q: **Trap:** Two vectors point in the same direction but one is ten times longer. What does cosine similarity say?
+A) Similarity $0.1$, since lengths differ
+B) Similarity $10$
+C) Similarity $1$, because cosine ignores magnitude
+D) Similarity $0$, they are unrelated
+ANSWER: C
+WHY: Dividing by both norms removes scale, so the same direction gives $+1$. A raw dot product would give 10 times a larger value (B).
+---
+Q: Why do more negatives in the InfoNCE denominator generally give better embeddings?
+A) They make the loss easier, so training converges faster
+B) They increase the bound's ceiling $\log N$ and force the model to discriminate the positive from a larger crowd
+C) They change the positive pair's augmentation
+D) They guarantee zero loss
+ANSWER: B
+WHY: Few negatives make the puzzle trivial; many negatives make it harder and also raise the maximum information $\log N$ the bound can certify. The task getting harder is the point, not a bug (A).

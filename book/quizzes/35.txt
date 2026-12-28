@@ -1,0 +1,63 @@
+Q: What is the interpolation threshold?
+A) The point where test error is lowest
+B) The point where bias becomes negative
+C) The learning rate where training diverges
+D) The model size at which the model can fit the training data exactly, $p\approx n$
+ANSWER: D
+WHY: At $p=n$ a generic model achieves zero training residual. It is the classical worst case, not the sweet spot (A), because there is a unique fit that absorbs all noise.
+---
+Q: In ordinary least squares with $n$ data points and $p>n$ features, how many exact interpolating solutions generally exist?
+A) None
+B) Exactly one
+C) Infinitely many
+D) Exactly $p-n$
+ANSWER: C
+WHY: The system is underdetermined, so a whole affine family of exact fits exists. That multiplicity is what lets an optimizer choose a gentle one.
+---
+Q: Hat-matrix leverages for $n=20$ points sum to $p_{\text{eff}}=6$. With noise variance $\sigma^2=2$, what is the average fitted-value variance $\sigma^2 p/n$?
+A) 0.3
+B) 0.6
+C) 2.0
+D) 12
+ANSWER: B
+WHY: $2\cdot6/20=0.6$. Option D multiplies $\sigma^2p$ without dividing by $n$.
+---
+Q: One equation $\beta_1+\beta_2=2$ has infinitely many solutions. Which has the smallest norm $\sqrt{\beta_1^2+\beta_2^2}$, the one gradient descent from zero initialization finds?
+A) $(1,1)$
+B) $(0,2)$
+C) $(2,0)$
+D) $(3,-1)$
+ANSWER: A
+WHY: Norms are $2$, $2$, $\sqrt2\approx1.41$ and $\sqrt{10}\approx3.16$, so $(1,1)$ is the minimum-norm interpolator. The sparse solutions (C, B) look simple but have larger $\ell_2$ norm.
+---
+Q: Why does test error rise to a peak at $p\approx n$?
+A) Bias explodes there
+B) The test set is smaller at that size
+C) The learning rate must be reduced
+D) The unique interpolating fit absorbs all noise, so variance is maximal
+ANSWER: D
+WHY: At the threshold bias is near zero, but with exactly one solution all noise lands in the fit (leverage $H_{ii}=1$), so variance peaks. Peak bias is the tempting misreading (A).
+---
+Q: **Trap:** "A model with zero training error has overfit and will therefore generalize badly." What does the chapter say?
+A) That is always true
+B) Zero training error is impossible
+C) Benign overfitting: a low-norm, high-margin interpolator can fit noisy data exactly and still generalize
+D) Generalization depends only on parameter count
+ANSWER: C
+WHY: What matters is the solution the optimizer picks among interpolators, not interpolation itself. Nominal parameter count (D) does not govern variance; effective degrees of freedom do.
+---
+Q: **Trap:** "Variance always rises with the number of parameters, so bigger models always overfit more." What corrects this?
+A) Nothing; it holds universally
+B) Variance depends on effective degrees of freedom of the selected solution; past the threshold, implicit regularization can reduce it again (second descent)
+C) Bias always rises with parameters
+D) Larger models have no variance
+ANSWER: B
+WHY: The classical U-curve assumes constrained models; in the overparameterized regime minimum-norm solutions have $p_{\text{eff}}<n$. So the error curve descends a second time.
+---
+Q: What is implicit regularization?
+A) A bias toward simple solutions that comes from the optimization procedure itself, e.g. gradient descent finding the minimum-norm interpolator
+B) Early dropping of features by hand
+C) Adding $\lambda\|\beta\|^2$ to the loss explicitly
+D) Using a smaller test set
+ANSWER: A
+WHY: No penalty term is written down; the optimizer's dynamics prefer low-norm solutions. Option C describes explicit regularization.

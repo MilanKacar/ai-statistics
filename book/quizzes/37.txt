@@ -1,0 +1,63 @@
+Q: Why is collecting pairwise comparisons preferred over absolute 1-7 quality scores?
+A) Pairs yield more data per annotator
+B) Humans are more reliable at relative judgments, and comparisons avoid an arbitrary, rater-dependent scale
+C) Absolute scores cannot be stored
+D) Pairwise data has no noise
+ANSWER: B
+WHY: Absolute scales suffer from calibration differences between raters (one person's 6 is another's 4), while an ordering needs no ruler. Pairwise data is still noisy (D).
+---
+Q: In the Bradley-Terry model, $P(a\text{ beats }b)$ equals:
+A) $\sigma(r_a-r_b)$
+B) $r_a/(r_a+r_b)$
+C) $\sigma(r_a+r_b)$
+D) $\sigma(r_a\,r_b)$
+ANSWER: A
+WHY: $\frac{e^{r_a}}{e^{r_a}+e^{r_b}}=\sigma(r_a-r_b)$, a sigmoid of a linear difference, i.e. logistic regression. Option B would only be valid with positive strengths and no exponentials.
+---
+Q: Item A has quality $r_A=2.0$ and item B has $r_B=0.5$. What is $P(A\text{ beats }B)$ under Bradley-Terry?
+A) 0.50
+B) 0.75
+C) 0.95
+D) 0.82
+ANSWER: D
+WHY: $\sigma(1.5)=1/(1+e^{-1.5})\approx0.818$. Only the difference $1.5$ matters, not the raw values.
+---
+Q: A beat B in 9 of 12 comparisons. What is the Bradley-Terry MLE of $d=r_A-r_B$ (natural log)?
+A) 0.75
+B) 3.0
+C) 1.10
+D) 0.29
+ANSWER: C
+WHY: The MLE sets $\sigma(d)=9/12=0.75$, so $d=\ln\frac{0.75}{0.25}=\ln3\approx1.099$. The value 0.75 is the win probability, not the log-odds.
+---
+Q: Elo: A rated 1700 faces B rated 1500, $K=20$. The expected score for A is $1/(1+10^{-200/400})\approx0.76$. A loses. What is A's new rating?
+A) 1695
+B) 1685
+C) 1715
+D) 1680
+ANSWER: B
+WHY: $R_A\leftarrow1700+20(0-0.76)=1700-15.2\approx1685$. If A had won, the gain would be only $20\cdot0.24\approx4.8$, because the win was expected.
+---
+Q: **Trap:** "Since Bradley-Terry gives each item a score $r_i$, those scores are absolute quantities we can compare across datasets." What is wrong?
+A) Only differences $r_a-r_b$ affect the likelihood, so scores are identified only up to an additive constant; one item must be pinned to zero
+B) Nothing
+C) The scores must sum to one
+D) They are always positive
+ANSWER: A
+WHY: Adding a constant to all $r_i$ leaves every $\sigma(r_a-r_b)$ unchanged. Different fits may use different reference points.
+---
+Q: **Trap:** A reward model scores 85% held-out preference accuracy. Why can it still be dangerous in RLHF?
+A) It cannot; 85% is sufficient
+B) Because accuracy is always overestimated
+C) Because held-out accuracy measures only training fit
+D) Because the policy optimizes the score itself; calibration errors, especially at the high end, are exactly what gets exploited
+ANSWER: D
+WHY: Accuracy measures ranking of typical pairs, but the optimizer seeks extreme outputs where the model is poorly calibrated. Held-out accuracy does test generalization (D is false).
+---
+Q: How is Elo related to Bradley-Terry?
+A) It is an unrelated heuristic
+B) It uses a Gaussian instead of a logistic link and cannot be matched
+C) It is the same probability model, fitted online with a stochastic gradient step on the log-likelihood
+D) It requires all comparisons upfront
+ANSWER: C
+WHY: The update $R\leftarrow R+K(S-\hat P)$ is prediction error times a learning rate, i.e. an SGD step. Elo is streaming, whereas batch MLE needs all data (D).

@@ -1,0 +1,63 @@
+Q: Why does searching over many candidate models and keeping the best-scoring one inflate the gap between training and true error?
+A) Because more models always means more parameters per model
+B) Because the CLT stops applying once you have more than one model
+C) Because held-out data becomes biased as soon as it is used once
+D) Because with enough candidates, some will fit the sample's noise well by chance (the multiple-comparisons problem)
+ANSWER: D
+WHY: Evaluating many candidates on the same data makes it likely that one looks great purely by luck, exactly as in multiple testing. For a single pre-chosen model the CLT-based estimate of true error is perfectly fine, so B is wrong.
+---
+Q: A model family has VC dimension $50$. Using the bound $\text{gap}\le\sqrt{\text{VC}/n}$ with constant 1, what is the maximum gap for $n=200$?
+A) 0.25
+B) 0.50
+C) 0.0625
+D) 4.0
+ANSWER: B
+WHY: $\sqrt{50/200}=\sqrt{0.25}=0.5$. Option A forgets the square root ($50/200=0.25$).
+---
+Q: With the bound $\text{gap}\le\sqrt{\text{VC}/n}$ and $\text{VC}=100$, you increase the training set from $n=2500$ to $n=10{,}000$. How does the bound change?
+A) It halves, from $0.2$ to $0.1$
+B) It quarters, from $0.4$ to $0.1$
+C) It drops by only 29%
+D) It does not change, since capacity is fixed
+ANSWER: A
+WHY: $\sqrt{100/2500}=0.2$ and $\sqrt{100/10000}=0.1$; quadrupling the data only halves the gap because of the square root. Option B treats the gap as proportional to $1/n$.
+---
+Q: Why can a 2D linear classifier not have VC dimension 4?
+A) It has only 3 parameters, so it cannot handle more than 3 points
+B) A line can separate any 4 points as long as they are in general position
+C) The XOR labeling of the four corners of a square cannot be separated by a single line, so those 4 points are not shattered
+D) Lines can only separate points that are collinear
+ANSWER: C
+WHY: Putting $(0,0),(1,1)$ in one class and $(0,1),(1,0)$ in the other defeats every line, so not all labelings are achievable and VC $=3$. The count of parameters coincides here but VC is defined by shattering, not by counting parameters.
+---
+Q: Which statement about the VC-style bound $\text{gap}\le c\sqrt{\text{VC}/n}$ is correct?
+A) Halving $n$ and halving VC leaves the bound unchanged, but only if the constant $c$ also halves
+B) The same bound shrinks by a factor of $\sqrt2$ if either $n$ is doubled or VC is halved
+C) Doubling $n$ halves the gap
+D) Reducing VC has no effect on the gap if $n$ is large
+ANSWER: B
+WHY: Both changes divide $\text{VC}/n$ by 2, so the square root drops by $1/\sqrt2\approx0.71$ (about 29%). Option C is the tempting mistake: it ignores the square root, which is why you must quadruple the data to halve the gap.
+---
+Q: Using $\text{gap}\le\sqrt{\text{VC}/n}$ at $n=500$, a flexible model with VC $=400$ is cut by heavy regularization to an effective VC of $100$. Roughly how do the two bounds compare?
+A) $0.89$ versus $0.45$, so the gap bound is halved
+B) $0.89$ versus $0.22$, so it is quartered
+C) $0.80$ versus $0.20$
+D) $0.45$ versus $0.89$
+ANSWER: A
+WHY: $\sqrt{400/500}\approx0.894$ and $\sqrt{100/500}\approx0.447$, so a 4x capacity cut gives a 2x smaller bound. Option B repeats the proportional-scaling error.
+---
+Q: A deep network has far more parameters than training examples, so a literal VC bound is vacuous, yet it generalizes well. What does the chapter say about this?
+A) The bound is wrong mathematically and should be discarded
+B) The network must be memorizing the data, so it cannot really generalize
+C) It is a real puzzle; factors such as SGD's implicit bias toward flatter solutions and the low effective complexity of real data are not captured by worst-case VC theory
+D) VC dimension of every neural network is exactly 3
+ANSWER: C
+WHY: VC bounds are valid worst-case guarantees but do not describe which solution SGD actually finds or how structured real data is. Option B contradicts the observed good test performance.
+---
+Q: A student scores 100% on every practice test by memorizing the questions, then fails the real exam. In the chapter's language this corresponds to which situation?
+A) Zero training error but a large generalization gap, caused by flexibility used to fit the specific sample
+B) Large training error and large generalization error
+C) High bias and low variance
+D) A tight VC bound with a large sample
+ANSWER: A
+WHY: Practice test score is training error and the exam is true (generalization) error; memorizing is a high-capacity fit to the particular sample. Option C describes underfitting, the opposite failure.

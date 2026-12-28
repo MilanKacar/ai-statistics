@@ -84,11 +84,11 @@ Let's make the winner's curse concrete with numbers you can check. Suppose each 
 
 **N = 2.** Let’s compute the expected *score of the winner* using the fact that, for the max of two independent $N(0,\text{something})$... but here score and quality are correlated. Simplify by noting the winner's score exceeds the winner's true quality by $\varepsilon_{\text{winner}}$, and selection on high $r$ tends to select positive $\varepsilon$. A clean approximation: with both $q$ and $\varepsilon$ standard Normal, the score $r$ has variance 2, and the selection step picks the higher of two. Using the standard half-normal result $E[\max(X_1,X_2)] = \frac{\sigma}{\sqrt\pi}$ for iid $N(0,\sigma^2)$: the expected winning score is $E[r_{\max}] = \frac{\sqrt2}{\sqrt\pi} = \frac{1.4142}{1.7725} = 0.7979$.
 
-**The gap comes from the correlation.** True quality $q$ and score $r=q+\varepsilon$ have $\text{Corr}(q,r) = \frac{1}{\sqrt2} = 0.7071$. So selecting on $r$ raises the expected $q$ only in proportion to this correlation: $E[q_{\text{winner}}] \approx 0.7071 \times 0.7979 = 0.5643$. The remaining inflation is the curse: $E[r_{\max}] - E[q_{\text{winner}}] = 0.7979 - 0.5643 = 0.2336$ - the winner *looks* about 0.23 units better than it *is*.
+**The gap comes from regression to the mean.** True quality $q$ and score $r=q+\varepsilon$ have $\text{Cov}(q,r)=1$ and $\text{Var}(r)=2$, so the best prediction of quality given a score is $E[q\mid r]=\frac{\text{Cov}(q,r)}{\text{Var}(r)}\,r = 0.5\,r$: only half of any score is real signal. Selecting on $r$ therefore gives $E[q_{\text{winner}}] = 0.5 \times 0.7979 = 0.3989$. The remaining inflation is the curse: $E[r_{\max}] - E[q_{\text{winner}}] = 0.7979 - 0.3989 = 0.3989$ - the winner *looks* about 0.40 units better than it *is*.
 
-**Check against the order-statistics rate.** The expected best *score* grew to $0.7979$ with $N=2$. For the true quality the winner actually delivers, the same $\sqrt{2\ln N}$ logic (Chapter 27's formula) applies but scaled down by the correlation: at $N=2$, $\sqrt{2\ln 2} = \sqrt{1.386} = 1.177$, and times $0.7071$ gives $0.832$ - the same ballpark order as $0.7979$, confirming the accounting.
+**Check against the order-statistics rate.** For large $N$ the expected best *score* grows like $\sqrt{2\ln N}\times\sigma_r$ with $\sigma_r=\sqrt2$, while the true quality of the winner grows only like $0.5\times$ that - the shrinkage factor $\frac{\text{Var}(q)}{\text{Var}(q)+\text{Var}(\varepsilon)}=0.5$ stays fixed, so the *absolute* gap between score and quality widens as $N$ grows.
 
-**Distill the driver.** The curse gap grows with $N$ because the expected max score grows like $\sqrt{2\ln N}$ while the expected true quality of the winner grows like $0.7071\times\sqrt{2\ln N}$ *when the reward model is that noisy* - a noisier judge (smaller correlation) makes the quality gain lag further behind the score gain.
+**Distill the driver.** The curse gap grows with $N$ because the expected max score keeps growing like $\sqrt{2\ln N}$ while the winner's expected true quality is only the shrunken fraction $\frac{\text{Var}(q)}{\text{Var}(q)+\text{Var}(\varepsilon)}$ of it - a noisier judge (larger noise variance) shrinks that fraction and makes the quality gain lag further behind the score gain.
 
 **The takeaway:** the winner's "score minus real quality" is a real, computable penalty that grows with the number of candidates, and it shrinks only if you make the judge more accurate (raise that correlation) - which is exactly why verifiers and ensembles of reward models matter more than brute-force sampling.
 
@@ -117,9 +117,9 @@ A leaderboard ranks 100 sales reps by monthly revenue. Reps' true ability is $N(
 
 <details><summary>Show solution</summary>
 
-Winning report $= 3.0$ (in $100k$). Since score $r$ has variance $2$ (ability + noise, each variance 1), and quality correlates with score at $1/\sqrt2 = 0.7071$, the best estimate of true ability is $0.7071 \times 3.0 = 2.12$ (best linear predictor / regression to the mean), not 3.0.
+Winning report $= 3.0$ (in $100k$). Since score $r$ has variance $2$ (ability + noise, each variance 1) and $\text{Cov}(q,r)=1$, the best estimate of true ability is $E[q\mid r]=\frac{1}{2}\times 3.0 = 1.5$ (best linear predictor / regression to the mean), not 3.0.
 
-Promoting on the observed 3.0 overstates the rep's durable ability by about $3.0 - 2.12 = 0.88$ units ($88k/month$ of expected disappointment). With 100 reps, the winner was likely partly the person who got the largest *positive noise* draw. The statistically principled fix: shrink extreme scores toward the mean when they're noisy (Empirical Bayes shrinkage), rather than treating the top of a noisy ranking as literal.
+Promoting on the observed 3.0 overstates the rep's durable ability by about $3.0 - 1.5 = 1.5$ units ($150k/month$ of expected disappointment). With 100 reps, the winner was likely partly the person who got the largest *positive noise* draw. The statistically principled fix: shrink extreme scores toward the mean when they're noisy (Empirical Bayes shrinkage), rather than treating the top of a noisy ranking as literal.
 
 </details>
 

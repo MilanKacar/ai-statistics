@@ -1,0 +1,63 @@
+Q: Mean squared error for a regression network is the negative log-likelihood under which assumption?
+A) Gaussian errors with constant variance
+B) Bernoulli labels
+C) Poisson counts
+D) Uniform errors on a fixed interval
+ANSWER: A
+WHY: With Gaussian errors the negative log-likelihood is $\frac{(y-\hat y)^2}{2\sigma^2}$ plus a constant, which is MSE up to scaling, so minimizing MSE is maximizing Gaussian likelihood. Bernoulli labels give binary cross-entropy instead.
+---
+Q: A two-class softmax gets logits $(1,0)$. What probability does it assign to class 1?
+A) 0.50
+B) 0.63
+C) 0.73
+D) 0.37
+ANSWER: C
+WHY: $\frac{e^1}{e^1+e^0}=\frac{2.718}{3.718}\approx0.731$, which is the sigmoid of the logit difference. Option D is $1/(1+e)$, the probability of class 2.
+---
+Q: A binary classifier outputs logit $z=-1$ for an example with true label $y=0$. Using sigmoid plus binary cross-entropy, what is the gradient $\partial L/\partial z=p-y$?
+A) $-0.73$
+B) $0.27$
+C) $-0.27$
+D) $0.73$
+ANSWER: B
+WHY: $p=\sigma(-1)=1/(1+e)\approx0.269$, so $p-y=0.269-0=0.27$. The positive sign means gradient descent will decrease $z$, pushing $p$ further toward the correct label 0.
+---
+Q: A layer has $n_{\text{in}}=100$ inputs with variance 1, and weights are drawn independently with variance $4/n_{\text{in}}$. After 3 such layers (ignoring nonlinearities), roughly how large is the activation variance?
+A) 12
+B) 4
+C) 1
+D) 64
+ANSWER: D
+WHY: Each layer multiplies variance by $n_{\text{in}}\cdot\frac{4}{n_{\text{in}}}=4$, so after 3 layers it is $4^3=64$. Option A adds the factors instead of compounding them, which is why mis-scaled initialization explodes so quickly.
+---
+Q: A network outputs "0.93 for cat" on many test images, but is right on only 80% of those images. What does this show?
+A) The model is underfitting
+B) The model is overconfident (miscalibrated), so its softmax output is not a literally trustworthy probability
+C) The model is perfectly calibrated
+D) Cross-entropy loss cannot be used with softmax
+ANSWER: B
+WHY: A calibrated model should be right about 93% of the time at that confidence; large flexible networks are often overconfident. Training with cross-entropy makes outputs approximate probabilities but gives no calibration guarantee.
+---
+Q: You apply temperature scaling with $T=2$ to a trained classifier's logits. Which statement is correct?
+A) It flattens the probabilities without changing the predicted class
+B) It sharpens the probabilities and can change the predicted class
+C) It changes the weights of the network
+D) It can only be used during training, not after
+ANSWER: A
+WHY: Dividing all logits by $T>1$ shrinks their gaps, giving a flatter distribution, but the ordering of logits and hence the argmax stays the same. It is applied post hoc on held-out data to fix overconfidence.
+---
+Q: In the book's framing, what is weight decay in a neural network?
+A) A way of removing neurons permanently
+B) A learning-rate schedule
+C) An L2 penalty on the weights, i.e. Chapter 16's Ridge penalty (a Gaussian prior in Bayesian terms)
+D) A type of normalization of activations
+ANSWER: C
+WHY: Adding $\lambda\|w\|^2$ to the loss is Ridge regularization, controlling the bias-variance tradeoff and equivalent to MAP estimation with a Gaussian prior. Normalization of activations is batch normalization, a z-score standardization, which is a different mechanism.
+---
+Q: Why do networks use gradient descent rather than setting the derivative of the loss to zero and solving, as in Chapter 10's Normal MLE?
+A) The loss is not a log-likelihood
+B) Gradient descent finds the global optimum, which algebra cannot
+C) Derivatives do not exist for neural networks
+D) With millions of interacting parameters there is no closed-form zero-derivative solution, so we iterate small steps downhill
+ANSWER: D
+WHY: Closed form worked for one simple Normal; a network's loss surface has no such solution. Option B is wrong because gradient descent typically settles at a good local solution, not a guaranteed global optimum.

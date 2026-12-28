@@ -1,0 +1,63 @@
+Q: What is the role of the log-derivative trick $\nabla_\theta p_\theta = p_\theta \nabla_\theta \log p_\theta$ in the policy gradient?
+A) It makes the return $R(\tau)$ differentiable with respect to $\theta$
+B) It rewrites $\nabla_\theta J$ as an expectation of $R(\tau)\nabla_\theta\log p_\theta(\tau)$, which can be estimated by sampling trajectories
+C) It removes the need for the policy to be stochastic
+D) It guarantees the gradient estimate has zero variance
+ANSWER: B
+WHY: The sum $\sum_\tau \nabla p_\theta R$ becomes $\mathbb{E}[R\,\nabla\log p_\theta]$, a Monte Carlo-friendly expectation. $R$ is not differentiated at all (so A is wrong), and variance is a separate problem.
+---
+Q: An episode has rewards $1, 1, 1$ at steps $t=0,1,2$ and discount $\gamma = 0.5$. What is the return $R=\sum_t \gamma^t r_t$?
+A) 3
+B) 1.5
+C) 1.75
+D) 0.875
+ANSWER: C
+WHY: $1 + 0.5 + 0.25 = 1.75$. Choosing 3 ignores the discount; 0.875 wrongly halves the whole sum.
+---
+Q: Subtracting a state-dependent baseline $b(s)$ from the return in the policy gradient does what?
+A) Leaves the expected gradient unchanged and can reduce its variance
+B) Introduces bias but removes all variance
+C) Changes the optimal policy
+D) Is only valid if $b(s)$ equals the exact reward of the sampled action
+ANSWER: A
+WHY: $\mathbb{E}[\nabla\log\pi\cdot b(s)] = b(s)\nabla\sum_a\pi(a\mid s) = 0$, so the estimator stays unbiased while centered rewards shrink variance. Option B confuses a baseline with PPO's clipping, which does add bias.
+---
+Q: In a one-step bandit with $p_\theta(A)=\sigma(\theta)$ and $\theta=0$, you sample action A and get reward $R=2$ with baseline $b=1$. Using learning rate $\alpha=0.2$ and the advantage-weighted gradient, what is $p_\theta(A)$ after the update? (Note $\frac{d}{d\theta}\log\sigma(\theta)=1-\sigma(\theta)$.)
+A) 0.500
+B) 0.512
+C) 0.545
+D) 0.525
+ANSWER: D
+WHY: Advantage $=2-1=1$, gradient of $\log\sigma$ at 0 is $0.5$, so $\theta = 0 + 0.2\cdot1\cdot0.5 = 0.1$ and $\sigma(0.1)\approx 0.525$. Using the raw reward 2 instead of the advantage would give $\theta=0.2$ and $0.550$ (not an option here but the tempting mistake).
+---
+Q: PPO uses $\epsilon = 0.2$. For a sample with advantage $A_t = 2$ and probability ratio $r_t = 1.5$, what value does the clipped objective $\min(r_tA_t,\ \mathrm{clip}(r_t,0.8,1.2)A_t)$ take?
+A) 3.0
+B) 2.4
+C) 1.6
+D) 2.0
+ANSWER: B
+WHY: Unclipped is $1.5\cdot2=3.0$; clipped is $1.2\cdot2=2.4$; the min is $2.4$. The clip stops extra credit for pushing the ratio beyond $1+\epsilon$.
+---
+Q: **Trap:** "REINFORCE is a Monte Carlo estimate of the true gradient, so a single episode gives an accurate gradient." What is wrong?
+A) REINFORCE is biased, so single episodes are always wrong
+B) Monte Carlo estimates are never unbiased
+C) It is unbiased only if a baseline is used
+D) It is unbiased, but a single noisy return multiplying the whole trajectory's log-gradient gives very high variance
+ANSWER: D
+WHY: Unbiasedness (correct on average) does not mean low variance per sample. One episode's return can swing the estimate wildly, which is why baselines and advantages exist. Option C is wrong because REINFORCE is unbiased even without a baseline.
+---
+Q: **Trap:** A student says PPO's clipping makes it an unbiased improvement on REINFORCE. Which statement is correct?
+A) Clipping deliberately introduces a small bias in exchange for much lower variance and safer, more local updates
+B) Clipping reduces bias and increases variance
+C) Clipping has no effect on the gradient when the advantage is positive
+D) Clipping is only used to make the loss differentiable
+ANSWER: A
+WHY: Once the ratio leaves $[1-\epsilon,1+\epsilon]$ in the favored direction the gradient is flattened, so it no longer equals the true policy gradient. That is a controlled bias-variance trade-off, not an unbiased gain.
+---
+Q: In RLHF the objective is $\mathbb{E}[r_\phi(x,y)] - \beta D_{KL}(\pi_\theta\|\pi_{\mathrm{ref}})$. What happens as $\beta$ is made very large?
+A) The policy chases the reward model without limit
+B) The reward model is ignored during training and replaced by labels
+C) The policy is pinned close to the reference model and barely improves its reward
+D) The KL term turns negative and rewards drift
+ANSWER: C
+WHY: A large $\beta$ makes any drift from $\pi_{\mathrm{ref}}$ very costly, a short leash. Small $\beta$ is what allows reward hacking, which is the tempting opposite (A).

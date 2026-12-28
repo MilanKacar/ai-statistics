@@ -1,0 +1,63 @@
+Q: For $N$ independent standard Normal scores, the expected maximum is approximately $\sqrt{2\ln N}$. Going from $N=4$ to $N=64$ (16 times more samples), roughly how much does the expected best score rise?
+A) By a factor of 16
+B) By about 4 standard deviations
+C) By about 1.2 standard deviations, from about 1.67 to 2.88
+D) By about 0.1 standard deviations
+ANSWER: C
+WHY: $\sqrt{2\ln4}\approx1.665$ and $\sqrt{2\ln64}\approx2.884$, a gain of about 1.22. The growth is logarithmic, which is why 16x compute buys so little; option A treats it as linear.
+---
+Q: In the Bradley-Terry model, $r(A)=2$ and $r(B)=0.5$. What is the probability that a human prefers $A$ over $B$?
+A) About 0.82
+B) About 0.62
+C) 0.75
+D) 0.5
+ANSWER: A
+WHY: $P=\sigma(r(A)-r(B))=\sigma(1.5)=1/(1+e^{-1.5})\approx0.818$. Option C incorrectly uses a ratio of scores, $2/(2+0.5)=0.8$ style reasoning, instead of the sigmoid of the difference.
+---
+Q: Quality $q\sim N(0,1)$ and reward score $r=q+\varepsilon$ with independent $\varepsilon\sim N(0,1)$. The top-scoring candidate has $r=2.0$. What is its expected true quality $E[q\mid r=2]$?
+A) 2.0
+B) 1.0
+C) 1.41
+D) 0.5
+ANSWER: B
+WHY: $E[q\mid r]=\frac{\text{Cov}(q,r)}{\text{Var}(r)}\,r=\frac{1}{2}\cdot2.0=1.0$, because the score has variance 2 and half of that variance is noise. Taking the score at face value (A) is exactly the winner's curse; C multiplies by the correlation $1/\sqrt2$ without also rescaling by the standard deviations.
+---
+Q: A team generates more and more candidates (larger $N$) and always returns the candidate with the highest score from a noisy reward model. What happens to the gap between the winner's reward score and its true quality?
+A) It shrinks to zero
+B) It stays exactly constant
+C) It is negative, since the winner is always underrated
+D) It tends to grow, because selection increasingly favors positive reward-model errors
+ANSWER: D
+WHY: Picking the max of $r=q+\varepsilon$ selects on noise as well as quality, and the inflation grows with $N$ (reward hacking, Goodhart's law). The gap does not vanish with more samples, which only help up to a point.
+---
+Q: Why does the RLHF objective add a KL penalty between the fine-tuned model and a reference model?
+A) To make training faster by reducing the number of parameters
+B) To limit how far optimization can drift and exploit the reward model's errors, acting as a regularizer
+C) To make the reward model's scores exactly equal to true quality
+D) To convert the reward model into a Bradley-Terry model
+ANSWER: B
+WHY: Capping the divergence from a known-reasonable policy restricts how hard the reward model's blind spots can be exploited, just as Chapter 16's regularization restricts model flexibility. It does nothing to improve the reward model's accuracy, so C is wrong.
+---
+Q: How are empirical scaling laws such as Kaplan et al. and Chinchilla, mechanically fit?
+A) By Bayesian conjugate priors
+B) By principal component analysis
+C) By linear regression of log-loss on log-compute, log-parameters and log-data, i.e. a power law
+D) By Markov chain Monte Carlo on the training data
+ANSWER: C
+WHY: Plotting log-loss against log-quantities gives a roughly straight line, so the slope from ordinary regression gives the power-law exponent. The other methods are not what the chapter describes.
+---
+Q: Why does self-consistency (majority voting) avoid the winner's curse that plagues reward-model best-of-N?
+A) It uses no learned noisy proxy; it just takes the most frequent final answer, relying on the law of large numbers
+B) It uses a better reward model
+C) It samples only one answer
+D) It always picks the lowest-probability answer
+ANSWER: A
+WHY: Voting aggregates independent samples without any learned scorer to exploit, and works when the correct answer is the single most likely outcome. Choosing rare answers (D) would be the opposite of the mode.
+---
+Q: In a sealed-bid auction, bidders' estimates of an asset's value are unbiased but noisy. What does the winner's curse predict about the winning bidder?
+A) They underpaid, since they had the most information
+B) Their estimate is exactly correct on average
+C) Winning has no relation to estimate errors
+D) They tend to be the bidder who most overestimated the value, so they likely overpaid
+ANSWER: D
+WHY: The highest bid is the maximum of noisy estimates, so it is selected for large positive error, the same order-statistics effect as picking the top-scoring reward-model candidate. Option B ignores selection on the maximum.

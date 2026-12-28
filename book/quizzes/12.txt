@@ -1,0 +1,63 @@
+Q: What is a p-value?
+A) The probability that $H_0$ is true given the data
+B) The probability that the result is due to chance alone, after seeing the data
+C) The probability that $H_1$ is true
+D) The probability, assuming $H_0$ is true, of seeing a result at least as extreme as the one observed
+ANSWER: D
+WHY: The p-value is computed under the assumption that $H_0$ holds, so it is $P(\text{data this extreme}\mid H_0)$. It is not $P(H_0\mid\text{data})$, which would require a prior (Bayes).
+---
+Q: What do Type I and Type II errors mean?
+A) Type I: failing to reject a false $H_0$; Type II: rejecting a true $H_0$
+B) Type I: a calculation mistake; Type II: a sampling mistake
+C) Type I: rejecting a true $H_0$ (false positive); Type II: failing to reject a false $H_0$ (false negative)
+D) Type I and II are the one-sided and two-sided versions of the test
+ANSWER: C
+WHY: The significance level $\alpha$ is the Type I error rate, while $\beta$ is the Type II rate, and power is $1-\beta$. The two are not interchangeable, and the labels are unrelated to sidedness.
+---
+Q: Which change increases the power of a test, all else equal?
+A) A smaller significance level $\alpha$
+B) A larger sample size
+C) A smaller true effect size
+D) A larger variance in the data
+ANSWER: B
+WHY: More data reduces the standard error so a true effect is easier to detect. Lowering $\alpha$ makes rejection harder and lowers power.
+---
+Q: Baseline conversion is $10\%$. In $n=400$ visits you see $52$ conversions ($13\%$). What is the $z$ statistic for $H_0:p=0.10$?
+A) $2.0$
+B) $3.0$
+C) $1.0$
+D) $0.03$
+ANSWER: A
+WHY: $SE=\sqrt{0.1\cdot0.9/400}=0.015$, so $z=(0.13-0.10)/0.015=2.0$. Using $\hat p$ for the SE or forgetting the square root gives other values.
+---
+Q: A $z$ statistic of $1.8$ is observed. What are the one-sided and two-sided p-values?
+A) One-sided $\approx0.072$; two-sided $\approx0.036$
+B) Both $\approx0.036$
+C) One-sided $\approx0.964$; two-sided $\approx0.928$
+D) One-sided $\approx0.036$; two-sided $\approx0.072$
+ANSWER: D
+WHY: The upper tail beyond $1.8$ is $0.0359$, and the two-sided p-value doubles it to $0.0719$. At $\alpha=0.05$ the one-sided test rejects but the two-sided test does not.
+---
+Q: You run 20 independent tests at $\alpha=0.05$ and all nulls are true. What is the probability of at least one false positive?
+A) $5\%$
+B) About $64\%$
+C) $20\%$
+D) $100\%$
+ANSWER: B
+WHY: $1-0.95^{20}\approx0.64$. Each test has a 5% error rate, but the chance that at least one fires accumulates; it is not capped at $5\%$ and is not certain either.
+---
+Q: TRAP: A study reports $p=0.03$. Which interpretation is correct?
+A) If $H_0$ were true, results this extreme would occur about 3% of the time
+B) There is a 3% chance that $H_0$ is true
+C) There is a 97% chance that the effect is real
+D) The effect is large and important
+ANSWER: A
+WHY: The p-value conditions on $H_0$ and cannot be flipped into a probability for $H_0$ without a prior. It also says nothing about effect size, only about how surprising the data are under the null.
+---
+Q: TRAP: A test gives $p=0.30$. What can we conclude?
+A) $H_0$ is true with probability 0.70
+B) The two groups are exactly equal
+C) We lack enough evidence to reject $H_0$, which is not proof that there is no effect
+D) The test must have had high power
+ANSWER: C
+WHY: A large p-value means the data are compatible with $H_0$, but a small or noisy sample could also hide a real effect. Absence of evidence is not evidence of absence.
