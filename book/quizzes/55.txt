@@ -1,0 +1,63 @@
+Q: In the continuous state space model $h'(t)=\mathbf{A}h(t)+\mathbf{B}x(t)$, $y(t)=\mathbf{C}h(t)$, what does the matrix $\mathbf{C}$ do?
+A) Controls how the old state decays
+B) Controls how the input is written into the state
+C) Sets the step size
+D) Reads the state out into the output
+ANSWER: D
+WHY: $\mathbf{A}$ governs the state's own dynamics, $\mathbf{B}$ the input-to-state coupling, and $\mathbf{C}$ the state-to-output readout. The step size $\Delta$ only appears after discretisation.
+---
+Q: With zero-order hold, scalar $A=-2$, $B=1$, step $\Delta=0.5$. What is $\bar A=\exp(\Delta A)$ and $\bar B=(\Delta A)^{-1}(\exp(\Delta A)-1)\Delta B$?
+A) $\bar A=0.368$, $\bar B=0.316$
+B) $\bar A=0.368$, $\bar B=0.632$
+C) $\bar A=0.607$, $\bar B=0.316$
+D) $\bar A=1.000$, $\bar B=0.500$
+ANSWER: A
+WHY: $\Delta A=-1$, so $\bar A=e^{-1}=0.3679$ and $\bar B=(-1)^{-1}(0.3679-1)(0.5)=0.3161$. Option B forgets the factor $\Delta=0.5$ (it is $1-\bar A$ without the scaling), and D is the Euler-like no-decay limit.
+---
+Q: For a time-invariant SSM, why does the recurrence equal a convolution?
+A) Because the hidden state is zero
+B) Because unrolling gives $y_t=\sum_k \mathbf{C}\bar{\mathbf{A}}^k\bar{\mathbf{B}}\,x_{t-k}$, whose coefficients depend only on the lag $k$
+C) Because softmax is applied to the states
+D) Because the recurrence is nonlinear
+ANSWER: B
+WHY: Fixed $(\bar A,\bar B,C)$ at every step means the weight of a past token depends only on how far back it is - the definition of a convolution kernel.
+---
+Q: Scalar SSM with $\bar A=0.5$, $\bar B=1$, $C=1$ and inputs $x=(2,0,4)$. What is $y_3$?
+A) 2.0
+B) 4.0
+C) 6.0
+D) 4.5
+ANSWER: D
+WHY: $h_1=2$, $h_2=0.5\cdot2=1$, $h_3=0.5\cdot1+4=4.5$. Equivalently with kernel $(1,0.5,0.25)$: $4+0+0.25\cdot2=4.5$.
+---
+Q: In Mamba, which quantities are made functions of the input token?
+A) Only the matrix $\mathbf{A}$
+B) $\Delta$, $\mathbf{B}$ and $\mathbf{C}$
+C) The sequence length
+D) Only the output projection
+ANSWER: B
+WHY: Algorithm 2 computes $\mathbf{B}$ and $\mathbf{C}$ with linear projections of $x$, and $\Delta$ via softplus of a parameter plus a projection of $x$. $\mathbf{A}$ stays a parameter because it acts only through $\exp(\Delta A)$.
+---
+Q: In the paper's Theorem 1 ($N=1$, $A=-1$, $B=1$, softplus on $\Delta$) the selective recurrence becomes $h_t=(1-g_t)h_{t-1}+g_t x_t$. If $\mathsf{Linear}(x_t)=0$, what is $g_t$?
+A) 0
+B) 1
+C) 0.5
+D) $\ln 2$
+ANSWER: C
+WHY: $g_t=\sigma(0)=0.5$. (Note $\Delta_t=\mathrm{softplus}(0)=\ln2$ is the step size, not the gate; then $\bar A=e^{-\ln2}=0.5=1-g_t$.)
+---
+Q: Why does selectivity prevent using the global-convolution trick?
+A) The kernel would have to be complex-valued
+B) The state size becomes infinite
+C) The weight of $x_s$ in $h_t$ becomes a product of factors from the tokens in between, so it is not a function of the lag alone
+D) Convolutions cannot be parallelised
+ANSWER: C
+WHY: With time-varying $\bar A_k$, the influence of an early token depends on content between, so there is no single fixed kernel. The paper therefore computes the model as a recurrence with a hardware-aware parallel scan.
+---
+Q: Two linear updates $h\mapsto a_1h+b_1$ then $h\mapsto a_2h+b_2$ are composed into a single update. With $(a_1,b_1)=(0.5,1)$ and $(a_2,b_2)=(0.8,2)$, what is the combined $(a,b)$?
+A) $(1.3,\ 3)$
+B) $(0.4,\ 2.8)$
+C) $(0.4,\ 3.0)$
+D) $(0.8,\ 2.5)$
+ANSWER: B
+WHY: $a_2(a_1h+b_1)+b_2=a_2a_1h+(a_2b_1+b_2)=0.4h+2.8$. This pair composition is associative, which is what allows a parallel scan in about $\log_2 L$ rounds.

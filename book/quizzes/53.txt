@@ -1,0 +1,63 @@
+Q: In DeepSeek-V3, how is the affinity $s_{i,t}$ of token $t$ for routed expert $i$ computed?
+A) $\operatorname{Softmax}_i(\mathbf u_t^T\mathbf e_i)$ over all experts
+B) $\operatorname{Sigmoid}(\mathbf u_t^T\mathbf e_i)$, then the selected top-$K_r$ affinities are normalised to sum to one
+C) A learned lookup table that ignores the token
+D) The squared norm of $\mathbf u_t$
+ANSWER: B
+WHY: V3 switched from V2's softmax to a sigmoid per expert and then normalises among the selected affinities to produce the gate values.
+---
+Q: What role does the per-expert bias $b_i$ play in auxiliary-loss-free balancing?
+A) It multiplies the expert output
+B) It is added to the loss with weight $\alpha$
+C) It is a trainable parameter updated by gradient descent
+D) It is added to the affinity only when choosing the top-$K_r$ experts; the gate value uses the raw affinity
+ANSWER: D
+WHY: The paper states that the bias term is only used for routing. It is adjusted by a simple rule from observed load, not by gradients.
+---
+Q: After a step, expert 1 has load $60$ and three other experts have loads $20$, $10$, $10$ (mean $25$). With $\gamma=0.001$ and all biases starting at zero, what are the new biases?
+A) $(0.001,-0.001,-0.001,-0.001)$
+B) $(-0.001,-0.001,-0.001,-0.001)$
+C) $(-0.001,0.001,0.001,0.001)$
+D) $(0,0,0,0)$
+ANSWER: C
+WHY: Overloaded experts have their bias decreased by $\gamma$ and underloaded experts have it increased by $\gamma$. Only expert 1 is above the mean.
+---
+Q: Affinities are $(0.9,0.6,0.3,0.8)$, $K_r=2$, biases $(-0.35,0,0,0)$. What is the gate value of the highest-gated selected expert?
+A) $0.5714$
+B) $0.5294$
+C) $0.8$
+D) $0.6$
+ANSWER: A
+WHY: Ranking scores $(0.55,0.6,0.3,0.8)$ select experts 4 and 2. Gates use raw affinities: $0.8/(0.8+0.6)=0.5714$ (expert 4) and $0.4286$ (expert 2).
+---
+Q: What is the purpose of the complementary sequence-wise balance loss in V3?
+A) To replace the bias mechanism entirely
+B) To make the model predict two tokens at once
+C) To prevent extreme imbalance within any single sequence, with a very small weight ($\alpha=0.0001$)
+D) To quantise activations to FP8
+ANSWER: C
+WHY: The bias balances load over a batch; the sequence-wise loss with tiny $\alpha$ is a safety net against extreme imbalance inside one sequence.
+---
+Q: With multi-token prediction depth $D=2$, $\lambda=0.3$ and per-depth losses $\mathcal L^1=2.0$, $\mathcal L^2=3.0$, what is $\mathcal L_{\mathrm{MTP}}=\frac{\lambda}{D}\sum_k\mathcal L^k$?
+A) $0.75$
+B) $1.5$
+C) $0.3$
+D) $1.25$
+ANSWER: A
+WHY: $\frac{0.3}{2}(2.0+3.0)=0.15\cdot5=0.75$.
+---
+Q: What does the V3 report say happens to the MTP modules at inference by default?
+A) They are required for every forward pass
+B) They replace the output head
+C) They double the KV cache
+D) They can be discarded so the main model works independently, or reused for speculative decoding
+ANSWER: D
+WHY: MTP mainly improves the main model during training. At inference the modules can be dropped (identical inference cost) or reused for speculative decoding.
+---
+Q: A sequence has $T=3$ tokens, $N_r=4$ routed experts and $K_r=2$. Experts 1 and 2 are selected for every token. What is $f_1$ in the sequence-wise loss, with $f_i=\frac{N_r}{K_rT}\sum_t\mathbb 1(\text{expert }i\text{ selected})$?
+A) $1$
+B) $3$
+C) $0.5$
+D) $2$
+ANSWER: D
+WHY: $f_1=\frac{4}{2\cdot3}\cdot3=2$. A perfectly balanced sequence would give $f_i=1$ for every expert.

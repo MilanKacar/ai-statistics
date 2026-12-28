@@ -428,3 +428,4 @@ html,body{overflow-x:hidden; max-width:100%;}
 .pbbar .labbtn,#pbMore{background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--btn-bg); padding:9px 16px; border-radius:999px; font-size:13px; font-weight:600; font-family:inherit;}
 .pbbar .labbtn.secondary{background:transparent; color:var(--ink); border:1.5px solid var(--btn2-border);}
 #quizReset{background:var(--btn-bg); color:var(--btn-text); border:1px solid var(--btn-bg); padding:9px 16px; border-radius:999px; font-weight:600; cursor:pointer; font-family:inherit;}
+.article code{white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word;}

@@ -1,0 +1,63 @@
+Q: A weight matrix has $d=k=4096$. How many trainable parameters does a LoRA update with $r=8$ add?
+A) 32,768
+B) 16,777,216
+C) 65,536
+D) 524,288
+ANSWER: C
+WHY: The pair $B\in\mathbb R^{4096\times8}$ and $A\in\mathbb R^{8\times4096}$ has $r(d+k)=8\times8192=65{,}536$ parameters, versus $4096^2=16{,}777{,}216$ for a full update (1/256 of it).
+---
+Q: In LoRA, why is $B$ initialized to zero while $A$ is random Gaussian?
+A) So the update $BA$ is zero at the start and training begins exactly at the pretrained model, while gradients can still flow
+B) So the rank of $W_0$ is reduced at the start
+C) To make the model forget its pretraining
+D) Because zero matrices are cheaper to store
+ANSWER: A
+WHY: With $B=0$, $\Delta W=BA=0$, so step zero is the pretrained model. The gradient for $B$ is proportional to $A$ (nonzero), so learning starts immediately. If both were zero, both gradients would be zero and nothing would move.
+---
+Q: With $W_0=I_2$, $B=(1,2)^\top$, $A=(3,-1)$, scale $\alpha/r=0.5$ and $x=(2,0)^\top$, what is $h=W_0x+\tfrac{\alpha}{r}B(Ax)$?
+A) $(2,0)$
+B) $(5,6)$
+C) $(8,12)$
+D) $(3,6)$
+ANSWER: B
+WHY: $Ax=3\cdot2+(-1)\cdot0=6$. Then $0.5\cdot(1,2)\cdot6=(3,6)$. Adding $W_0x=(2,0)$ gives $(5,6)$. Option D forgets the frozen path.
+---
+Q: What is the main reason LoRA adds no inference latency?
+A) $A$ and $B$ are run on a separate GPU
+B) $W=W_0+\tfrac{\alpha}{r}BA$ can be computed once and used as a single ordinary weight matrix
+C) The rank $r$ shrinks the sequence length
+D) LoRA removes the attention layers
+ANSWER: B
+WHY: Both $W_0$ and $BA$ are $d\times k$, so after training you merge them and the forward pass has the original shape and cost. The price is that a merged model cannot batch different tasks' adapters in one pass.
+---
+Q: What does the NF4 data type use to decide its 16 values?
+A) Evenly spaced points between $-1$ and $1$
+B) Powers of two
+C) Random samples from the weights
+D) Quantiles of a standard normal distribution, normalized to $[-1,1]$
+ANSWER: D
+WHY: NF4 places values at (midpoints of) quantiles of $N(0,1)$, so each bin holds about the same share of normally distributed weights. Dense near zero, sparse in the tails; it also contains an exact zero.
+---
+Q: A standard normal is cut into 16 equal-probability bins. Roughly where is the outermost cut point on the positive side (the $15/16$ quantile)?
+A) $0.50$
+B) $1.00$
+C) $2.58$
+D) $1.53$
+ANSWER: D
+WHY: $\Phi^{-1}(15/16)=\Phi^{-1}(0.9375)\approx1.534$. A uniform grid would not behave this way: equal-mass bins are narrow in the middle and wide in the tails.
+---
+Q: With block size 64, 32-bit quantization constants cost $32/64=0.5$ bits per parameter. With double quantization (8-bit constants, second-level 32-bit constant per 256 constants) the cost is about
+A) $0.127$ bits
+B) $0.250$ bits
+C) $0.500$ bits
+D) $0.0$ bits
+ANSWER: A
+WHY: $8/64+32/(64\cdot256)=0.125+0.00195=0.127$. The saving is $0.373$ bits per parameter, about 3 GB for a 65B model.
+---
+Q: In QLoRA, which tensors are stored in 4 bits and which receive gradient updates?
+A) Adapters stored in 4 bits and updated; base weights in 16 bits and frozen
+B) Everything stored in 4 bits and everything updated
+C) Base weights stored in 4 bits (NF4) and frozen; 16-bit adapters updated
+D) Only the optimizer states are 4-bit
+ANSWER: C
+WHY: The frozen base model uses the 4-bit storage type and is dequantized to BFloat16 for compute; gradients flow through it but only the 16-bit LoRA adapters are updated.

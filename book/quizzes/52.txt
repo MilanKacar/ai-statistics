@@ -1,0 +1,63 @@
+Q: During autoregressive decoding, what is the main resource that the KV cache consumes and that Multi-head Latent Attention is designed to shrink?
+A) Accelerator memory that grows with context length, layers and concurrent requests
+B) Floating-point operations in the feed-forward layers
+C) The number of training tokens needed
+D) The size of the vocabulary embedding table
+ANSWER: A
+WHY: The cache stores keys and values for every earlier token in every layer, so memory grows linearly in context length, depth and batch size. That limits batch size and sequence length, which is the bottleneck MLA targets.
+---
+Q: A model has $n_h=32$ heads, $d_h=128$ and $l=32$ layers. How many numbers does standard multi-head attention cache per token (paper's count $2n_hd_hl$)?
+A) $131{,}072$
+B) $262{,}144$
+C) $524{,}288$
+D) $4{,}096$
+ANSWER: B
+WHY: $2\cdot32\cdot128\cdot32=262{,}144$.
+---
+Q: With $d_c=512$, $d_h^R=64$ and $l=61$, how many elements per token does MLA cache?
+A) $31{,}232$
+B) $576$
+C) $39{,}040$
+D) $35{,}136$
+ANSWER: D
+WHY: MLA caches the latent and the shared decoupled RoPE key: $(d_c+d_h^R)l=(512+64)\cdot61=35{,}136$.
+---
+Q: In DeepSeek-V2, $d_c=4d_h$ and $d_h^R=d_h/2$. The cache equals that of GQA with how many groups?
+A) $1$
+B) $2$
+C) $2.25$
+D) $4.5$
+ANSWER: C
+WHY: MLA caches $4.5\,d_hl$ elements and GQA caches $2n_gd_hl$, so $n_g=4.5/2=2.25$.
+---
+Q: Why can the up-projection $W^{UK}$ be "absorbed" at inference time?
+A) Because $\mathbf q^T(W^{UK}\mathbf c)=((W^{UK})^T\mathbf q)^T\mathbf c$ by associativity, so the product with the cached latent can be taken after transforming only the new query
+B) Because keys are not needed for attention
+C) Because $W^{UK}$ is an orthogonal matrix
+D) Because the softmax removes it
+ANSWER: A
+WHY: It is exact matrix algebra: move $W^{UK}$ to the query side once per step, then take dot products with the small cached latents. No approximation and no orthogonality is needed.
+---
+Q: Take $W^{UK}=\begin{pmatrix}2&0\\1&1\end{pmatrix}$, $\mathbf q=(1,2)$ and $\mathbf c=(1,1)$. What is the attention score $\mathbf q^T W^{UK}\mathbf c$?
+A) $4$
+B) $5$
+C) $8$
+D) $6$
+ANSWER: D
+WHY: $W^{UK}\mathbf c=(2,2)$, so the score is $1\cdot2+2\cdot2=6$. The absorbed route gives $(W^{UK})^T\mathbf q=(4,2)$ and $(4,2)\cdot(1,1)=6$.
+---
+Q: Why does MLA use a decoupled RoPE key instead of applying RoPE to the up-projected key?
+A) RoPE would increase the number of parameters
+B) RoPE makes softmax unstable
+C) A position-dependent rotation would sit between the query and $W^{UK}$, preventing absorption and forcing keys of the whole prefix to be recomputed
+D) RoPE only works with a single head
+ANSWER: C
+WHY: Matrix products do not commute, so a rotation that depends on the position gap would block precomputing one absorbed matrix. The decoupled key carries position separately and is shared across heads.
+---
+Q: What does the paper say query compression ($W^{DQ}$, $W^{UQ}$) achieves?
+A) It halves the KV cache
+B) It reduces activation memory during training but not the KV cache
+C) It replaces RoPE
+D) It removes the need for the output projection
+ANSWER: B
+WHY: Queries are never cached, so compressing them cannot shrink the KV cache. The paper includes it to reduce activation memory during training.

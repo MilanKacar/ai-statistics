@@ -1,0 +1,63 @@
+Q: What does GRPO remove compared with PPO, and what replaces it?
+A) The importance-ratio clipping; replaced by a fixed step size
+B) The learned value function (critic); replaced by the mean reward of a group of sampled outputs for the same question
+C) The reference model; replaced by a second critic
+D) The reward; replaced by the KL term alone
+ANSWER: B
+WHY: GRPO keeps the clipped surrogate and the KL term but estimates the baseline from the group scores, so no value model is trained.
+---
+Q: A group has $G=4$ outputs with rewards $\{1,0,0,0\}$ and advantages are $(r_i-\text{mean})/\text{std}$ with population std. What is the advantage of the single correct output?
+A) 1.73
+B) 0.75
+C) 1.00
+D) 0.43
+ANSWER: A
+WHY: mean $=0.25$, std $=\sqrt{0.1875}=0.433$, so $0.75/0.433=1.732$. Option B forgets to divide by the std.
+---
+Q: All $G$ outputs for a question receive the same reward. What does outcome-supervised GRPO do with that question's reward term?
+A) Gives every output advantage $+1$
+B) Gives every output advantage $-1$
+C) Advantages are zero (or undefined without a small constant), so there is no reward gradient
+D) Doubles the learning rate
+ANSWER: C
+WHY: Mean equals every reward, so numerators are zero. Very easy and very hard questions therefore contribute little learning signal.
+---
+Q: With $\rho=\pi_{ref}/\pi_\theta=2$ on a sampled token, what is the paper's KL estimator $\rho-\log\rho-1$ (natural log)?
+A) 0.00
+B) 1.00
+C) 0.69
+D) 0.31
+ANSWER: D
+WHY: $2-0.6931-1=0.3069$. The estimator is nonnegative for any $\rho>0$ and is zero only at $\rho=1$.
+---
+Q: Where does GRPO put the KL penalty to the reference model, according to the DeepSeekMath paper?
+A) Added to the reward at every token, as in PPO
+B) Directly in the loss as a separate term, so it does not complicate the advantage
+C) Inside the group mean
+D) Nowhere; GRPO has no KL term
+ANSWER: B
+WHY: The paper says GRPO regularises by adding the KL divergence directly to the loss rather than to the reward.
+---
+Q: With $\varepsilon=0.2$, ratio $\pi_\theta/\pi_{old}=0.7$ and advantage $A=-0.7746$, what value does $\min(\text{ratio}\cdot A,\ \text{clip}(\text{ratio},0.8,1.2)\cdot A)$ take?
+A) -0.54
+B) -0.93
+C) -0.62
+D) 0.00
+ANSWER: C
+WHY: Unclipped is $-0.5422$; clipped is $0.8\times(-0.7746)=-0.6197$. The min is the clipped one, which is constant in the ratio, so this token gets no further gradient.
+---
+Q: In process-supervised GRPO, the advantage of a token is
+A) the normalised reward of its own step only
+B) the group mean reward
+C) the sum of normalised step rewards from the end of the whole output only
+D) the sum of the normalised rewards of all steps that end at or after that token
+ANSWER: D
+WHY: $\hat A_{i,t}=\sum_{index(j)\ge t}\tilde r_i^{index(j)}$, a reward-to-go over normalised step rewards.
+---
+Q: What did the DeepSeekMath paper observe when comparing the Instruct (SFT) and RL models on Pass@K and Maj@K?
+A) RL improved Maj@K but not Pass@K, suggesting the output distribution became more robust rather than gaining fundamentally new ability
+B) RL improved neither
+C) RL improved both equally
+D) RL improved Pass@K much more than Maj@K
+ANSWER: A
+WHY: This is the paper's Section 5.2.2 finding. It cautions against reading RL gains as new capability.

@@ -1,0 +1,63 @@
+Q: What is the rule-based reward used to train DeepSeek-R1-Zero?
+A) A learned process reward model scoring every reasoning step
+B) A human preference score from pairwise comparisons
+C) The sum of an accuracy reward and a format reward, combined with the same weight
+D) Only the KL divergence to the base model
+ANSWER: C
+WHY: The paper writes $\text{Reward}_{\text{rule}}=\text{Reward}_{\text{acc}}+\text{Reward}_{\text{format}}$ and says it avoids neural reward models for reasoning tasks.
+---
+Q: A group of 4 outputs has total rewards $\{2,1,1,0\}$ (accuracy plus format). What is the GRPO advantage of the output with reward 2 (population std)?
+A) 1.41
+B) 1.00
+C) 2.00
+D) 0.71
+ANSWER: A
+WHY: mean $=1$, variance $=0.5$, std $=0.7071$, so $(2-1)/0.7071=1.414$. Option D is the std itself.
+---
+Q: Using the paper's AIME 2024 pass@1 numbers (R1-Zero 77.9, Dev1 59.0), how many points did Dev1 lose against R1-Zero, and what did the authors blame?
+A) 8.9 points; too much RL
+B) 18.9 points; mixing languages
+C) 1.9 points; random noise
+D) 18.9 points; the limited size of the cold-start dataset
+ANSWER: D
+WHY: $77.9-59.0=18.9$. The paper attributes the partial degradation in reasoning to the limited size of the cold-start data.
+---
+Q: A chain of thought has 120 words and 108 are in the target language. What is the language consistency reward $\text{Num}(\text{Words}_{\text{target}})/\text{Num}(\text{Words})$?
+A) 0.108
+B) 0.90
+C) 1.08
+D) 0.12
+ANSWER: B
+WHY: $108/120=0.9$. The reward is a proportion, so it lies between 0 and 1.
+---
+Q: Why did the R1 authors avoid neural reward models (outcome or process) for reasoning RL?
+A) They are susceptible to reward hacking during large-scale RL, and retraining them costs compute and complicates the pipeline
+B) They cannot output a scalar
+C) They are always less accurate than majority voting
+D) They require a critic network
+ANSWER: A
+WHY: This is the paper's stated reason. It does not claim such models can never work.
+---
+Q: Which is the order of the DeepSeek-R1 pipeline described in the paper?
+A) Distillation, cold start, RL, SFT
+B) Reasoning RL, cold start, preference RL, rejection sampling
+C) Rejection-sampling SFT, cold start, RL, distillation
+D) Cold-start SFT, reasoning RL, rejection sampling plus SFT on reasoning and non-reasoning data, final RL
+ANSWER: D
+WHY: These correspond to Dev1, Dev2, Dev3 and the final R1 in Figure 2 of the paper. Distillation into smaller models uses the resulting 800k samples.
+---
+Q: In the paper's comparison on a 32B scale, what AIME 2024 pass@1 did RL directly on Qwen2.5-32B-Base (Qwen2.5-32B-Zero) reach versus the distilled DeepSeek-R1-Distill-Qwen-32B?
+A) 72.6 versus 47.0
+B) 47.0 versus 47.0
+C) 47.0 versus 72.6
+D) 79.8 versus 77.9
+ANSWER: C
+WHY: Qwen2.5-32B-Zero scored 47.0 and the distilled model 72.6, which led the authors to say distillation is more economical and effective at that scale.
+---
+Q: Which of these is listed among the paper's unsuccessful attempts?
+A) Using GRPO at all
+B) Process reward models and Monte Carlo Tree Search
+C) Rule-based accuracy rewards
+D) Rejection sampling
+ANSWER: B
+WHY: Appendix G.2 describes PRM (hard to define steps, hard to label, reward hacking) and MCTS (huge token search space, hard value model). The authors caution that this does not imply they cannot work.

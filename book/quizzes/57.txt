@@ -1,0 +1,63 @@
+Q: In speculative decoding, a token $x$ drawn from the draft distribution $q$ is accepted with probability
+A) $\min\big(1,\,q(x)/p(x)\big)$, where $p$ is the target
+B) $p(x)$
+C) $1/2$
+D) $\min\big(1,\,p(x)/q(x)\big)$, where $p$ is the target
+ANSWER: D
+WHY: The token is kept for sure if the target likes it at least as much as the draft ($p\ge q$) and otherwise with probability $p/q$. Option A is the same rule with the letters of Chen et al. (where $q$ is the target), not with $p$ as target.
+---
+Q: After a rejection, the replacement token must be sampled from
+A) the draft distribution $q$
+B) the target distribution $p$
+C) $\operatorname{norm}\big(\max(0,\,p-q)\big)$
+D) the uniform distribution
+ANSWER: C
+WHY: Only the residual supplies exactly the probability mass $\max(0,p-q)$ that the accepted branch misses. Resampling from $p$ double counts the accepted mass and gives the wrong output distribution.
+---
+Q: For $p=(0.6,0.3,0.1)$ and $q=(0.2,0.5,0.3)$, what is the acceptance rate $\alpha=\sum_x\min(p(x),q(x))$?
+A) 0.4
+B) 0.6
+C) 0.8
+D) 1.0
+ANSWER: B
+WHY: $\min$ values are $(0.2,0.3,0.1)$, sum $0.6$. Equivalently $1-\text{TV}(p,q)=1-0.4$.
+---
+Q: For $p=(0.5,0.3,0.2)$ and $q=(0.25,0.25,0.5)$, what is the residual distribution $\operatorname{norm}(\max(0,p-q))$?
+A) $(0.5,\,0.3,\,0.2)$
+B) $(0.25,\,0.05,\,0)$
+C) $(1,\,0,\,0)$
+D) $(0.833,\,0.167,\,0)$
+ANSWER: D
+WHY: $\max(0,p-q)=(0.25,0.05,0)$ with sum $0.30$. Dividing by $0.30$ gives $(0.833,0.167,0)$. Option B is the unnormalized version, which does not sum to one.
+---
+Q: Under the i.i.d. acceptance assumption, the expected number of tokens produced per round with $\gamma$ guesses and acceptance rate $\alpha$ is
+A) $\gamma\alpha$
+B) $\dfrac{1-\alpha^{\gamma+1}}{1-\alpha}$
+C) $\dfrac{1}{1-\alpha}$ regardless of $\gamma$
+D) $\gamma+1$ regardless of $\alpha$
+ANSWER: B
+WHY: The count is a geometric variable capped at $\gamma+1$: $1+\alpha+\cdots+\alpha^\gamma$. Option C is the limit as $\gamma\to\infty$, and D is the limit $\alpha\to1$.
+---
+Q: With $\alpha=0.7$ and $\gamma=3$, the expected number of tokens per round is about
+A) 2.10
+B) 2.53
+C) 3.00
+D) 2.70
+ANSWER: B
+WHY: $1+0.7+0.49+0.343=2.533$, equal to $(1-0.7^4)/0.3$.
+---
+Q: With $\alpha=0.7$, $\gamma=3$ and cost coefficient $c=0.1$, the walltime improvement factor $\frac{1-\alpha^{\gamma+1}}{(1-\alpha)(\gamma c+1)}$ is about
+A) 1.95
+B) 2.53
+C) 1.30
+D) 0.77
+ANSWER: A
+WHY: $2.533/(1+3\times0.1)=2.533/1.3=1.948$. Option B ignores the draft's cost.
+---
+Q: A very accurate draft model makes every round faster, so the output of speculative decoding differs slightly from the target model's samples. True or false?
+A) True - the draft model's style leaks into the output
+B) True - but only for $\gamma>1$
+C) False - the output distribution equals the target's exactly for any draft; draft quality only changes speed
+D) False - because the draft is always discarded
+ANSWER: C
+WHY: The accept/residual rule gives $P(X=x)=\min(p,q)+\big(p-\min(p,q)\big)=p(x)$ for any $q$. A poor draft is rejected more often (lower $\alpha$) but never biases the result.

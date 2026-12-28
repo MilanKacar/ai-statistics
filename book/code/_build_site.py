@@ -87,6 +87,7 @@ PARTS = [
     ("Part VII - Aligning AI With Human Preferences: The Statistics of RLHF", range(37, 40)),
     ("Part VIII - Uncertainty, Evaluation and Decisions", range(40, 46)),
     ("Part IX - The Quant Track", range(46, 50)),
+    ("Part X - Advanced AI Research: Papers Explained", range(50, 100)),
 ]
 
 PAGE_SHELL = """<!doctype html>

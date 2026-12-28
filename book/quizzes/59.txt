@@ -1,0 +1,63 @@
+Q: What does the Muon update do to the momentum matrix $\mathbf M_t=\mathbf U\mathbf\Sigma\mathbf V^\top$ before applying it?
+A) It replaces it by $\mathbf U\mathbf V^\top$ (approximately), equalizing all singular values
+B) It divides each entry by its running RMS, like Adam
+C) It keeps only the top singular direction
+D) It clips each entry to $[-1,1]$
+ANSWER: A
+WHY: Newton-Schulz approximates $(\mathbf M\mathbf M^\top)^{-1/2}\mathbf M=\mathbf U\mathbf V^\top$. Option B describes Adam, and option C would do the opposite of equalizing directions.
+---
+Q: A full-rank $256\times1024$ matrix has all singular values 1 (like $\mathbf U\mathbf V^\top$). By Lemma 1 of the Muon paper, what is its entry RMS?
+A) 0.0156
+B) 0.0625
+C) 0.2
+D) 0.0312
+ANSWER: D
+WHY: $\sqrt{1/\max(256,1024)}=\sqrt{1/1024}=1/32=0.03125$. Multiplying by $0.2\sqrt{1024}=6.4$ gives exactly 0.2, which is the AdamW-matching scale in eq. 4.
+---
+Q: In GRPO, rewards $(1,1,0,0)$ with lengths $(10,40,10,40)$ give advantages $(1,1,-1,-1)$. What per-token coefficient $\hat A_i/|o_i|$ does the short correct response get compared with the long correct one?
+A) 2 times larger
+B) The same
+C) 4 times larger (0.1 versus 0.025)
+D) 4 times smaller
+ANSWER: C
+WHY: $1/10=0.1$ and $1/40=0.025$. This is the length bias Dr. GRPO removes by dropping the $1/|o_i|$ term.
+---
+Q: With rewards $(1,0,0,0)$ in a group of 4 (population std), what is the GRPO advantage of the correct sample, and what is it after Dr. GRPO removes the std term?
+A) 2.0 and 1.0
+B) 0.75 and 1.732
+C) 1.0 and 0.5
+D) 1.732 and 0.75
+ANSWER: D
+WHY: Mean 0.25, std $\sqrt{0.25\cdot0.75}=0.433$, so GRPO gives $0.75/0.433=1.732$ and Dr. GRPO keeps just $0.75$. The std division up-weights questions that are almost always wrong (or right).
+---
+Q: DAPO's Clip-Higher uses $\varepsilon_{\text{high}}=0.28$ instead of 0.2. For a token with old probability 0.01 and positive advantage, what is the new probability cap, and why does it matter?
+A) 0.0120; it makes exploitation tokens harder to increase
+B) 0.0128; it gives rare "exploration" tokens a little more room to grow, which helps keep entropy from collapsing
+C) 0.28; it caps the token at probability 0.28
+D) 1.28; probabilities can exceed 1
+ANSWER: B
+WHY: $0.01\cdot1.28=0.0128$ versus $0.01\cdot1.2=0.012$. The cap multiplies the old probability, so it matters most for low-probability tokens.
+---
+Q: A DAPO response is 18,432 tokens long with $L_{\max}=20480$ and $L_{\text{cache}}=4096$. What is the soft overlong punishment?
+A) 0
+B) -0.5
+C) -1
+D) -0.25
+ANSWER: B
+WHY: The response is in the ramp interval $(16384,20480]$: $(16384-18432)/4096=-0.5$. Zero applies only at or below 16,384 tokens, and $-1$ only above 20,480.
+---
+Q: Token-level probability ratios for a 4-token response are $(1.3,0.9,1.1,0.8)$. What is the GSPO sequence ratio $s_i$?
+A) 1.0296
+B) 1.3
+C) 1.0073
+D) 0.9
+ANSWER: C
+WHY: The product is 1.0296 (option A is the unnormalized sequence ratio); $s_i$ is its $1/|y_i|=1/4$ power, $1.0296^{0.25}=1.0073$. The length normalization keeps ratios of different lengths on one scale.
+---
+Q: In DeepSeek Sparse Attention, why is the lightning indexer trained with a KL loss against the main attention distribution?
+A) Because KL is cheaper than softmax
+B) Top-k selection is not differentiable, so the language-modeling loss alone cannot tell the indexer which tokens to select
+C) To make the indexer output exactly equal the values
+D) To remove the need for any top-k selection at inference
+ANSWER: B
+WHY: The KL objective gives the indexer a direct target: the dense attention probabilities. Top-k selection is still used at inference (D is wrong), and the loss matches distributions over tokens, not values (C).

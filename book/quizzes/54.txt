@@ -1,0 +1,63 @@
+Q: What is the main bottleneck the FlashAttention paper identifies in standard attention on a GPU?
+A) The number of floating-point operations in the matrix multiplications
+B) The number of attention heads
+C) The size of the vocabulary
+D) The number of reads and writes of the large $N\times N$ matrices between HBM and on-chip SRAM
+ANSWER: D
+WHY: The authors argue that attention (especially softmax, masking and dropout on the big matrix) is memory-bound, so counting FLOPs misses the real cost: moving data between slow HBM and fast SRAM.
+---
+Q: Which statement about FlashAttention's output is correct?
+A) It is a low-rank approximation of attention
+B) It is a sparse approximation of attention
+C) It is exactly the same as standard softmax attention up to floating-point rounding
+D) It only matches standard attention for sequence lengths up to 512
+ANSWER: C
+WHY: Tiling plus online-softmax rescaling is only a different schedule for the same arithmetic. Only the separate block-sparse extension is approximate.
+---
+Q: A row of scores is split into blocks $[1,3]$ and $[0,2]$. After block 1 the running state is $m=3$, $\ell=1.1353$. What is the new denominator $\ell^{\text{new}}$ after merging block 2 (whose own statistics are $\tilde m=2$, $\tilde\ell=1.1353$)?
+A) 1.5530
+B) 2.2707
+C) 1.1353
+D) 3.0000
+ANSWER: A
+WHY: $m^{\text{new}}=\max(3,2)=3$, so $\ell^{\text{new}}=e^{0}\cdot1.1353+e^{2-3}\cdot1.1353=1.1353\,(1+0.3679)=1.5530$. The 2.2707 option forgets that block 2 must be shrunk by $e^{-1}$.
+---
+Q: The online-softmax rescaling factor $e^{m_{\text{old}}-m_{\text{new}}}$ is always
+A) greater than or equal to 1
+B) in the interval $(0,1]$ (or 0 at the very first block, where $m_{\text{old}}=-\infty$)
+C) negative whenever the maximum changes
+D) equal to $\ell$
+ANSWER: B
+WHY: $m_{\text{new}}=\max(m_{\text{old}},\tilde m)\ge m_{\text{old}}$, so the exponent is at most 0. Rescaling only shrinks, which is why it cannot overflow.
+---
+Q: According to the paper, what does FlashAttention store for the backward pass instead of the $N\times N$ attention matrix?
+A) Nothing; the gradients are approximated
+B) The matrices $\mathbf{S}$ and $\mathbf{P}$ in compressed form
+C) Only the attention weights of the first layer
+D) The output $\mathbf{O}$ and the softmax statistics $(m,\ell)$, and it recomputes $\mathbf{S}$ and $\mathbf{P}$ block by block on chip
+ANSWER: D
+WHY: This selective recomputation costs extra FLOPs but saves HBM reads, so the backward pass gets faster rather than slower.
+---
+Q: The paper's Theorem 2 gives the HBM accesses of standard attention and FlashAttention as
+A) $\Theta(N^2)$ and $\Theta(N)$
+B) $\Theta(N\log N)$ and $\Theta(N)$
+C) $\Theta(Nd+N^2)$ and $\Theta(N^2d^2M^{-1})$
+D) $\Theta(N^2d^2M^{-1})$ and $\Theta(Nd+N^2)$
+ANSWER: C
+WHY: Here $M$ is the SRAM size. Since $d^2$ is typically much smaller than $M$, FlashAttention makes many times fewer HBM accesses. Option D swaps the two.
+---
+Q: A scalar-valued row has output gradient $do=(1,2)$ and saved output $o=(0.5,0.25)$. What is the quantity $D_i=do_i^\top o_i$ used in the backward pass?
+A) 1.00
+B) 0.75
+C) 1.25
+D) 2.50
+ANSWER: A
+WHY: $D_i=1\cdot0.5+2\cdot0.25=1.0$. It equals $\sum_j P_{ij}\,dP_{ij}$ but is computed from the saved output without touching the full probability row.
+---
+Q: In the paper's benchmark (GPT-2 medium, sequence length 1024, A100), FlashAttention performed more FLOPs than standard attention (75.2 vs 66.6 GFLOPs) yet ran faster. Why?
+A) The GPU skips FLOPs that are repeated
+B) HBM traffic dropped from 40.3 GB to 4.4 GB, and memory traffic dominates the runtime
+C) The benchmark used a smaller batch
+D) It used lower-precision numbers
+ANSWER: B
+WHY: The paper presents this as evidence that HBM access, not FLOP count, is the main determinant of attention runtime; the recomputation FLOPs are cheap compared with the saved memory traffic.

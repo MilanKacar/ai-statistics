@@ -1,0 +1,63 @@
+Q: In Flow Matching with the straight-line path $x_t=(1-t)x_0+t\,x_1$ (noise $x_0$, data $x_1$), what is the regression target for the velocity network?
+A) $x_t$
+B) $x_1-x_0$
+C) $x_0-x_1$
+D) $(x_1-x_0)/(1-t)$
+ANSWER: B
+WHY: Differentiating $x_t$ with respect to $t$ gives $x_1-x_0$, a constant. Option D is the conditional field written as a function of the current position (paper eq. 21 with $\sigma_{\min}=0$), not the target in terms of the sampled endpoints.
+---
+Q: Why can we train on the per-sample target $u_t(x\mid x_1)$ instead of the intractable marginal field $u_t(x)$?
+A) Because the marginal field equals the conditional field for every $x_1$
+B) Because the network is given $x_1$ as an extra input
+C) Because the conditional loss is always zero at the optimum
+D) Because $\mathcal L_{\text{CFM}}$ and $\mathcal L_{\text{FM}}$ differ only by a constant independent of $\theta$, so their gradients are identical
+ANSWER: D
+WHY: This is Theorem 2 of the Flow Matching paper. The network does not see $x_1$, and the CFM loss does not reach zero (the constant is the variance of the conditional target around the marginal one).
+---
+Q: With $x_0=2$, $x_1=-1$ and $t=0.4$, what is the interpolated point $x_t$ on the straight path?
+A) 0.8
+B) 1.4
+C) -0.2
+D) 0.5
+ANSWER: A
+WHY: $x_t=0.6\cdot2+0.4\cdot(-1)=1.2-0.4=0.8$. The target velocity at this point is $-3$.
+---
+Q: At one location and time, two straight lines pass through with velocities $+3$ and $-5$ and posterior weights $0.98$ and $0.02$ (approximately). What does the optimal velocity network output there?
+A) About 2.84
+B) -1
+C) 3
+D) -5
+ANSWER: A
+WHY: The minimizer of squared error is the weighted mean: $0.98\cdot3+0.02\cdot(-5)=2.94-0.10=2.84$. Option B is the unweighted mean, which ignores how likely each line is; option C would only be right if the weights were exactly $(1,0)$.
+---
+Q: Why does a single Euler step from the first (1-rectified) flow trained on independent noise-data pairs usually give poor samples?
+A) The ODE is not defined at $t=0$
+B) The loss has no minimum
+C) The marginal field averages many crossing straight lines, so its paths are curved and one step points to roughly the middle of the data
+D) Euler steps are always biased upward
+ANSWER: C
+WHY: Only each conditional line is straight. After averaging at crossings the marginal flow is curved, so large steps accumulate error. In the chapter's toy, one step sent every sample to the data mean (0.000 spread).
+---
+Q: What does reflow do in Rectified Flow?
+A) It re-trains on the pairs $(Z_0,Z_1)$ produced by simulating the current flow, which lowers transport cost and straightens the paths
+B) It doubles the number of Euler steps
+C) It adds noise to the data
+D) It replaces the ODE by an SDE
+ANSWER: A
+WHY: Each reflow round, $Z^{k+1}=\texttt{RectFlow}((Z_0^k,Z_1^k))$, uses couplings that do not cross, with convex transport cost no larger than before. The paper also warns that many rounds can accumulate estimation error.
+---
+Q: A flow has straightness $S(Z)=\int_0^1\mathbb E\|(Z_1-Z_0)-\dot Z_t\|^2dt=0$. How many Euler steps give the exact endpoint?
+A) 2
+B) 10
+C) 1
+D) Infinitely many
+ANSWER: C
+WHY: $S=0$ means the velocity equals $Z_1-Z_0$ on every path, so $Z_1=Z_0+v(Z_0,0)$ exactly.
+---
+Q: Which statement about Flow Matching versus diffusion (Chapter 28) is supported by the Flow Matching paper?
+A) Diffusion paths reach exact noise in finite time, flow matching paths do not
+B) Choosing a diffusion conditional path inside flow matching recovers the probability-flow vector field, while the framework also lets you pick other paths such as the straight optimal-transport one
+C) Flow matching requires simulating the ODE at every training step
+D) Flow matching only works for one-dimensional data
+ANSWER: B
+WHY: The paper notes the diffusion paths only approach noise in the limit (the opposite of A), trains without ODE simulation (not C), and scales to image datasets (not D).
