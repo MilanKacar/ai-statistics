@@ -1,0 +1,790 @@
+TITLE: Fair coin, ten-unit target
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 1
+STYLE: Warm-up
+Q: You start with 3 units of capital and repeatedly bet 1 unit on a fair coin flip (win 1 or lose 1). You stop when you reach 10 units or hit 0. What is the probability that you finish with 10 units?
+HINT1: Think of your capital as a walk on the integers $0,1,\dots,10$ with absorbing ends.
+HINT2: For a fair walk the capital itself is a martingale, so its expected final value equals the starting value.
+HINT3: Let $p$ be the probability of reaching 10. Then $10p+0\cdot(1-p)=3$.
+ANSWER: $\frac{3}{10}=0.3$.
+SOLUTION: Capital $X_n$ is a martingale because each bet has mean zero, and the stopping time is almost surely finite with bounded values. Optional stopping gives $E[X_T]=X_0=3$. The final value is 10 with probability $p$ and 0 otherwise, so $10p=3$ and $p=\frac{3}{10}$. In general a fair walk from $i$ reaches $N$ before 0 with probability $i/N$.
+
+---
+TITLE: Favourable coin, bigger target
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Classic
+Q: A biased coin wins 1 unit with probability $\frac35$ and loses 1 unit with probability $\frac25$. Starting with 4 units, you play until you hold 10 units or 0 units. Find the probability of reaching 10.
+HINT1: Set $r=q/p$, the ratio of losing to winning probability.
+HINT2: The function $h(x)=r^x$ is harmonic for the walk: $h(x)=p\,h(x+1)+q\,h(x-1)$ when $r=q/p$.
+HINT3: Optional stopping on $r^{X_n}$ gives $r^4=P\cdot r^{10}+(1-P)\cdot 1$.
+ANSWER: $\frac{9477}{11605}\approx 0.8166$.
+SOLUTION: With $r=q/p=\frac23$, the process $r^{X_n}$ is a martingale. Optional stopping: $r^4=P r^{10}+(1-P)$, so $P=\dfrac{1-r^4}{1-r^{10}}$. Numerically $r^4=\frac{16}{81}$ and $r^{10}=\frac{1024}{59049}$, which yields $P=\frac{9477}{11605}\approx 0.8166$.
+
+---
+TITLE: How long does the fair game last?
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 1
+STYLE: Warm-up
+Q: You hold 4 units and bet 1 unit per round on a fair coin, stopping at 0 or at 10 units. What is the expected number of rounds played?
+HINT1: Look for a quantity whose expected change per round is easy to compute.
+HINT2: Consider $(X_n-4)^2-n$, where $X_n$ is the capital.
+HINT3: Optional stopping on $X_n^2-n$, or use the known formula $i(N-i)$.
+ANSWER: $24$ rounds.
+SOLUTION: Let $D(i)$ be the expected duration from capital $i$. Then $D(i)=1+\frac12 D(i-1)+\frac12 D(i+1)$ with $D(0)=D(10)=0$. The solution is the quadratic $D(i)=i(10-i)$. At $i=4$ this is $4\cdot 6=24$.
+
+---
+TITLE: Biased duration with a cap
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Quant research
+Q: A walker moves up 1 with probability $\frac23$ and down 1 with probability $\frac13$. It starts at 2 and stops on first reaching 0 or 6. Find the expected number of steps.
+HINT1: Use the martingale $X_n-(p-q)n$.
+HINT2: Optional stopping gives $E[T]=\dfrac{E[X_T]-X_0}{p-q}$.
+HINT3: Compute $E[X_T]=6\cdot P(\text{hit }6)$ using the ruin probability with $r=q/p=\frac12$.
+ANSWER: $\frac{54}{7}\approx 7.7143$ steps.
+SOLUTION: The drift is $p-q=\frac13$, so $X_n-n/3$ is a martingale and $E[T]=3(E[X_T]-2)$. With $r=\frac12$, $P(\text{hit }6)=\dfrac{1-r^2}{1-r^6}=\dfrac{3/4}{63/64}=\dfrac{16}{21}$. So $E[X_T]=6\cdot\frac{16}{21}=\frac{32}{7}$ and $E[T]=3\left(\frac{32}{7}-2\right)=\frac{54}{7}\approx 7.7143$.
+
+---
+TITLE: Bankroll versus the house
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Trading
+Q: You have 5 units and play a game against a house with unlimited capital. Each round you win 1 unit with probability $0.55$ and lose 1 with probability $0.45$. What is the probability you are eventually ruined?
+HINT1: The house can never be ruined, so only your downside matters.
+HINT2: Send the upper barrier to infinity in the ruin formula; the martingale is $(q/p)^{X_n}$.
+HINT3: To go broke from 5 you must descend five levels, each with the same probability $q/p$.
+ANSWER: $\left(\frac{9}{11}\right)^5=\frac{59049}{161051}\approx 0.3666$.
+SOLUTION: With $r=q/p=\frac{9}{11}\lt 1$ the probability of ever dropping by one level is $r$. Dropping by 5 levels requires five independent single-level drops, so the ruin probability is $r^5=\frac{59049}{161051}\approx 0.3666$. Equivalently, let $N\to\infty$ in $1-\frac{1-r^5}{1-r^N}$.
+
+---
+TITLE: Reflection principle at four
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Quant research
+Q: A symmetric $\pm1$ random walk $S_n$ starts at 0. What is the probability that it reaches level 4 at some time during the first 10 steps?
+HINT1: Split on whether the walk finishes at or above 4.
+HINT2: Reflect the path after its first visit to 4. Paths that touch 4 and end below 4 correspond one-to-one to paths ending above 4.
+HINT3: $P(\max_{k\le n}S_k\ge a)=P(S_n\ge a)+P(S_n\gt a)$.
+ANSWER: $\frac{29}{128}\approx 0.2266$.
+SOLUTION: Paths that end at or above 4 certainly touch 4. A path that touches 4 but ends below 4 can be reflected at its first hit of 4, giving a path that ends above 4, and this is a bijection. Hence the probability is $P(S_{10}\ge4)+P(S_{10}\gt4)$. Since $S_{10}$ takes even values, $P(S_{10}\ge4)=\frac{120+45+10+1}{1024}=\frac{176}{1024}$ and $P(S_{10}\gt4)=\frac{45+10+1}{1024}=\frac{56}{1024}$. The total is $\frac{232}{1024}=\frac{29}{128}\approx 0.2266$.
+
+---
+TITLE: Election night ballot
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Classic
+Q: In an election Alice receives 7 votes and Bob receives 4. The 11 ballots are counted in uniformly random order. What is the probability that Alice is strictly ahead after every single ballot?
+HINT1: Model the count as a path with 7 up-steps and 4 down-steps.
+HINT2: The ballot theorem says the answer depends only on the final margin and the total.
+HINT3: Probability $=\dfrac{a-b}{a+b}$ for $a\gt b$.
+ANSWER: $\frac{3}{11}\approx 0.2727$.
+SOLUTION: By the ballot theorem, if candidate A gets $a$ votes and B gets $b$ votes with $a\gt b$, the probability A is strictly ahead throughout is $\frac{a-b}{a+b}$. Here that is $\frac{3}{11}$. A direct count: of the $\binom{11}{4}=330$ orderings, exactly 90 keep Alice strictly ahead, and $\frac{90}{330}=\frac{3}{11}$.
+
+---
+TITLE: Back at the start after ten
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 1
+STYLE: Warm-up
+Q: A symmetric $\pm1$ random walk starts at 0. What is the probability that it is at 0 after exactly 10 steps?
+HINT1: You need an equal number of up and down steps.
+HINT2: Count the paths with exactly 5 ups among 10 steps.
+HINT3: Divide $\binom{10}{5}$ by $2^{10}$.
+ANSWER: $\frac{63}{256}\approx 0.2461$.
+SOLUTION: Each of the $2^{10}=1024$ paths is equally likely. Exactly $\binom{10}{5}=252$ of them have five ups and five downs and so finish at 0. The probability is $\frac{252}{1024}=\frac{63}{256}\approx 0.2461$.
+
+---
+TITLE: No return to the origin
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Quant research
+Q: A symmetric $\pm1$ random walk starts at 0. What is the probability that it does not return to 0 at any of times $1,2,\dots,12$?
+HINT1: By symmetry the first step can be taken to be up; then the walk must stay positive.
+HINT2: Strictly positive paths of length $2n$ are related by a bijection to paths of length $2n$ that end at 0.
+HINT3: The answer equals $P(S_{2n}=0)$, which is $\binom{2n}{n}/4^n$.
+ANSWER: $\frac{231}{1024}\approx 0.2256$.
+SOLUTION: Condition on the first step being up (it is symmetric, so this does not change the answer). The probability of staying strictly positive during steps $1..2n$ turns out to equal $P(S_{2n}=0)$ (a classical consequence of the reflection principle). Therefore the probability of no return in 12 steps is $\binom{12}{6}/2^{12}=\frac{924}{4096}=\frac{231}{1024}\approx 0.2256$.
+
+---
+TITLE: Counting visits to zero
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Quant research
+Q: A symmetric $\pm1$ random walk starts at 0. What is the expected number of times it is at 0 during steps $1,2,\dots,20$?
+HINT1: Write the count as a sum of indicator variables, one for each time step.
+HINT2: By linearity of expectation you only need $P(S_{2k}=0)$ for $k=1,\dots,10$.
+HINT3: $P(S_{2k}=0)=\binom{2k}{k}/4^k$. Sum these ten numbers.
+ANSWER: $\frac{707825}{262144}\approx 2.7001$.
+SOLUTION: Let $I_k$ be the indicator that $S_{2k}=0$. Odd times cannot be at 0. By linearity, $E=\sum_{k=1}^{10}\binom{2k}{k}4^{-k}=\frac12+\frac38+\frac{5}{16}+\frac{35}{128}+\dots$. Summing exactly gives $\frac{707825}{262144}\approx 2.7001$. (The terms decay like $1/\sqrt{\pi k}$, so the expected count grows like $\sqrt{2n/\pi}\cdot$const, which is why returns are slow.)
+
+---
+TITLE: Round table, opposite seat
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Brainteaser
+Q: Eight people sit around a round table. A token starts with one of them; each second the holder passes it to a uniformly random neighbour (left or right). How many seconds on average until the token first reaches the person directly opposite the starting holder?
+HINT1: Unroll the circle: only the distance to the target matters, and the target sits at distance 4 on both sides.
+HINT2: The distance performs a fair walk on $0,\dots,8$ and stops at either end.
+HINT3: Use $i(N-i)$ with $i=4$ and $N=8$.
+ANSWER: $16$ seconds.
+SOLUTION: Cut the circle at the starting seat and at the opposite seat: the signed displacement from the start moves as a fair walk, and the token is opposite exactly when displacement hits $+4$ or $-4$. That is a fair walk started at 4 on $\{0,\dots,8\}$ absorbed at the ends, with expected duration $4\cdot4=16$.
+
+---
+TITLE: Visiting every seat
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Brainteaser
+Q: Ten people sit around a circular table and a token starts at one seat. Each second it moves to a uniformly random neighbour. What is the expected time until every seat has held the token at least once?
+HINT1: Track the set of visited seats: it is always an arc of consecutive seats.
+HINT2: When the arc has $k$ seats and the token is at one end, the next new seat arrives after a gambler's-ruin time.
+HINT3: Extending an arc of $k$ seats takes a fair-walk duration $1\cdot k$; sum over $k=1,\dots,n-1$.
+ANSWER: $45$ seconds.
+SOLUTION: When the visited arc has $k$ seats the token stands at one end, which is distance 1 from the unvisited seat outside that end and distance $k$ from the unvisited seat beyond the other end. The next new seat appears when a fair walk started at position 1 of the interval $[0,k+1]$ is absorbed, which takes $1\cdot k=k$ steps on average. After that the token is again at an end of an arc with $k+1$ seats. Summing, $\sum_{k=1}^{9}k=45=\frac{n(n-1)}{2}$. A full state-space linear solve confirms 45.
+
+---
+TITLE: Walking the cube to the far corner
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Brainteaser
+Q: A bug sits at a vertex of a cube and at each step crawls along a uniformly random edge to a neighbouring vertex. What is the expected number of steps until it reaches the vertex diagonally opposite its start?
+HINT1: Group vertices by their distance from the target: 3, 2, 1, 0 edges away.
+HINT2: Let $a,b,c$ be the expected times from distance 3, 2, 1. From distance 3 the next vertex is surely at distance 2.
+HINT3: Equations: $a=1+b$, $b=1+\frac13 a+\frac23 c$, $c=1+\frac23 b$. Solve the three-line system.
+ANSWER: $10$ steps.
+SOLUTION: Let $a,b,c$ be the expected times from distance 3, 2, 1 from the target. From distance 3 all neighbours are at distance 2: $a=1+b$. From distance 2 one neighbour is at distance 3 and two are at distance 1: $b=1+\frac13a+\frac23c$. From distance 1 one neighbour is the target and two are at distance 2: $c=1+\frac23b$. Substituting gives $b=1+\frac13(1+b)+\frac23\left(1+\frac23b\right)=2+\frac79b$, so $b=9$, $c=7$ and $a=10$.
+
+---
+TITLE: Grid walk, four steps
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Warm-up
+Q: A walker on the integer grid starts at $(0,0)$ and takes 4 steps, each going left, right, up or down with probability $\frac14$. What is the probability it is back at the origin?
+HINT1: Total number of equally likely paths: $4^4=256$.
+HINT2: Rotating the grid by 45 degrees turns the 2D walk into two independent 1D walks.
+HINT3: Return probability $=\left[\binom{4}{2}/2^4\right]^2$.
+ANSWER: $\frac{9}{64}\approx 0.1406$.
+SOLUTION: Use coordinates $u=x+y$ and $w=x-y$. Each step changes $u$ by $\pm1$ and $w$ by $\pm1$ independently and uniformly, so $u$ and $w$ are independent simple random walks. The walker is at the origin iff $u=w=0$, giving $\left(\binom42/16\right)^2=\left(\frac38\right)^2=\frac{9}{64}$. Direct counting of the 144 closed paths over 256 also gives $\frac{9}{64}$.
+
+---
+TITLE: Lost in a 3 by 3 maze
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Brainteaser
+Q: A mouse is in the corner cell of a 3 by 3 grid of rooms; doors connect rooms sharing a side. Each minute it moves through a uniformly random door of its current room. How many minutes on average until it first reaches the centre room?
+HINT1: There are only two kinds of non-centre rooms: corners and edge-midpoint rooms.
+HINT2: A corner has 2 doors, both leading to edge rooms. An edge room has 3 doors: one to the centre and two to corners.
+HINT3: Write $c=1+e$ and $e=1+\frac23c$.
+ANSWER: $6$ minutes.
+SOLUTION: Let $c$ and $e$ be the expected times from a corner and an edge room. A corner room leads to an edge room surely: $c=1+e$. An edge room leads to the centre with probability $\frac13$ and to a corner with probability $\frac23$: $e=1+\frac23c$. Then $e=1+\frac23(1+e)$, so $\frac e3=\frac53$, $e=5$ and $c=6$.
+
+---
+TITLE: Stop-loss and take-profit bracket
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Trading
+Q: A stock trades on a one-unit tick grid and each tick moves it up or down with equal probability. You buy at 100, place a stop-loss at 95 and a take-profit at 108, and the position closes when either is touched. Find the probability that the take-profit is hit first, and the expected number of ticks until the position closes.
+HINT1: Shift prices so that you start at 5 with barriers 0 and 13.
+HINT2: Fair walks give $P(\text{up})=\frac{\text{distance to stop}}{\text{width}}$ and $E[T]=ab$.
+HINT3: $a=5$ ticks to the stop, $b=8$ ticks to the target.
+ANSWER: $P(\text{profit})=\frac{5}{13}\approx 0.3846$ and $E[T]=40$ ticks.
+SOLUTION: With $a=5$ and $b=8$ the walk is martingale, so $P(\text{hit }108)=\frac{a}{a+b}=\frac{5}{13}$. For the duration, $S_n^2-n$ is a martingale so $E[T]=E[S_T^2]$ where $S_T$ is the displacement: $E[S_T^2]=8^2\cdot\frac5{13}+5^2\cdot\frac{8}{13}=\frac{320+200}{13}=40=ab$. Note the expected P&L is exactly 0 despite the asymmetric bracket: you win 8 about 38 percent of the time and lose 5 about 62 percent of the time.
+
+---
+TITLE: The best price a losing trader ever sees
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Quant research
+Q: A trader's cumulative P&L moves up 1 with probability $0.4$ and down 1 with probability $0.6$ each period, forever, starting at 0. Let $M$ be the maximum P&L ever reached. Find (a) $P(M\ge3)$ and (b) $E[M]$.
+HINT1: To reach level $k$ the walk must first climb one unit, then another, and so on.
+HINT2: Starting at any level, the probability of ever being one unit higher is $q/p$-flipped: for this walk it is $p/q$.
+HINT3: $P(M\ge k)=\left(\frac{p}{q}\right)^k$ is geometric, so $E[M]=\sum_{k\ge1}P(M\ge k)$.
+ANSWER: (a) $\frac{8}{27}\approx 0.2963$; (b) $2$.
+SOLUTION: The process $(q/p)^{X_n}=(3/2)^{X_n}$ is a martingale. Stop at the first hit of $+1$ or of $-L$: $1=P\cdot\frac32+(1-P)\left(\frac23\right)^{L}$, and letting $L\to\infty$ gives $P=\frac23$ for ever climbing one unit. By independence of successive levels $P(M\ge k)=(2/3)^k$, so (a) is $\frac{8}{27}$. Then $E[M]=\sum_{k\ge1}(2/3)^k=\frac{2/3}{1/3}=2$.
+
+---
+TITLE: Bold play at the roulette wheel
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Classic
+Q: You have 3 chips and want to reach 8 chips. You bet on red at a double-zero roulette wheel (win probability $\frac{9}{19}$, even payout). Strategy A: bet one chip at a time. Strategy B (bold play): always bet $\min(x,\,8-x)$ chips when you hold $x$ chips. Compute the probability of reaching 8 under each strategy and say which is better.
+HINT1: For strategy A use the standard ruin formula with $r=q/p=\frac{10}{9}$.
+HINT2: For strategy B, from 3 chips you bet 3, so you move to 6 or to 0. From 6 chips you bet 2, moving to 8 or to 4. From 4 chips you bet 4.
+HINT3: Write $f(x)$ for the success probability: $f(4)=p$, $f(6)=p+q\,f(4)$, $f(3)=p\,f(6)$.
+ANSWER: A: $\frac{16002279}{56953279}\approx 0.2810$. B: $\frac{2349}{6859}\approx 0.3425$. Bold play is better (about $0.342$ versus $0.281$).
+SOLUTION: Strategy A: $r=\frac{10}{9}$ and $P=\frac{1-r^3}{1-r^8}\approx 0.2810$. Strategy B with $p=\frac{9}{19}$, $q=\frac{10}{19}$: from 4 chips one bet of 4 gives $f(4)=p$. From 6 chips (bet 2) $f(6)=p+q\,p$. From 3 chips (bet 3) $f(3)=p\,f(6)=p^2(1+q)=\frac{81}{361}\cdot\frac{29}{19}=\frac{2349}{6859}\approx 0.3425$. When every bet is unfavourable, bold play maximises the chance of reaching the target because it uses as few bets as possible.
+
+---
+TITLE: The hesitant trader
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Market making
+Q: Each minute your inventory-adjusted P&L goes up 1 with probability $\frac14$, goes down 1 with probability $\frac14$, and stays the same with probability $\frac12$. You start at 3 and stop at 0 or 10. Find the probability of stopping at 10 and the expected number of minutes.
+HINT1: Conditioned on moving, the walk is an ordinary fair walk, so the exit probability is unchanged.
+HINT2: The number of minutes to make one move is geometric with mean 2.
+HINT3: Expected time $=2\cdot i(N-i)$ (Wald's identity).
+ANSWER: $P=\frac{3}{10}$ and $E[T]=42$ minutes.
+SOLUTION: The sequence of actual moves is a fair $\pm1$ walk, so the exit probability is $\frac{3}{10}$. The expected number of moves before absorption is $3\cdot7=21$. Each move takes on average 2 minutes (geometric with success probability $\frac12$), and Wald's identity says the expected total is $2\cdot21=42$. Alternatively $S_n^2-\frac n2$ is a martingale, so $E[T]=2E[(S_T-3)^2]=2\cdot21=42$.
+
+---
+TITLE: Leaving the band of width seven
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 1
+STYLE: Warm-up
+Q: A symmetric $\pm1$ random walk starts at 0 and stops the first time $|S_n|=7$. What is the expected number of steps?
+HINT1: Find a martingale involving $S_n^2$.
+HINT2: $S_n^2-n$ is a martingale.
+HINT3: At the stopping time $S_T^2=49$ exactly.
+ANSWER: $49$ steps.
+SOLUTION: $M_n=S_n^2-n$ is a martingale because $E[S_{n+1}^2\mid S_n]=S_n^2+1$. Optional stopping (the stopping time has finite mean) gives $E[T]=E[S_T^2]=49$ since $|S_T|=7$ always. In general the first exit from $(-a,a)$ takes $a^2$ steps on average.
+
+---
+TITLE: Always in profit for fourteen rounds
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Trading
+Q: You play 14 rounds of a fair $\pm1$ game. What is the probability that your running total is strictly positive after every round $1,2,\dots,14$?
+HINT1: The first round must be a win. Then the path must never return to 0.
+HINT2: Count paths from $(1,1)$ to height $h\ge1$ that never touch 0 with the reflection principle, or use the ballot theorem.
+HINT3: The answer is $\frac12P(S_{14}=0)$.
+ANSWER: $\frac{429}{4096}\approx 0.1047$.
+SOLUTION: Positive paths of length $2n$ are in bijection (by the same reflection argument used for ballots) with half of the paths that return to 0 at time $2n$: $P(S_1,\dots,S_{2n}\gt0)=\frac12P(S_{2n}=0)$. For $n=7$, $P(S_{14}=0)=\binom{14}{7}/2^{14}=\frac{3432}{16384}$, so the answer is $\frac{1716}{16384}=\frac{429}{4096}\approx 0.1047$.
+
+---
+TITLE: Staying above water, ending at two
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Quant research
+Q: A symmetric $\pm1$ walk starts at 0 and takes 10 steps. What is the probability that it ends at exactly $+2$ and never goes below 0 along the way?
+HINT1: First count all paths ending at $+2$: this needs 6 ups and 4 downs.
+HINT2: Subtract the paths that touch $-1$.
+HINT3: Reflect the initial segment up to the first visit to $-1$; the bad paths map onto paths from $-2$ to $+2$, which need 7 ups and 3 downs.
+ANSWER: $\frac{45}{512}\approx 0.0879$.
+SOLUTION: Paths from 0 to 2 in 10 steps: $\binom{10}{4}=210$. Those touching $-1$ correspond, after reflecting the portion before the first touch of $-1$, to paths from $-2$ to 2, which need 7 ups and 3 downs: $\binom{10}{3}=120$. So $210-120=90$ good paths and the probability is $\frac{90}{1024}=\frac{45}{512}\approx 0.0879$.
+
+---
+TITLE: How long are you ahead?
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 5
+STYLE: Quant research
+Q: Two traders A and B compete over 10 independent fair rounds; A's lead after $k$ rounds is $S_k$. A is considered to be 'in the lead' during round $k$ if $\max(S_{k-1},S_k)\gt0$ (ties never count for A). What is the probability that A is in the lead during exactly 4 of the 10 rounds?
+HINT1: This is the discrete arcsine law.
+HINT2: The number of rounds in the lead, $2k$ (always even), has probability $u_{2k}\,u_{2n-2k}$ where $u_{2m}=\binom{2m}{m}/4^m$.
+HINT3: Here $2n=10$, $2k=4$: multiply $u_4$ and $u_6$.
+ANSWER: $\frac{15}{128}\approx 0.1172$.
+SOLUTION: Feller's discrete arcsine law: the time spent on the positive side by a $2n$-step symmetric walk equals $2k$ with probability $u_{2k}u_{2n-2k}$. Here $u_4=\frac{6}{16}=\frac38$ and $u_6=\frac{20}{64}=\frac5{16}$, so the probability is $\frac{15}{128}\approx 0.1172$. A brute-force enumeration of all 1024 paths confirms it. Note that the probabilities are largest at the extremes: staying ahead almost all of the time or almost none of the time is more likely than splitting evenly.
+
+---
+TITLE: Two particles on a ring of twelve
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Brainteaser
+Q: Two particles sit on opposite points of a ring of 12 sites. Each second, both simultaneously move one site to a uniformly random neighbour, independently. What is the expected number of seconds until they occupy the same site?
+HINT1: Look at the signed gap $d$ between them (mod 12). What are its possible changes in one second?
+HINT2: The gap changes by $+2$, $0$ or $-2$ with probabilities $\frac14,\frac12,\frac14$. They can never swap places without meeting, because the gap stays even.
+HINT3: Halve the gap: it is a lazy walk on a ring of 6 sites that moves with probability $\frac12$. Start at 3, hit 0: $2\cdot3\cdot3$.
+ANSWER: $18$ seconds.
+SOLUTION: Gap $d$ starts at 6 and changes by $\pm2$ with probability $\frac14$ each, stays with probability $\frac12$. The particles meet exactly when $d\equiv0\pmod{12}$. Put $h=d/2$ on a ring of 6; this is a lazy fair walk absorbed at $h=0\equiv6$, starting at 3, i.e. the gambler's-ruin duration $3\cdot3=9$ moves. Each move takes 2 seconds on average, giving $18$ seconds. A direct solve over all 66 ordered position pairs gives 18 as well.
+
+---
+TITLE: A game with pushes
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 2
+STYLE: Trading
+Q: In each round of a game you win 1 unit with probability $0.45$, lose 1 unit with probability $0.50$, and the round is a push (nothing happens) with probability $0.05$. Starting from 5 units you play until you have 10 or 0. What is the probability you reach 10?
+HINT1: Pushes just waste time and do not change the outcome of the walk.
+HINT2: Condition on a round being decisive: win probability $\frac{0.45}{0.95}$.
+HINT3: Then apply the ruin formula with $r=q/p=\frac{10}{9}$.
+ANSWER: $\frac{59049}{159049}\approx 0.3713$.
+SOLUTION: Ignoring pushes, each decisive round is won with probability $p=\frac{0.45}{0.95}=\frac{9}{19}$ and lost with probability $\frac{10}{19}$. So $r=\frac{10}{9}$ and $P=\frac{1-r^5}{1-r^{10}}=\frac{1}{1+r^5}=\frac{1}{1+(10/9)^5}\approx 0.3713$.
+
+---
+TITLE: Visits to level one before coming home
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Quant research
+Q: A symmetric $\pm1$ walk starts at 0 and runs until it first returns to 0. What is the expected number of times it visits level $+1$ during this excursion (not counting time 0)?
+HINT1: The walk first steps up with probability $\frac12$; only then can it visit $+1$.
+HINT2: Once at $+1$, the next step is down to 0 (excursion ends) with probability $\frac12$, or up to 2, from which the walk surely comes back to $+1$ before reaching 0.
+HINT3: The number of visits to $+1$ after arriving there is geometric with success probability $\frac12$ and mean 2.
+ANSWER: $1$.
+SOLUTION: If the first step is down, the walk cannot visit $+1$ before it returns to 0, so there are no visits. If the first step is up (probability $\frac12$), the walk is at $+1$. At each visit to $+1$ the excursion ends with probability $\frac12$ (step down to 0). Otherwise it steps up to 2, and from 2 it is certain to return to $+1$ before reaching 0. So the number of visits is geometric with success probability $\frac12$ and mean 2. The overall expectation is $\frac12\cdot2=1$. A simulation agrees up to truncation of very long excursions.
+
+---
+TITLE: Escaping to distance three
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Brainteaser
+Q: A symmetric $\pm1$ walk starts at 0. What is the probability that it reaches $+3$ or $-3$ before it returns to 0?
+HINT1: Take the first step first. By symmetry you may assume it goes up.
+HINT2: After stepping to $+1$ you need to reach $3$ before reaching 0: a fair gambler's ruin from 1 on $[0,3]$.
+HINT3: Probability $=\frac{1}{3}$ from level 1; the first step is free.
+ANSWER: $\frac{1}{3}$.
+SOLUTION: After the first step (to $+1$ or $-1$, symmetric) the walk is at distance 1 from 0. From $+1$ it reaches 3 before 0 with probability $\frac13$ by the fair gambler's ruin formula, and from $-1$ it reaches $-3$ before 0 with probability $\frac13$. So the answer is $\frac13$ (one third), independent of which side is taken first. Generally the answer is $\frac1k$ for level $\pm k$.
+
+---
+TITLE: Inventory pinned at zero
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Market making
+Q: A market maker's inventory is a symmetric $\pm1$ walk that cannot go below zero: whenever it is at 0, the next step is forced up to 1. Starting from 0, what is the expected number of steps until the inventory first reaches 8?
+HINT1: Let $e_k$ be the expected time to reach 8 from level $k$. What is $e_0$ in terms of $e_1$?
+HINT2: $e_0=1+e_1$. In the interior, $e_k=1+\frac12(e_{k-1}+e_{k+1})$, with $e_8=0$.
+HINT3: Look at the increments $e_{k}-e_{k+1}$: they grow by 2 each time. Or simply guess $e_k=N^2-k^2$.
+ANSWER: $64$ steps.
+SOLUTION: Try $e_k=64-k^2$: in the interior $1+\frac12\big(64-(k-1)^2+64-(k+1)^2\big)=1+64-k^2-1=64-k^2$ as required, and at the reflecting boundary $e_0=64=1+e_1=1+63$. Also $e_8=0$. Hence $e_0=64=N^2$. This is the same as the exit time of $|S|$ from $(-8,8)$, since reflecting at 0 is the absolute value of a free walk.
+
+---
+TITLE: Pass the parcel among six
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 1
+STYLE: Warm-up
+Q: Six friends pass a parcel. At each step the holder gives it to one of the other five friends, chosen uniformly at random. How many passes does it take on average until it first reaches a specified friend, starting from someone else?
+HINT1: Each pass is a fresh trial.
+HINT2: The target is hit with probability $\frac15$ on every pass, regardless of the current holder (as long as it is not the target).
+HINT3: Mean of a geometric random variable with $p=\frac15$.
+ANSWER: $5$ passes.
+SOLUTION: Whoever holds the parcel (other than the target), the next pass goes to the target with probability $\frac15$. The number of passes until success is geometric with $p=\frac15$, so the mean is $\frac1p=5$.
+
+---
+TITLE: The lonely knight
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Brainteaser
+Q: A knight starts on a corner of an empty chessboard and makes uniformly random legal moves forever. What is the expected number of moves until it first returns to its starting corner?
+HINT1: For a random walk on a finite connected graph the stationary probability of a vertex is proportional to its degree.
+HINT2: The expected return time to $v$ is $\frac{2E}{\deg v}$, where $E$ is the number of edges.
+HINT3: Count the knight-move edges: sum the number of legal moves over all 64 squares and halve it.
+ANSWER: $168$ moves.
+SOLUTION: The sum of the knight's degrees over the 64 squares is 336 (so there are $E=168$ edges in the knight graph). The stationary probability of the corner is $\frac{\deg}{2E}=\frac{2}{336}$ because a corner has 2 moves. Expected return time is the reciprocal: $\frac{336}{2}=168$ moves.
+
+---
+TITLE: Four-dimensional cube
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Quant research
+Q: A walker moves on the vertices of the 4-dimensional hypercube $\{0,1\}^4$: at each step it flips one uniformly random coordinate. Starting at $0000$, what is the expected number of steps to first reach $1111$?
+HINT1: Only the number of ones (the Hamming weight) matters; it is a birth-death chain on $0,\dots,4$ (the Ehrenfest urn).
+HINT2: From weight $k$, the weight goes up with probability $\frac{4-k}{4}$ and down with probability $\frac k4$.
+HINT3: Let $t_k$ be the expected time to climb from weight $k$ to $k+1$. Then $t_k=\frac{4}{4-k}\left(1+\frac k4\,t_{k-1}\right)$; add up $t_0+t_1+t_2+t_3$.
+ANSWER: $\frac{64}{3}\approx 21.33$.
+SOLUTION: Let $t_k$ be the expected time to go from weight $k$ to weight $k+1$. Then $t_0=1$. In general $t_k=1+\frac k4(t_{k-1}+t_k)$, giving $t_k=\frac{4+k\,t_{k-1}}{4-k}$. So $t_1=\frac{4+1}{3}=\frac53$, $t_2=\frac{4+2\cdot5/3}{2}=\frac{11}{3}$, $t_3=\frac{4+3\cdot11/3}{1}=15$. The sum is $1+\frac53+\frac{11}{3}+15=\frac{64}{3}\approx21.33$. A full 16-state linear solve agrees.
+
+---
+TITLE: Time spent at one level
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Quant research
+Q: A symmetric $\pm1$ walk starts at 3 and runs until it hits 0 or 10. What is the expected number of time indices at which the walk is at level 5?
+HINT1: By linearity this is $\sum_n P(S_n=5,\,n\lt T)$.
+HINT2: Split into two stages: first reach 5 at all, then count returns to 5 before absorption.
+HINT3: From 5, the walk returns to 5 before absorption with probability $\frac45$, so after the first arrival the number of visits is geometric with mean $\frac{1}{1-4/5}=5$.
+ANSWER: $3$.
+SOLUTION: From 3 the walk reaches 5 before 0 with probability $\frac35$ (it cannot reach 10 without passing 5). From 5 one step goes to 4 or 6 with equal probability. From 4 the walk returns to 5 before 0 with probability $\frac45$, and from 6 it returns to 5 before 10 with probability $\frac45$. So the return probability is $\frac45$ and the number of visits after first arrival is geometric with mean 5. The expectation is $\frac35\cdot5=3$. This matches the Green function formula $G(i,j)=\frac{2i(N-j)}{N}$ for $i\le j$, namely $\frac{2\cdot3\cdot5}{10}=3$, and a linear solve over the nine interior states.
+
+---
+TITLE: First time at level three is time nine
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 4
+STYLE: Quant research
+Q: A symmetric $\pm1$ walk starts at 0. What is the probability that it reaches level $+3$ for the first time at exactly step 9?
+HINT1: The last step must be an up-step from level 2, and before that the walk stays at most 2.
+HINT2: Count paths of length 8 from 0 to 2 that never touch 3; use the reflection principle or the hitting-time theorem.
+HINT3: Hitting-time theorem: $P(T_a=n)=\frac an P(S_n=a)$.
+ANSWER: $\frac{7}{128}\approx 0.0547$.
+SOLUTION: The hitting-time (Kemperman) theorem gives $P(T_3=9)=\frac39P(S_9=3)$. Reaching $S_9=3$ needs 6 ups and 3 downs: $P(S_9=3)=\binom96/2^9=\frac{84}{512}$. Hence $P(T_3=9)=\frac13\cdot\frac{84}{512}=\frac{28}{512}=\frac{7}{128}\approx 0.0547$. Direct enumeration of the 512 paths gives 28 paths whose first visit to 3 is at step 9.
+
+---
+TITLE: Coming home against a drift
+TOPIC: Random Walks & Gambler's Ruin
+LEVEL: 3
+STYLE: Quant research
+Q: A walk moves up 1 with probability $0.6$ and down 1 with probability $0.4$. Starting at 0, what is the probability that it ever returns to 0?
+HINT1: Condition on the first step.
+HINT2: If the first step is up you must come down one level later, which has probability $q/p$; if the first step is down you are certain to come back up.
+HINT3: $P=p\cdot\frac qp+q\cdot1$.
+ANSWER: $0.8$.
+SOLUTION: If the first step is up (probability 0.6), the walk is at $+1$ and returns to 0 with probability $q/p=\frac23$ (a walk with upward drift falls one level only with probability $q/p$). If the first step is down (probability 0.4), the drift upward brings it back to 0 with certainty. So $P=0.6\cdot\frac23+0.4\cdot1=0.4+0.4=0.8=1-|p-q|$.
+
+---
+TITLE: Asymmetric bracket: who wins?
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Trading
+Q: A fair $\pm1$ random walk starts at 0 and stops at the first time it hits $-3$ or $+7$. Using optional stopping, find the probability that it stops at $+7$.
+HINT1: The walk $S_n$ is a martingale.
+HINT2: Optional stopping gives $E[S_T]=0$.
+HINT3: $7p-3(1-p)=0$.
+ANSWER: $\frac{3}{10}$.
+SOLUTION: $S_n$ is a martingale and $T$ is almost surely finite with $|S_{n\wedge T}|\le7$, so optional stopping applies: $E[S_T]=0$. With $p=P(S_T=7)$, $7p-3(1-p)=0$ and $p=\frac{3}{10}$.
+
+---
+TITLE: How long inside the bracket?
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Quant research
+Q: A fair $\pm1$ random walk starts at 0 and stops on first hitting $-4$ or $+6$. Using a quadratic martingale, find $E[T]$ and also the probability of stopping at $+6$.
+HINT1: $S_n$ and $S_n^2-n$ are both martingales.
+HINT2: From $E[S_T]=0$ obtain the exit probabilities first.
+HINT3: $E[T]=E[S_T^2]=36p+16(1-p)$.
+ANSWER: $P(+6)=\frac{4}{10}=0.4$ and $E[T]=24$.
+SOLUTION: From $E[S_T]=0$: $6p-4(1-p)=0$, so $p=\frac25$. The process $S_n^2-n$ is a martingale, so $E[T]=E[S_T^2]=36\cdot\frac25+16\cdot\frac35=\frac{72}{5}+\frac{48}{5}=24$. In general $E[T]=ab$, here $4\cdot6=24$.
+
+---
+TITLE: Down-trending price meets a target
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Quant research
+Q: A price moves up one tick with probability $\frac13$ and down one tick with probability $\frac23$. It starts 2 ticks above a stop level and 5 ticks below a target. What is the probability that the target is reached before the stop? Use an exponential martingale.
+HINT1: Find $\lambda$ such that $E[\lambda^{\Delta}]=1$ for one step $\Delta=\pm1$.
+HINT2: $\lambda=q/p=2$ works: $\frac13\cdot2+\frac23\cdot\frac12=1$. So $2^{X_n}$ is a martingale.
+HINT3: Stop at the first exit of $(-2,5)$ from the start 0: $1=P\cdot2^5+(1-P)\cdot2^{-2}$.
+ANSWER: $\frac{3}{127}\approx 0.0236$.
+SOLUTION: Let $X_n$ be the price relative to the starting point. Then $M_n=2^{X_n}$ is a martingale since $\frac13\cdot2+\frac23\cdot\frac12=1$. Stopping at exit from $(-2,5)$ gives $1=P\cdot32+(1-P)\cdot\frac14$, so $P\left(32-\frac14\right)=\frac34$ and $P=\frac{3/4}{127/4}=\frac{3}{127}\approx 0.0236$.
+
+---
+TITLE: Expected holding time with positive drift
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Quant research
+Q: A walk moves up 1 with probability $0.6$ and down 1 with probability $0.4$. It starts at 0 and stops at $-4$ or $+6$. Find $E[T]$ with a drift-adjusted martingale.
+HINT1: Remove the drift: $X_n-(p-q)n$ is a martingale with $p-q=0.2$.
+HINT2: $E[T]=\dfrac{E[X_T]}{0.2}$.
+HINT3: To get $E[X_T]$ you need $P(+6)$: use $(q/p)^{X_n}$ with $q/p=\frac23$.
+ANSWER: $\frac{48350}{2321}\approx 20.8315$.
+SOLUTION: With $r=\frac23$ the process $r^{X_n}$ is a martingale: $1=P\,r^6+(1-P)\,r^{-4}$, so $P=\dfrac{r^{-4}-1}{r^{-4}-r^6}=\dfrac{(81/16)-1}{(81/16)-(64/729)}=\dfrac{9477}{11605}$. Then $E[X_T]=6P-4(1-P)=10P-4=\frac{94770-46420}{11605}=\frac{48350}{11605}$. Dividing by the drift $0.2$ multiplies by 5: $E[T]=\frac{5\cdot48350}{11605}=\frac{48350}{2321}\approx 20.8315$.
+
+---
+TITLE: Waiting for two heads
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Classic
+Q: A fair coin is flipped repeatedly. What is the expected number of flips until the first appearance of two consecutive heads (HH)?
+HINT1: Think of a casino where a fresh gambler joins before every flip and bets everything on the pattern appearing.
+HINT2: Each gambler bets 1 unit on H at fair odds; if he wins he rolls his total onto the next flip, hoping for the second H.
+HINT3: At the stopping time, the surviving gamblers hold $2^2$ and $2^1$ units; the total paid in equals the number of flips.
+ANSWER: $6$ flips.
+SOLUTION: Before flip $k$ a new gambler arrives with 1 unit and bets all of it on H at even odds, and so on for the next flip (if he is still alive). All bets are fair, so net winnings of the casino are a martingale and $E[\text{paid out}]=E[T]$. When HH first appears at time $T$, the gambler who arrived at flip $T-1$ holds $2^2=4$ and the gambler who arrived at flip $T$ holds $2$; everyone else is broke. Hence $E[T]=4+2=6$.
+
+---
+TITLE: Waiting for heads then tails
+TOPIC: Martingales & Stopping
+LEVEL: 1
+STYLE: Warm-up
+Q: A fair coin is flipped repeatedly. What is the expected number of flips until the first appearance of the pattern HT (a head immediately followed by a tail)?
+HINT1: First wait for a head. After that you only need the next flip to be a tail, or else you are still in the same situation.
+HINT2: Once the first head has appeared, each following flip is T with probability $\frac12$ (done) and H otherwise (still holding a head).
+HINT3: Two geometric waits with success probability $\frac12$: $2+2$.
+ANSWER: $4$ flips.
+SOLUTION: The first H takes 2 flips on average (geometric with $p=\frac12$). After that, you are 'armed': every further flip is T with probability $\frac12$ (stop) and H with probability $\frac12$ (still armed), so it takes 2 more flips on average. Total $2+2=4$. The casino argument agrees: only the last gambler (holding $2^2=4$) is alive, because HT has no overlap with itself. Contrast with HH, which takes 6.
+
+---
+TITLE: Waiting for heads, tails, heads
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Quant research
+Q: A fair coin is flipped repeatedly. What is the expected number of flips until the pattern HTH first appears?
+HINT1: Use the 'fresh gambler each flip' martingale argument.
+HINT2: When HTH appears at time $T$, determine which gamblers are still alive and how much each holds.
+HINT3: The gambler who started at flip $T-2$ holds $2^3=8$, the one who started at $T$ holds $2^1=2$; the one at $T-1$ is out because he needed H but saw T.
+ANSWER: $10$ flips.
+SOLUTION: Casino argument: gambler $k$ arrives before flip $k$ and bets everything successively on the letters H, T, H. At time $T$ when HTH appears, the gambler who arrived at $T-2$ has won all three bets and holds $2^3=8$. The gambler who arrived at $T-1$ bet H on a flip that was T, so he is broke. The gambler who arrived at $T$ has won one bet and holds $2$. Total capital $8+2=10$ equals total money paid in, so $E[T]=10$. (The self-overlap of HTH is what adds the extra 2.)
+
+---
+TITLE: Finding a motif in a DNA stream
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Quant research
+Q: A DNA sequencer emits letters A, C, G, T independently, each with probability $\frac14$. What is the expected number of letters read until the motif ACGAC first appears?
+HINT1: Apply the casino martingale: a gambler arrives before each letter and bets that the next letters spell the motif.
+HINT2: At the stopping time, the gamblers still holding money are those whose started prefix matches a suffix of the motif that is also a prefix.
+HINT3: The overlaps of ACGAC with itself are the full word and AC. Each surviving prefix of length $\ell$ holds $4^\ell$.
+ANSWER: $4^5+4^2=1040$ letters.
+SOLUTION: A gambler with 1 unit bets on A, then C, and so on, at fair odds (each correct letter multiplies his capital by 4). When the motif ACGAC first completes, the gamblers who are alive are exactly those whose bets so far correspond to a prefix of the motif that equals a suffix of the motif: lengths 5 (the entire word) and 2 (AC). Their capitals are $4^5$ and $4^2$. By optional stopping the expected total capital $E[T]$ equals the total money injected, so $E[T]=1024+16=1040$.
+
+---
+TITLE: A name in a random letter stream
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Classic
+Q: A monkey types capital letters uniformly at random from the 26-letter alphabet, one per second. What is the expected number of seconds until the word ALABAMA first appears?
+HINT1: Use the gamblers-and-casino argument; look at which prefixes of ALABAMA are also suffixes.
+HINT2: A border is a prefix of the word that is also a suffix of it. ALABAMA begins and ends with the letter A, but no longer prefix matches the end of the word.
+HINT3: Expected time $=26^7+26^1$ since the only proper border has length 1.
+ANSWER: $26^7+26=8031810202$ seconds, about $8.03\times10^9$ seconds.
+SOLUTION: A prefix equal to a suffix must start with A and end with A. The length-2 prefix AL differs from the length-2 suffix MA; the length-3 prefix ALA differs from the suffix AMA; the length-4 prefix ALAB differs from BAMA; and similarly for lengths 5 and 6. So the only proper border is the single letter A. When the word first appears, the surviving gamblers hold $26^7$ (the full word) and $26^1$ (the last letter). By optional stopping $E[T]=26^7+26=8031810176+26=8031810202$.
+
+---
+TITLE: Two sixes in a row
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Classic
+Q: A fair die is rolled repeatedly. What is the expected number of rolls until two consecutive sixes appear?
+HINT1: Use the 'fresh gambler each roll' casino with 6-to-1 fair odds on the next face.
+HINT2: The word 66 has a border of length 1 (the single 6).
+HINT3: $E[T]=6^2+6^1$.
+ANSWER: $42$ rolls.
+SOLUTION: A gambler who bets his whole stake on 6 at fair odds multiplies it by 6 on a win. When 66 first appears, the gambler who started at the first 6 holds $6^2=36$ and the one who started at the last 6 holds $6$; everyone else has lost. So $E[T]=36+6=42$.
+
+---
+TITLE: Penney's game: HHT against HTH
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Brainteaser
+Q: You and a friend flip a fair coin repeatedly. You choose HHT and your friend chooses HTH. Whoever's pattern appears first wins. What is the probability that you win?
+HINT1: Condition on the first flips. Which prefixes immediately settle the race?
+HINT2: Use Conway's odds: for patterns $A$ and $B$ the odds that $B$ comes before $A$ are $(AA-AB):(BB-BA)$, where $XY$ is the correlation number of $X$ with $Y$.
+HINT3: Correlation $AB$ compares overlaps of the end of $A$ with the start of $B$, as binary numbers with weights $2^{\text{length}-1}$.
+ANSWER: $\frac23$.
+SOLUTION: Let $A=$ HTH and $B=$ HHT. The correlation numbers add $2^{k-1}$ for each $k$ such that the last $k$ letters of the first word equal the first $k$ letters of the second. $AA=4+1=5$ (overlap lengths 3 and 1), $AB=1$ (the single letter H), $BB=4$ (only the whole word), $BA=2$ (the two letters HT). The odds that $B$ beats $A$ are $(AA-AB):(BB-BA)=(5-1):(4-2)=2:1$, so the probability is $\frac23$. A direct Markov-chain solve over prefix states confirms $\frac23$.
+
+---
+TITLE: First run of three equal faces
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Quant research
+Q: A fair coin is flipped until three identical results in a row occur (HHH or TTT). What is the expected number of flips?
+HINT1: After the first flip, only the length of the current run matters.
+HINT2: Let $e_1$ and $e_2$ be the expected additional flips when the current run has length 1 and 2.
+HINT3: $e_2=1+\frac12 e_1$ and $e_1=1+\frac12 e_2+\frac12 e_1$.
+ANSWER: $7$ flips.
+SOLUTION: After the first flip the run length is 1. With $e_k$ the expected number of further flips from a run of length $k$: $e_2=1+\frac12\cdot0+\frac12 e_1$ and $e_1=1+\frac12e_2+\frac12e_1$. The second gives $e_1=2+e_2$; substituting into the first, $e_2=1+\frac12(2+e_2)$, so $e_2=4$ and $e_1=6$. The total is $1+e_1=7$ (compare 14 for HHH alone, because either symbol will do).
+
+---
+TITLE: Rolling until the first six
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Classic
+Q: You roll a fair die repeatedly until the first six appears, and you collect the sum of all faces rolled (including the final six). What is the expected total?
+HINT1: The number of rolls $N$ is a stopping time.
+HINT2: Wald's identity: $E[\sum_{i\le N}X_i]=E[N]E[X_1]$ for a stopping time with finite mean.
+HINT3: $E[N]=6$ (geometric) and $E[X_1]=3.5$.
+ANSWER: $21$.
+SOLUTION: $N$ is a stopping time (whether to stop after roll $i$ depends only on the first $i$ rolls) with $E[N]=6$. Wald's identity gives $E[S_N]=E[N]\,E[X]=6\cdot3.5=21$. Sanity check: the sum equals 6 plus the sum of the non-six rolls before the stop, which have mean 3 each (faces 1 to 5 equally likely) and there are 5 of them on average, so $6+5\cdot3=21$.
+
+---
+TITLE: Doubling down with a finite bankroll
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Trading
+Q: You bet 1 unit on a fair coin; if you lose you double the stake, and so on, up to 5 bets in total (stakes 1, 2, 4, 8, 16), stopping as soon as you win. What is the distribution of your net result and its expected value?
+HINT1: If the first win happens on bet $k$, your net result is stake $2^{k-1}$ minus all earlier losses.
+HINT2: $2^{k-1}-(2^{k-1}-1)=+1$ for any win.
+HINT3: If all 5 bets lose you are down $1+2+4+8+16=31$.
+ANSWER: Net $+1$ with probability $\frac{31}{32}$ and $-31$ with probability $\frac{1}{32}$; expected value 0.
+SOLUTION: A win on bet $k$ gives net $2^{k-1}-(1+2+\dots+2^{k-2})=1$. So the net is $+1$ unless all five bets lose, which happens with probability $2^{-5}=\frac{1}{32}$, costing $1+2+4+8+16=31$. Then $E=\frac{31}{32}\cdot1-\frac{1}{32}\cdot31=0$, as the martingale (optional stopping) property requires for a bounded stopping time.
+
+---
+TITLE: Doubling down at a double-zero wheel
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Trading
+Q: You use the 5-bet doubling scheme (stakes 1, 2, 4, 8, 16, stop at the first win) betting on red at a double-zero roulette wheel (win probability $\frac{9}{19}$). Find the probability of ending the cycle with $+1$ and the expected net result per cycle.
+HINT1: The cycle ends at $+1$ unless you lose all five bets.
+HINT2: $P(\text{all lose})=(10/19)^5$.
+HINT3: $E=(1-L)\cdot1-L\cdot31$ where $L$ is that probability.
+ANSWER: $P(+1)=1-\left(\frac{10}{19}\right)^5\approx 0.9596$; $E=1-32L\approx -0.2924$ units per cycle (negative).
+SOLUTION: $L=(10/19)^5=\frac{100000}{2476099}\approx 0.0404$. The cycle ends at $+1$ with probability $1-L\approx 0.9596$ and at $-31$ with probability $L$. Expected net: $(1-L)-31L=1-32L\approx -0.2924$. The house edge is $\frac{2}{38}$ per unit staked, and the doubling scheme cannot change the sign of the expected value of an unfavourable martingale: wins are frequent and small, losses are rare and large.
+
+---
+TITLE: Peeking at the maximum
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Brainteaser
+Q: Let $S_k$ be a fair $\pm1$ walk and let $\tau$ be the (first) time in $\{0,1,2,3,4\}$ at which $S$ attains its maximum over those times. A friend argues: 'By optional stopping $E[S_\tau]=0$.' Is $\tau$ a stopping time, and what is $E[S_\tau]$?
+HINT1: A stopping time may use only information available up to that time.
+HINT2: To know that time $k$ is the maximum over times 0 to 4 you need the future values $S_{k+1},\dots,S_4$.
+HINT3: Compute $E[\max_{0\le k\le4}S_k]$ by enumerating the 16 paths or with the reflection principle.
+ANSWER: $\tau$ is not a stopping time. $E[S_\tau]=E[\max_k S_k]=\frac{19}{16}=1.1875$.
+SOLUTION: At time $k$ you cannot tell whether a later value will exceed $S_k$, so the event $\{\tau=k\}$ is not determined by $S_0,\dots,S_k$; optional stopping does not apply. Indeed $S_\tau=\max_{k\le4}S_k$, and among the 16 equally likely paths the maximum equals 0 for 6 paths, 1 for 4 paths, 2 for 4 paths 3 for 1 path and 4 for 1 path. Hence $E[\max]=\frac{0+4+8+3+4}{16}=\frac{19}{16}\gt0$, so the claimed value 0 is wrong. This is the usual hindsight fallacy: perfect foresight is not a legal trading strategy.
+
+---
+TITLE: Stop at plus three or at the close
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Trading
+Q: A fair $\pm1$ walk starts at 0 and you cash out the first time it reaches $+3$, or at time 10 if that has not happened. The cash-out value is $S_T$. Find the probability that you cash out at $+3$, and your expected cash-out value given that you did not reach $+3$.
+HINT1: Optional stopping: $E[S_T]=0$ because $T\le10$.
+HINT2: Use the reflection principle: $P(\max_{k\le10}S_k\ge3)=P(S_{10}\ge3)+P(S_{10}\gt3)$.
+HINT3: $0=3\,P(\text{hit})+(1-P(\text{hit}))\cdot E[S_{10}\mid\text{no hit}]$.
+ANSWER: $P(\text{hit})=\frac{11}{32}$ and $E[S_{10}\mid\text{no hit}]=-\frac{11}{7}\approx-1.571$.
+SOLUTION: Since $S_{10}$ has even parity, $P(S_{10}\ge3)=P(S_{10}\ge4)=\frac{176}{1024}$ and $P(S_{10}\gt3)=\frac{176}{1024}$. So $P(\text{hit})=\frac{352}{1024}=\frac{11}{32}$. Optional stopping for the bounded time $T$ gives $0=E[S_T]=3\cdot\frac{11}{32}+\frac{21}{32}\,m$, where $m$ is the conditional mean. Therefore $m=-\frac{33}{21}=-\frac{11}{7}$. A direct enumeration of the 1024 paths agrees.
+
+---
+TITLE: Urn that learns
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Brainteaser
+Q: An urn contains 1 red and 1 blue ball. Repeatedly, draw a ball at random and return it together with one more ball of the same colour. (a) Given that the first three draws were all red, what is the probability that the fourth draw is red? (b) What is the unconditional probability that the tenth draw is red?
+HINT1: After three red draws the urn has 4 red and 1 blue ball.
+HINT2: The fraction of red balls $R_n/(n+2)$ is a martingale.
+HINT3: For (b), $P(\text{red on draw }10)=E[\text{fraction after 9 draws}]$, which equals the initial fraction.
+ANSWER: (a) $\frac45$; (b) $\frac12$.
+SOLUTION: (a) After three red draws the urn holds 4 red and 1 blue ball (total 5), so the next draw is red with probability $\frac45$. (b) Let $M_n$ be the fraction of red balls after $n$ draws. If there are $r$ red among $t$ balls, the expected new fraction is $\frac rt\cdot\frac{r+1}{t+1}+\frac{t-r}{t}\cdot\frac{r}{t+1}=\frac rt$. So $M_n$ is a martingale and $P(\text{red on draw }10)=E[M_9]=M_0=\frac12$. By symmetry between colours this is also obvious.
+
+---
+TITLE: Brownian motion with drift between two barriers
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Quant research
+Q: The log-price $X_t=0.5\,t+B_t$ (drift $\frac12$, unit volatility) starts at 0. What is the probability that it hits $+2$ before $-1$?
+HINT1: Find $\theta$ such that $e^{\theta X_t-(\theta\mu+\theta^2/2)t}$ is a martingale, and choose $\theta$ to kill the time term.
+HINT2: Take $\theta=-2\mu=-1$: then $e^{-2\mu X_t}=e^{-X_t}$ is a martingale.
+HINT3: Optional stopping: $1=P\,e^{-2}+(1-P)\,e^{1}$.
+ANSWER: $P=\dfrac{e-1}{e-e^{-2}}\approx 0.6652$.
+SOLUTION: Since $\mu=\frac12$, $M_t=e^{-2\mu X_t}=e^{-X_t}$ is a (bounded before exit) martingale. At the exit time $X$ is $+2$ or $-1$: $1=P\,e^{-2}+(1-P)\,e$. Hence $P=\dfrac{e-1}{e-e^{-2}}=\dfrac{1.71828}{2.58295}\approx 0.6652$. A fine random-walk approximation with step 0.01 gives the same value to five digits. The drift raises the chance above the driftless value $\frac13$.
+
+---
+TITLE: Brownian exit time
+TOPIC: Martingales & Stopping
+LEVEL: 1
+STYLE: Warm-up
+Q: A standard Brownian motion $B_t$ starts at 0. Let $\tau$ be the first time it hits $-2$ or $+3$. Find $P(B_\tau=3)$ and $E[\tau]$.
+HINT1: Both $B_t$ and $B_t^2-t$ are martingales.
+HINT2: From $E[B_\tau]=0$ solve for the probability.
+HINT3: $E[\tau]=E[B_\tau^2]$.
+ANSWER: $P(B_\tau=3)=\frac25$ and $E[\tau]=6$.
+SOLUTION: Optional stopping on $B_t$: $3p-2(1-p)=0$ so $p=\frac25$. On $B_t^2-t$: $E[\tau]=E[B_\tau^2]=9\cdot\frac25+4\cdot\frac35=\frac{18+12}{5}=6=2\cdot3$.
+
+---
+TITLE: Variance of a sum of Brownian values
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Quant research
+Q: For standard Brownian motion, compute $\operatorname{Var}(B_1+B_2+B_3)$.
+HINT1: Use $\operatorname{Cov}(B_s,B_t)=\min(s,t)$.
+HINT2: Expand the variance into three variances and three times two covariances.
+HINT3: Alternatively write the sum as $3B_1+2(B_2-B_1)+(B_3-B_2)$, which has independent terms.
+ANSWER: $14$.
+SOLUTION: The sum equals $3B_1+2(B_2-B_1)+(B_3-B_2)$, where the three increments are independent with variance 1 each. So the variance is $9+4+1=14$. Via covariances: $1+2+3+2(1+1+2)=6+8=14$.
+
+---
+TITLE: Probability the Brownian maximum exceeds two
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Quant research
+Q: For standard Brownian motion, what is the probability that $\max_{0\le s\le4}B_s\ge2$?
+HINT1: Use the reflection principle for Brownian motion.
+HINT2: $P(\max_{s\le t}B_s\ge a)=2\,P(B_t\ge a)$.
+HINT3: $B_4\sim N(0,4)$, so $P(B_4\ge2)=P(Z\ge1)$.
+ANSWER: $2\,(1-\Phi(1))\approx 0.3173$.
+SOLUTION: By reflecting the path after the first hitting time of level 2, $P(\max_{s\le4}B_s\ge2)=2P(B_4\ge2)$. Since $B_4=2Z$ with $Z\sim N(0,1)$, $P(B_4\ge2)=P(Z\ge1)=1-\Phi(1)\approx0.1587$. The answer is $2\cdot0.1587\approx 0.3173$.
+
+---
+TITLE: Moments of a lognormal price
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Quant research
+Q: A price follows $S_t=100\exp\!\left(0.3\,B_t-0.045\,t\right)$ where $B_t$ is standard Brownian motion. (a) Show that $S_t$ is a martingale. (b) Compute $E[S_4^2]$.
+HINT1: For a normal $Z\sim N(0,s^2)$, $E[e^{Z}]=e^{s^2/2}$.
+HINT2: Check that $0.045=\frac12\cdot0.3^2$, so $S_t=S_0\exp(\sigma B_t-\frac12\sigma^2t)$.
+HINT3: $S_4^2=10^4\exp(0.6\,B_4-0.36)$ and $B_4\sim N(0,4)$.
+ANSWER: (a) yes, (b) $10^4e^{0.36}\approx 14333.3$.
+SOLUTION: Since $\frac12\sigma^2=\frac12\cdot0.09=0.045$, $S_t=100\,e^{\sigma B_t-\sigma^2t/2}$ is the exponential martingale, so $E[S_t]=100$ for every $t$. For the second moment, $S_4^2=10^4\exp(0.6B_4-0.09\cdot4)=10^4\exp(0.6B_4-0.36)$ and $E[e^{0.6B_4}]=e^{0.36\cdot4/2}=e^{0.72}$. Hence $E[S_4^2]=10^4e^{0.72-0.36}=10^4e^{0.36}\approx 14333.3$. Equivalently $\operatorname{Var}(S_4)=10^4(e^{0.36}-1)$.
+
+---
+TITLE: A losing drift ever touches a target
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Quant research
+Q: The P&L of a strategy is $X_t=B_t-0.25\,t$ (Brownian motion with negative drift, unit volatility), starting at 0. What is the probability that it ever reaches $+3$?
+HINT1: Find an exponential martingale of the form $e^{\theta X_t}$.
+HINT2: For drift $-\mu$ with $\mu=0.25$, $e^{2\mu X_t}$ is a martingale.
+HINT3: Optional stopping at the hitting time of $+3$ or $-L$, then let $L\to\infty$: $P\,e^{6\mu}\approx1$.
+ANSWER: $e^{-1.5}\approx 0.2231$.
+SOLUTION: $M_t=e^{2\mu X_t}=e^{0.5X_t}$ is a martingale. Stop at the first exit from $(-L,3)$: $1=P\,e^{1.5}+(1-P)e^{-0.5L}$. As $L\to\infty$ the second term vanishes, leaving $P=e^{-1.5}\approx 0.2231$. The general rule is $P(\sup X\ge b)=e^{-2\mu b/\sigma^2}$.
+
+---
+TITLE: Second moment of the exit time
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Quant research
+Q: A fair $\pm1$ walk starts at 0 and stops the first time $|S_n|=6$. Find $E[T^2]$. (You may use that $S_n^4-6nS_n^2+3n^2+2n$ is a martingale.)
+HINT1: First get $E[T]$ from $S_n^2-n$: $E[T]=36$.
+HINT2: Apply optional stopping to the quartic martingale: at $T$, $S_T^2=36$ and $S_T^4=1296$.
+HINT3: $1296-6\cdot36\,E[T]+3E[T^2]+2E[T]=0$.
+ANSWER: $E[T^2]=2136$.
+SOLUTION: Optional stopping applied to $M_n=S_n^4-6nS_n^2+3n^2+2n$ (one checks $E[M_{n+1}-M_n\mid\mathcal F_n]=0$) gives $E[S_T^4]-6E[TS_T^2]+3E[T^2]+2E[T]=0$. At the stopping time $S_T^2=36$ deterministically, so $1296-216\,E[T]+3E[T^2]+2E[T]=0$. With $E[T]=36$: $1296-7776+72+3E[T^2]=0$, i.e. $3E[T^2]=6408$ and $E[T^2]=2136$. The general formula is $E[T^2]=\frac{5a^4-2a^2}{3}$ for exit from $(-a,a)$. A direct linear solve confirms 2136, so $\operatorname{Var}(T)=2136-1296=840$.
+
+---
+TITLE: The card casino
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Brainteaser
+Q: A deck has 26 red and 26 black cards, shuffled. You turn cards over one at a time. At any moment (before the deck runs out) you may call 'stop' and then bet 1 unit at even odds that the next card is red; if you never stop you must bet on the last card. Which stopping rule maximises your expected profit, and what is it?
+HINT1: Let $R_k$ be the fraction of red cards among those remaining after $k$ cards have been turned over.
+HINT2: $R_k$ is a martingale: the next card is red with probability $R_k$, and the expected fraction after the draw is unchanged.
+HINT3: The bet's expected value is $2E[R_\tau]-1$ and optional stopping gives $E[R_\tau]=R_0=\frac12$.
+ANSWER: Every rule gives expected profit $0$; clever stopping is useless.
+SOLUTION: By symmetry the next card is red with probability $R_k$ given the cards seen so far, and $R_k$ is a martingale bounded in $[0,1]$. For any stopping rule $\tau$ (forced to be at most 51), optional stopping gives $E[R_\tau]=R_0=\frac{26}{52}=\frac12$. Your expected profit is $E[2R_\tau-1]=0$. Timing cannot turn a fair sequence of bets into a favourable one.
+
+---
+TITLE: Cross moment of time and position
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Quant research
+Q: A fair $\pm1$ walk starts at 0 and stops at the first hit of $-1$ or $+2$. Using the martingale $S_n^3-3nS_n$, find $E[T\,S_T]$.
+HINT1: Verify that $S_n^3-3nS_n$ is a martingale: $E[S_{n+1}^3-3(n+1)S_{n+1}\mid S_n]=S_n^3+3S_n-3(n+1)S_n=S_n^3-3nS_n$.
+HINT2: Optional stopping gives $E[S_T^3]=3E[T\,S_T]$.
+HINT3: Exit probabilities: $P(+2)=\frac13$, $P(-1)=\frac23$. Then $E[S_T^3]=8\cdot\frac13-1\cdot\frac23=2$.
+ANSWER: $\frac23$.
+SOLUTION: The process $M_n=S_n^3-3nS_n$ is a martingale, since $E[S_{n+1}^3\mid S_n]=S_n^3+3S_n$. Optional stopping (justified because $T$ has exponential tails and $|M|$ is dominated by an integrable variable) gives $E[S_T^3]=3E[T S_T]$. From $E[S_T]=0$, $P(S_T=2)=\frac13$, so $E[S_T^3]=\frac83-\frac23=2$. Hence $E[TS_T]=\frac23$. (Direct check: $E[T;\text{up}]=\frac89$ and $E[T;\text{down}]=\frac{10}{9}$, so $E[TS_T]=2\cdot\frac89-\frac{10}{9}=\frac23$.)
+
+---
+TITLE: Discounted waiting time for the first up-tick level
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Quant research
+Q: A fair $\pm1$ walk starts at 0 and let $T$ be the first time it hits $+1$ ($T$ is finite with probability 1 but has infinite mean). Compute $E[2^{-T}]$.
+HINT1: Use the exponential martingale $M_n=\dfrac{e^{\theta S_n}}{(\cosh\theta)^n}$.
+HINT2: Optional stopping at $T$ gives $e^{\theta}E[(\cosh\theta)^{-T}]=1$ for $\theta\gt0$ (the stopped martingale is bounded).
+HINT3: Choose $\theta$ with $\cosh\theta=2$, so $e^\theta=2+\sqrt3$.
+ANSWER: $2-\sqrt3\approx 0.26795$.
+SOLUTION: $M_n=e^{\theta S_n}(\cosh\theta)^{-n}$ is a martingale because $E[e^{\theta\xi}]=\cosh\theta$. For $\theta\gt0$ the stopped process $M_{n\wedge T}\le e^{\theta}$ is bounded, and it tends to 0 on $\{T=\infty\}$, so $E[M_T\,\mathbf 1_{T\lt\infty}]=1$, i.e. $e^{\theta}E[(\cosh\theta)^{-T}]=1$. With $\cosh\theta=2$ we get $e^\theta=2+\sqrt3$ (the larger root of $x+1/x=4$), hence $E[2^{-T}]=\frac{1}{2+\sqrt3}=2-\sqrt3\approx 0.26795$. Summing the first terms of $\sum_nP(T=n)2^{-n}$ numerically confirms this.
+
+---
+TITLE: Expected time to hit a target with positive drift
+TOPIC: Martingales & Stopping
+LEVEL: 3
+STYLE: Quant research
+Q: A walk moves $+1$ with probability $0.6$ and $-1$ with probability $0.4$. How many steps does it take on average to first reach $+5$ from 0?
+HINT1: Remove the drift to get a martingale.
+HINT2: $X_n-0.2n$ is a martingale.
+HINT3: At the hitting time $X_T=5$ exactly, so $5-0.2E[T]=0$.
+ANSWER: $25$ steps.
+SOLUTION: $M_n=X_n-(p-q)n=X_n-0.2n$ is a martingale. At the first hit of $+5$ we have $X_T=5$ with probability 1 (drift is positive, so the hit is certain, and $E[T]\lt\infty$). Optional stopping gives $5-0.2\,E[T]=0$ and $E[T]=25$. (A truncated linear solve with a far lower barrier gives 25.0.)
+
+---
+TITLE: Quit at the first loss
+TOPIC: Martingales & Stopping
+LEVEL: 2
+STYLE: Trading
+Q: A strategy takes trades one after another, stopping right after the first losing trade. Each trade independently wins 2 units with probability $0.6$ and loses 3 units with probability $0.4$. Find $E[\text{total P\&L}]$, $E[\text{number of trades}]$ and the probability the total P&L is positive.
+HINT1: Each trade has mean $0.6\cdot2-0.4\cdot3=0$.
+HINT2: The number of trades is geometric with success probability $0.4$.
+HINT3: If the first loss occurs at trade $N$, the total is $2(N-1)-3=2N-5$.
+ANSWER: Mean P&L 0; $E[N]=2.5$; $P(\text{P\&L}\gt0)=0.36$.
+SOLUTION: Trades are a fair game (mean 0), so the total P&L is a martingale, and Wald's identity gives $E[\text{P\&L}]=E[N]\cdot0=0$ with $E[N]=\frac1{0.4}=2.5$. The total is $2(N-1)-3=2N-5$, which is positive iff $N\ge3$, i.e. iff the first two trades win: probability $0.6^2=0.36$. Only 36 percent of the time you finish in profit, yet the average is zero: the losses (3 units with probability 0.4, 1 unit with probability 0.24) are exactly offset by the larger and rarer gains.
+
+---
+TITLE: Waiting for HTHT
+TOPIC: Martingales & Stopping
+LEVEL: 4
+STYLE: Quant research
+Q: A fair coin is flipped repeatedly. What is the expected number of flips until the pattern HTHT first appears?
+HINT1: Run the casino argument: one fresh gambler per flip, each betting everything on the letters of the pattern in order.
+HINT2: At the stopping time, which gamblers are still alive? Look at the prefixes of HTHT that are also suffixes.
+HINT3: The borders of HTHT are HT (length 2) and the whole word (length 4).
+ANSWER: $2^4+2^2=20$ flips.
+SOLUTION: At the first appearance of HTHT the surviving gamblers are those whose bets so far spell a prefix of the pattern that is also a suffix of the flips so far. The pattern HTHT has prefix HT equal to its suffix HT, so the gamblers who started at positions $T-3$ (holding $2^4=16$) and $T-1$ (holding $2^2=4$) are alive. Total $16+4=20=E[T]$. A Markov-chain solve over the five prefix states agrees.
+
+---
+TITLE: Penney's game with four-flip patterns
+TOPIC: Martingales & Stopping
+LEVEL: 5
+STYLE: Brainteaser
+Q: A fair coin is flipped repeatedly. Player A chooses HTHH and player B chooses THTH. Whose pattern appears first? Give the probability that A's pattern appears first.
+HINT1: Use Conway's leading numbers: the odds that B beats A are $(AA-AB):(BB-BA)$.
+HINT2: Compute correlations by adding $2^{k-1}$ for each $k$ such that the last $k$ letters of the first word equal the first $k$ letters of the second word.
+HINT3: $AA=8+1=9$, $AB=0$, $BB=8+2=10$, $BA=4+1=5$.
+ANSWER: $P(A\text{ first})=\frac{5}{14}\approx 0.3571$, so B (THTH) is favoured with $\frac{9}{14}$.
+SOLUTION: For $A=$ HTHH: overlaps with itself of length 4 and 1 give $AA=8+1=9$. Overlap of the end of HTHH with the start of THTH: none, so $AB=0$. For $B=$ THTH: overlaps of lengths 4 and 2 give $BB=8+2=10$. The end of THTH against the start of HTHH: length 1 (H) and length 3 (HTH) match, so $BA=1+4=5$. Odds that B beats A are $(9-0):(10-5)=9:5$. So $P(B)=\frac{9}{14}$ and $P(A)=\frac{5}{14}\approx 0.3571$. A Markov-chain solve and a 300000-flip simulation (0.357) agree.

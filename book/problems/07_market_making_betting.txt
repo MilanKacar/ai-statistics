@@ -1,0 +1,725 @@
+TITLE: Quote a single die
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Warm-up
+Q: A contract pays, in dollars, the number showing on one fair die. You quote it **bid 3 / ask 4**. A customer who knows nothing about the roll buys one contract from you at your ask. What is your expected profit on that trade, and what fair value are you quoting around?
+HINT1: What is the average face of a fair die?
+HINT2: Your profit on a sale is the price you received minus the payout you will owe.
+HINT3: Fair value is $3.5$, so the profit is $4-3.5$.
+ANSWER: Fair value $3.5$; expected profit $+0.50$ per contract sold.
+SOLUTION: The fair value is $E[X]=\frac{1+2+\dots+6}{6}=3.5$. You sell at $4$ and owe $X$, so your expected profit is $4-3.5=0.5$. By symmetry you also gain $0.5$ if the customer sells to you at $3$. The quote $3/4$ is centred on fair value with half-spread $0.5$.
+---
+TITLE: Pay the higher die
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Trading
+Q: Two fair dice are rolled. A contract pays the **larger** of the two faces in dollars. What is its fair value?
+HINT1: Count how many of the 36 outcomes have maximum exactly $k$.
+HINT2: The maximum is at most $k$ in $k^2$ outcomes, so exactly $k$ in $k^2-(k-1)^2$.
+HINT3: $E[\max]=\sum_k k(2k-1)/36$.
+ANSWER: $161/36\approx 4.4722$
+SOLUTION: $P(\max=k)=\frac{k^2-(k-1)^2}{36}=\frac{2k-1}{36}$. So $E[\max]=\frac{1}{36}\sum_{k=1}^{6}k(2k-1)=\frac{1+6+15+28+45+66}{36}=\frac{161}{36}\approx 4.4722$. A sanity check: it must exceed the single-die value $3.5$ and stay below $6$.
+---
+TITLE: Double or nothing coins
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Classic
+Q: A game costs 5 dollars to enter. You flip two fair coins and receive 25 dollars if both land heads, otherwise nothing. What is the expected profit of playing, and what is the highest entry fee for which you would still break even on average?
+HINT1: What is the probability that both coins show heads?
+HINT2: Expected payout is $25$ times that probability.
+HINT3: The break-even fee equals the expected payout.
+ANSWER: Expected profit $+1.25$ dollars; break-even fee $6.25$ dollars.
+SOLUTION: $P(HH)=\frac14$, so the expected payout is $25/4=6.25$. At a fee of $5$ the expected profit is $6.25-5=+1.25$. Zero expected profit requires a fee equal to the expected payout, $6.25$.
+---
+TITLE: Aces in a four-card hand
+TOPIC: Market-Making & EV Games
+LEVEL: 1
+STYLE: Warm-up
+Q: Four cards are dealt from a well-shuffled 52-card deck. A contract pays 3 dollars for each ace in the hand. What is its fair value?
+HINT1: Use linearity of expectation with one indicator per card slot.
+HINT2: Each dealt card is an ace with probability $4/52$, even though the cards are dealt without replacement.
+HINT3: $E[\text{aces}]=4\cdot\frac{1}{13}$.
+ANSWER: $12/13\approx 0.923$ dollars
+SOLUTION: Let $I_j$ be the indicator that the $j$-th dealt card is an ace. By symmetry $E[I_j]=\frac{4}{52}=\frac1{13}$ for every position. Hence $E[\text{aces}]=\frac{4}{13}$ and the fair value is $3\cdot\frac{4}{13}=\frac{12}{13}\approx0.923$.
+---
+TITLE: Product of two dice
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: Two independent fair dice are rolled and a contract pays the **product** of the two faces. Give its fair value, and say whether a market quoted **bid 11.5 / ask 12.5** is centred above or below fair value.
+HINT1: Are the two faces independent?
+HINT2: For independent variables $E[XY]=E[X]E[Y]$.
+HINT3: Compute $3.5\times 3.5$ and compare with the midpoint of the quote.
+ANSWER: Fair value $49/4=12.25$; the midpoint $12$ is $0.25$ below fair value.
+SOLUTION: By independence $E[XY]=E[X]E[Y]=3.5^2=12.25$. The midpoint of the quote is $12$, so the market is centred $0.25$ below fair value. You earn $12.5-12.25=0.25$ per contract sold at the ask and $12.25-11.5=0.75$ per contract bought at the bid, so the quote is profitable on both sides but it is skewed: it invites buyers (cheap ask) far more than sellers, and you would tend to end up short. Re-centring at $12.25$ (for example $11.75/12.75$) removes the skew.
+---
+TITLE: Peeking at one die
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Market making
+Q: You make a market **bid 6.5 / ask 7.5** on the sum of two fair dice. A trader secretly sees the first die, then either buys one contract at 7.5, sells one at 6.5, or does nothing. The second die is unseen. If the trader always acts to maximise expected profit, how much do you lose on average per round?
+HINT1: After seeing die $d$, what is the fair value of the sum?
+HINT2: Fair value is $d+3.5$. The trader buys only if it exceeds 7.5 and sells only if it is below 6.5.
+HINT3: The profit is $d-4$ when buying ($d=5,6$) and $3-d$ when selling ($d=1,2$).
+ANSWER: You lose $1.00$ per round on average.
+SOLUTION: With first die $d$ the fair value is $d+3.5$. Buying at 7.5 is profitable for $d=5$ (gain 1) and $d=6$ (gain 2). Selling at 6.5 is profitable for $d=1$ (gain 2) and $d=2$ (gain 1). For $d=3,4$ the fair value is $6.5$ or $7.5$, so there is no edge. Expected trader gain $=\frac{1+2+2+1}{6}=1$, which is exactly your expected loss.
+---
+TITLE: A call on a uniform number
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: A number $X$ is drawn uniformly from $[0,100]$. A contract pays $\max(X-60,0)$ dollars. What is its fair value?
+HINT1: The payout is zero unless $X$ exceeds 60.
+HINT2: With probability $0.4$ the payout is uniform on $[0,40]$.
+HINT3: Multiply $0.4$ by the mean payout $20$ in that region.
+ANSWER: $8$ dollars
+SOLUTION: $E=\int_{60}^{100}\frac{x-60}{100}\,dx=\frac{1}{100}\cdot\frac{40^2}{2}=8$. Equivalently, with probability $0.4$ the payout is uniform on $[0,40]$ with mean $20$, giving $0.4\cdot20=8$.
+---
+TITLE: Squared sum after a peek
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: A contract pays the **square** of the sum of two fair dice. The first die is revealed to be a 4. What is the fair value of the contract now?
+HINT1: Only the second die $Y$ is still random.
+HINT2: The sum is $4+Y$, so the payout is $(4+Y)^2$.
+HINT3: Expand: $E[(4+Y)^2]=16+8E[Y]+E[Y^2]$.
+ANSWER: $355/6\approx 59.17$
+SOLUTION: $E[Y]=3.5$ and $E[Y^2]=\frac{91}{6}$. So $E[(4+Y)^2]=16+8\cdot3.5+\frac{91}{6}=44+\frac{91}{6}=\frac{355}{6}\approx59.17$. Note this exceeds $(4+3.5)^2=56.25$ by $\mathrm{Var}(Y)=\frac{35}{12}\approx2.92$, the convexity premium.
+---
+TITLE: Revenue of a second-price auction
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Game theory
+Q: Two bidders have private values drawn independently and uniformly from $[0,1]$. They run a sealed-bid **second-price** auction (highest bid wins, pays the other bid), and each bids truthfully. What is the seller's expected revenue?
+HINT1: Revenue equals the losing bid, which is the lower value.
+HINT2: You need $E[\min(V_1,V_2)]$.
+HINT3: $P(\min>t)=(1-t)^2$.
+ANSWER: $1/3$
+SOLUTION: The seller receives $\min(V_1,V_2)$. Since $P(\min>t)=(1-t)^2$, $E[\min]=\int_0^1(1-t)^2dt=\frac13$. Truthful bidding is a dominant strategy: bidding below your value can only lose profitable wins, and bidding above can only win at a price above your value.
+---
+TITLE: Option on the sum of two dice
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: Two fair dice are rolled. A contract pays $\max(S-9,0)$ dollars where $S$ is the sum. What is its fair value?
+HINT1: Which sums make the payout positive?
+HINT2: $S=10,11,12$ occur in $3,2,1$ ways out of $36$.
+HINT3: Payouts are $1,2,3$ respectively.
+ANSWER: $5/18\approx 0.278$ dollars
+SOLUTION: $S=10$ (3 ways, payout 1), $S=11$ (2 ways, payout 2), $S=12$ (1 way, payout 3). $E=\frac{3\cdot1+2\cdot2+1\cdot3}{36}=\frac{10}{36}=\frac{5}{18}\approx0.278$.
+---
+TITLE: Straddle on the dice sum
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Trading
+Q: Two fair dice are rolled with sum $S$. A contract pays $|S-7|$ dollars. What is its fair value?
+HINT1: List the distribution of $S$ and the distance from 7.
+HINT2: The distribution is symmetric about 7, so compute the upper half and double it.
+HINT3: $S=8,9,10,11,12$ have probabilities $5,4,3,2,1$ out of $36$ and payouts $1,\dots,5$.
+ANSWER: $35/18\approx1.944$ dollars
+SOLUTION: By symmetry $E|S-7|=2\cdot\frac{5\cdot1+4\cdot2+3\cdot3+2\cdot4+1\cdot5}{36}=2\cdot\frac{35}{36}=\frac{35}{18}\approx1.944$. This is a straddle: its value is the mean absolute deviation of the sum, and is smaller than the standard deviation $\sqrt{35/6}\approx2.415$.
+---
+TITLE: Flush draw pot odds
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Poker
+Q: In Texas hold'em you hold a four-card flush draw after the flop: 9 of the 47 unseen cards complete your flush, and a completed flush always wins. The pot holds 120 chips and the opponent goes all-in for 40 more, so you have 40 to call and both the turn and river will be dealt. What probability of completing the flush do you need to break even, what is your actual probability, and what is the expected profit of calling?
+HINT1: Calling risks 40 to win the existing pot plus the bet.
+HINT2: Break-even probability is the call divided by the total pot after calling.
+HINT3: Probability of missing twice is $\frac{38}{47}\cdot\frac{37}{46}$.
+ANSWER: Needed $20\%$; actual $378/1081\approx 34.97\%$; EV of calling $\approx +29.9$ chips.
+SOLUTION: After calling, the pot is $120+40+40=200$, so break-even equity is $40/200=20\%$. Missing both cards has probability $\frac{38}{47}\cdot\frac{37}{46}=\frac{703}{1081}$, so $P(\text{flush})=\frac{378}{1081}\approx0.3497$. The call wins $160$ (pot plus opponent's bet) with that probability and loses $40$ otherwise: $EV=160p-40(1-p)=200p-40\approx29.9$ chips, assuming a flush always wins and a miss always loses.
+---
+TITLE: Brier score and honest reporting
+TOPIC: Market-Making & EV Games
+LEVEL: 2
+STYLE: Prediction markets
+Q: A forecaster reports probability $q$ for an event that truly occurs with probability $p=0.6$, and is scored with the Brier score $(q-\mathbb 1_{\text{event}})^2$ (lower is better). Compute the expected score for an honest report $q=0.6$ and for an overconfident report $q=0.9$, and state which $q$ minimises it in general.
+HINT1: The score is $(1-q)^2$ if the event happens and $q^2$ if it does not.
+HINT2: Expected score is $p(1-q)^2+(1-p)q^2$.
+HINT3: Differentiate in $q$.
+ANSWER: Honest $0.24$; overconfident $0.33$; the minimiser is $q=p$ (the rule is proper).
+SOLUTION: $E[\text{score}]=p(1-q)^2+(1-p)q^2$. At $q=0.6$: $0.6\cdot0.16+0.4\cdot0.36=0.24$. At $q=0.9$: $0.6\cdot0.01+0.4\cdot0.81=0.33$. The derivative is $-2p(1-q)+2(1-p)q=2(q-p)$, zero at $q=p$ with positive curvature, so honesty is optimal: the Brier score is a strictly proper scoring rule.
+---
+TITLE: Quoting when the counterparty knows high or low
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Market making
+Q: A fair die is rolled and a contract pays its face in dollars. You quote symmetrically about $3.5$ with half-spread $w$. An informed trader knows only whether the roll is high ($4,5,6$) or low ($1,2,3$), and trades one unit in whichever direction is profitable. What is the smallest half-spread that stops you from losing money to this trader?
+HINT1: What is the fair value if the roll is known to be high? If low?
+HINT2: The informed trader buys at $3.5+w$ when high and sells at $3.5-w$ when low.
+HINT3: Informed profit is $5-(3.5+w)=1.5-w$ in either case.
+ANSWER: $w=1.5$, i.e. a market of $2$ bid / $5$ ask; for general $w$ the informed trader's expected profit is $\max(1.5-w,0)$.
+SOLUTION: If the roll is high the fair value is $E[X\mid X\ge4]=5$; if low it is $2$. When the roll is high the informed trader buys at the ask $3.5+w$ and gains $5-(3.5+w)=1.5-w$ on average. When it is low the trader sells at the bid $3.5-w$ and gains $(3.5-w)-2=1.5-w$. Either way the expected profit is $1.5-w$ per round (and the trader abstains if this is negative), which vanishes at $w=1.5$.
+---
+TITLE: Winner's curse in a takeover
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Game theory
+Q: A seller knows the value $X$ of a company, with $X$ uniform on $[0,100]$ (millions). The seller accepts any offer of at least $X$. You do not know $X$ but the company is worth $1.5X$ to you. You make a single take-it-or-leave-it offer $b$. What offer maximises your expected profit, and what is that profit?
+HINT1: The seller accepts only if $X\le b$.
+HINT2: Given acceptance, $X$ is uniform on $[0,b]$, so its mean is $b/2$.
+HINT3: Expected profit is $P(X\le b)\,(1.5\cdot b/2-b)$.
+ANSWER: Any positive offer has negative expected profit $-b^2/400$; the best offer is $b=0$ (do not trade).
+SOLUTION: Acceptance has probability $b/100$. Conditional on acceptance $E[X]=b/2$, so the company is worth $0.75b$ to you on average while you pay $b$. Expected profit $=\frac{b}{100}(0.75b-b)=-\frac{b^2}{400}<0$ for every $b>0$. Even though the company is worth 50 percent more to you than to the seller, adverse selection (they sell only when $X$ is low) destroys the gain: this is the winner's curse.
+---
+TITLE: First-price auction with four bidders
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Game theory
+Q: Four bidders have independent private values uniform on $[0,1]$ in a sealed-bid **first-price** auction. Suppose the other three bid $\frac34$ of their values. You hold value $v=0.8$ and bid $b$. What bid is optimal, and what is your expected profit?
+HINT1: You win if all three opponents' bids are below $b$, i.e. each value is below $\frac43b$.
+HINT2: $P(\text{win})=(\tfrac43 b)^3$.
+HINT3: Maximise $(0.8-b)(\tfrac43b)^3$.
+ANSWER: Bid $0.6$; expected profit $0.1024$.
+SOLUTION: $P(\text{win})=(\frac43b)^3$ (for $b\le0.75$), so the objective is $(v-b)b^3(\frac43)^3$. Setting the derivative of $(v-b)b^3$ to zero gives $3b^2(v-b)=b^3$, i.e. $b=\frac34v=0.6$, which confirms that bidding $\frac{n-1}{n}v$ is an equilibrium for $n=4$. Win probability $=0.8^3=0.512$, profit $=0.2\cdot0.512=0.1024$.
+---
+TITLE: Re-roll up to twice
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Classic
+Q: You roll a fair die and are paid its face in dollars. After seeing a roll you may stop, or re-roll (forfeiting that roll), up to **two re-rolls** in total (at most three rolls). What is the fair price of this game under optimal play, and what should the stopping rule be on the first roll?
+HINT1: Work backwards: with one roll left the value is $3.5$.
+HINT2: With two rolls left, stop if the face beats the value of continuing.
+HINT3: Two rolls left is worth $4.25$; the first-roll threshold is that value.
+ANSWER: $14/3\approx4.667$ dollars; on the first roll keep $5$ or $6$, re-roll $1$ to $4$.
+SOLUTION: One roll left: $V_1=3.5$. Two left: keep faces above $3.5$ (4,5,6), so $V_2=\frac{4+5+6+3\cdot3.5}{6}=4.25$. Three left: keep faces above $4.25$ (5,6), so $V_3=\frac{5+6+4\cdot4.25}{6}=\frac{28}{6}=\frac{14}{3}\approx4.667$.
+---
+TITLE: Capped St Petersburg
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Classic
+Q: A fair coin is tossed until the first head, which occurs on toss $k$. The game pays $2^k$ dollars, but the casino caps the payout at $1024$ dollars. What is the fair price of the game?
+HINT1: Uncapped, each term $2^k\cdot2^{-k}=1$ contributes one dollar.
+HINT2: The cap bites for $k\ge10$: payouts of $2^{10}$ or more are cut to $1024$.
+HINT3: Sum $1$ per toss for $k=1,\dots,10$ and add $1024\cdot P(k\ge11)$.
+ANSWER: $11$ dollars
+SOLUTION: For $k\le10$ the payout is $2^k$ with probability $2^{-k}$, contributing $1$ each, total $10$. For $k\ge11$ the payout is capped at $1024$ and $P(k\ge11)=2^{-10}$, contributing $1024\cdot2^{-10}=1$. Total $=11$. Each doubling of the cap adds only one dollar, so the uncapped price grows like $\log_2$ of the cap and diverges very slowly.
+---
+TITLE: Butterfly arbitrage
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: European calls on the same stock and expiry (zero interest) trade at 12 dollars (strike 90), 8 dollars (strike 100) and 2 dollars (strike 110). Show that these prices admit arbitrage and find the guaranteed profit of the cheapest-to-state trade.
+HINT1: A butterfly is long one call at 90, short two at 100, long one at 110.
+HINT2: Its expiry payoff is never negative.
+HINT3: Compute its cost $12-2\cdot8+2$.
+ANSWER: Buy the butterfly at net cost $-2$ (you receive $2$) and still never lose at expiry: guaranteed profit at least $2$ dollars.
+SOLUTION: The butterfly $C_{90}-2C_{100}+C_{110}$ pays $0$ below $90$, rises to $10$ at $S=100$, falls back to $0$ at $110$ and stays $0$ above, so its payoff is $\ge0$. Its price must therefore be $\ge0$ (convexity of call prices in strike). Here it costs $12-16+2=-2$, so you are paid 2 dollars upfront for a position that cannot lose: profit at least $2$, and up to $12$ if the stock ends at exactly $100$.
+---
+TITLE: One-step option and its hedge
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Trading
+Q: A stock is at 100. After one period it is either 120 or 90. The risk-free rate is $5\%$ per period. A call has strike 100. Find the risk-neutral probability of an up-move, the no-arbitrage call price, and the replicating portfolio (shares and borrowing).
+HINT1: Risk-neutral probability $q$ solves $100(1.05)=120q+90(1-q)$.
+HINT2: Price is the discounted risk-neutral expectation of the payoff.
+HINT3: Replicate payoffs $(20,0)$ with $\Delta$ shares: $\Delta=\frac{20-0}{120-90}$.
+ANSWER: $q=1/2$; call $=200/21\approx9.524$; hold $2/3$ share and borrow $\approx57.14$.
+SOLUTION: $105=120q+90(1-q)\Rightarrow q=\frac{15}{30}=\frac12$. Price $=\frac{0.5\cdot20+0.5\cdot0}{1.05}=\frac{10}{1.05}\approx9.524$. Replication: $\Delta=\frac{20}{30}=\frac23$ share; the portfolio must equal $0$ in the down state, so borrow $B$ with $\frac23\cdot90=1.05B$, giving $B=\frac{60}{1.05}\approx57.14$. Check: $\frac23\cdot100-57.14=9.52$, matching the risk-neutral price.
+---
+TITLE: Posting a take-it-or-leave-it price
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Game theory
+Q: A single buyer has a value $v$ for your item, uniform on $[0,1]$, unknown to you. You post one price $p$; the buyer purchases if $v\ge p$. Your cost of the item is $0.2$. Which price maximises your expected profit, and how much is it? What changes if the cost is $0$?
+HINT1: The buyer purchases with probability $1-p$.
+HINT2: Expected profit is $(p-c)(1-p)$.
+HINT3: Maximise the product; the optimum is halfway between $c$ and $1$.
+ANSWER: $p=0.6$, expected profit $0.16$; with zero cost $p=0.5$ and profit $0.25$.
+SOLUTION: Profit $\pi(p)=(p-c)(1-p)$ is a downward parabola with derivative $1+c-2p$, so $p^*=\frac{1+c}{2}$ and $\pi^*=\left(\frac{1-c}{2}\right)^2$. For $c=0.2$: $p^*=0.6$, $\pi^*=0.4^2=0.16$. For $c=0$: $p^*=0.5$, $\pi^*=0.25$. The seller deliberately trades less often than efficient (only when $v\ge0.6$) to extract a higher price.
+---
+TITLE: Skewed matching pennies
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Game theory
+Q: You and a rival each secretly pick Heads or Tails. If both pick Heads you win 2 dollars from the rival; if both pick Tails you win 1 dollar; if the picks differ you pay the rival 1 dollar. Find the mixed strategy you should play and the value of the game to you.
+HINT1: In equilibrium the rival must be indifferent between Heads and Tails against your mix.
+HINT2: Let you play Heads with probability $p$; compute your payoff against rival-Heads and rival-Tails.
+HINT3: Solve $2p-(1-p)=-p+(1-p)$.
+ANSWER: Play Heads with probability $2/5$; value $+0.20$ dollars per round to you.
+SOLUTION: Against rival-Heads you get $2p-(1-p)=3p-1$; against rival-Tails you get $-p+(1-p)=1-2p$. Equalising gives $3p-1=1-2p$, so $p=\frac25$ and the value is $3\cdot\frac25-1=\frac15$. By the symmetric calculation the rival plays Heads with probability $\frac25$ as well, which holds you to exactly $0.2$.
+---
+TITLE: Keep or redraw against a fixed opponent
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Game theory
+Q: You draw a number $U$ uniformly from $[0,1]$ and may either keep it or redraw once, discarding the first draw. An opponent then draws a single number uniformly from $[0,1]$ with no choice. You win 1 dollar if your final number is larger. What is your optimal rule, and what is your probability of winning?
+HINT1: A number $u$ beats the opponent with probability $u$.
+HINT2: A fresh redraw gives a winning chance of $1/2$.
+HINT3: Keep $u$ if $u\ge1/2$.
+ANSWER: Keep if $U\ge\frac12$, otherwise redraw; win probability $5/8=0.625$.
+SOLUTION: Keeping $u$ wins with probability $u$; redrawing wins with probability $E[U]=\frac12$. So redraw exactly when $u<\frac12$. $P(\text{win})=P(U<\tfrac12)\cdot\tfrac12+\int_{1/2}^{1}u\,du=\frac14+\frac{1-1/4}{2}=\frac14+\frac38=\frac58$.
+---
+TITLE: Log score of a miscalibrated forecaster
+TOPIC: Market-Making & EV Games
+LEVEL: 3
+STYLE: Prediction markets
+Q: An event truly occurs with probability $0.8$. A forecaster is paid the natural-log score: $\ln q$ if the event occurs and $\ln(1-q)$ if not, where $q$ is the stated probability. Compute the expected score for $q=0.8$ and for $q=0.9$, and the expected loss from overstating (in nats).
+HINT1: Expected score is $0.8\ln q+0.2\ln(1-q)$.
+HINT2: The difference between honest and dishonest expected scores is a Kullback-Leibler divergence.
+HINT3: $KL=0.8\ln\frac{0.8}{0.9}+0.2\ln\frac{0.2}{0.1}$.
+ANSWER: Honest $-0.5004$; $q=0.9$ gives $-0.5448$; loss $0.0444$ nats.
+SOLUTION: Honest: $0.8\ln0.8+0.2\ln0.2=-0.1785-0.3219=-0.5004$. With $q=0.9$: $0.8\ln0.9+0.2\ln0.1=-0.0843-0.4605=-0.5448$. The loss is $0.0444=0.8\ln\frac{0.8}{0.9}+0.2\ln\frac{0.2}{0.1}=KL(0.8\,\|\,0.9)$. The log score is strictly proper: expected score is maximised at $q=p$ and any misreport costs the KL divergence.
+---
+TITLE: Break-even spread against informed flow
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Market making
+Q: A number $X$ is uniform on $[0,100]$ and a contract pays $X$. You quote **bid $50-w$ / ask $50+w$** to a stream of customers, each trading one unit. With probability $\frac15$ a customer is informed (knows $X$ exactly and trades only if profitable, in the profitable direction); otherwise the customer is uninformed and buys or sells with probability $\frac12$ each regardless of price. What half-spread $w$ makes your expected profit per customer exactly zero?
+HINT1: An uninformed customer gives you exactly $w$ on average.
+HINT2: The informed customer buys when $X\gt50+w$ and sells when $X\lt50-w$.
+HINT3: Expected informed profit is $2\int_{50+w}^{100}\frac{x-50-w}{100}dx=\frac{(50-w)^2}{100}$.
+ANSWER: $w=250-100\sqrt6\approx5.05$
+SOLUTION: By symmetry the informed customer's expected gain is twice $\int_{50+w}^{100}\frac{x-(50+w)}{100}dx=\frac{(50-w)^2}{200}$, i.e. $\frac{(50-w)^2}{100}$. Your expected profit per customer is $\frac45w-\frac15\cdot\frac{(50-w)^2}{100}$. Setting it to zero: $400w=(50-w)^2\Rightarrow w^2-500w+2500=0\Rightarrow w=250-\sqrt{250^2-2500}=250-100\sqrt6\approx5.05$ (the other root exceeds $50$). Any wider spread makes money; any tighter spread loses it.
+---
+TITLE: Winner's curse with noisy signals
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Game theory
+Q: An asset is worth $V=0$ or $V=100$ with equal probability. Two bidders each see a private signal, "high" or "low", that is correct with probability $0.7$ independently across bidders given $V$. They bid in a first-price auction for the asset (ties broken by a fair coin). Your opponent bids the naive value $70$ after a high signal and $30$ after a low one. You see a **high** signal. (a) What is your expected profit if you also bid $70$? (b) What is the supremum of your expected profit over all bids?
+HINT1: First find the probability that the opponent has a high signal given yours is high.
+HINT2: Given you win by outbidding a low-signal opponent, you know both signals disagree, so the posterior on $V$ is $50/50$.
+HINT3: Bidding just above $30$ wins only against a low signal, with value $50$ in that case.
+ANSWER: (a) $-4.2$; (b) $8.4$ (approached by bidding just above $30$).
+SOLUTION: $P(V=100\mid\text{high})=0.7$, so the opponent is high with probability $0.7\cdot0.7+0.3\cdot0.3=0.58$. (a) Bidding $70$: against a low opponent (prob $0.42$) you win; signals disagree so $E[V]=50$ and profit is $-20$. Against a high opponent you tie, win half the time, and then $E[V\mid\text{both high}]=100\cdot\frac{0.49}{0.49+0.09}=84.48$. EV $=0.42(-20)+0.58\cdot\frac12(84.48-70)=-8.4+4.2=-4.2$. (b) Any bid above $30$ and below $70$ wins only against a low opponent for a profit of $50-b$ each time: $0.42(50-b)\to8.4$ as $b\downarrow30$. Bidding your naive value ignores that winning means the opponent disagreed with you: the winner's curse.
+---
+TITLE: Sequential trading and the Glosten-Milgrom spread
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Market making
+Q: An asset is worth $0$ or $100$ with equal probability. A competitive market maker quotes bid and ask equal to the conditional expected value given the next trade's direction. Each trader is informed (knows $V$, trades in the profitable direction) with probability $\mu=0.2$, otherwise uninformed and buys or sells with probability $\frac12$. Find the first ask and bid, then, after the first trade turns out to be a **buy**, find the new ask and bid.
+HINT1: $P(\text{buy}\mid V=100)=\mu+\frac{1-\mu}{2}$ and $P(\text{buy}\mid V=0)=\frac{1-\mu}2$.
+HINT2: Ask $=100\cdot P(V=100\mid\text{buy})$.
+HINT3: After the first buy the prior on $V=100$ is $3/5$; repeat the computation with that prior.
+ANSWER: Initial bid/ask $40/60$; after a buy: ask $900/13\approx69.23$, bid $50$.
+SOLUTION: Initially $P(\text{buy}\mid H)=0.6$, $P(\text{buy}\mid L)=0.4$, so ask $=100\cdot\frac{0.6}{0.6+0.4}=60$ and by symmetry bid $=40$. After a buy the posterior is $P(H)=0.6$. Now ask $=100\cdot\frac{0.6\cdot0.6}{0.6\cdot0.6+0.4\cdot0.4}=100\cdot\frac{0.36}{0.52}=\frac{900}{13}\approx69.23$. The bid is $100\cdot\frac{0.6\cdot0.4}{0.6\cdot0.4+0.4\cdot0.6}=50$: a sell now looks as informative as the earlier buy, so the price returns to the old midpoint of $50$. Prices move permanently after informative flow, and the spread is the adverse-selection compensation.
+---
+TITLE: Hedging a bet on a coin sequence
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Trading
+Q: A fair coin is flipped three times. A contract pays 1 dollar if at least two heads occur. You hedge it by trading a token whose price $S_t$ equals (heads so far) minus (tails so far), starting at $0$ (so $S$ moves $\pm1$ each flip and is a martingale). Find the contract's price at time $0$, and the hedge ratio (number of tokens held) at time $0$ and after the sequence **HT**.
+HINT1: The price after $t$ flips is the conditional probability of at least two heads.
+HINT2: The hedge ratio is the change in price divided by the change in $S$ over the next flip.
+HINT3: After $HT$ the next flip decides the payoff: price $1$ after H, $0$ after T.
+ANSWER: Price $1/2$; hedge ratio $1/4$ at time $0$ and $1/2$ after HT.
+SOLUTION: $P(\ge2\text{ heads of }3)=\frac12$. After H the price is $P(\ge1\text{ head in }2)=\frac34$, after T it is $\frac14$. Since $S$ moves by $\pm1$, $\Delta_0=\frac{3/4-1/4}{1-(-1)}=\frac14$. After HT the price is $\frac12$ and the next flip leads to price $1$ or $0$, so $\Delta=\frac{1-0}{2}=\frac12$. (After H the ratio is $\frac{1-1/2}{2}=\frac14$.) Holding these tokens replicates the payoff exactly, in every path.
+---
+TITLE: Cost of an automated market maker
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Prediction markets
+Q: A logarithmic market scoring rule market maker for a yes/no event has cost function $C(q_Y,q_N)=b\ln\left(e^{q_Y/b}+e^{q_N/b}\right)$ with $b=100$, starting at $q_Y=q_N=0$. The price of a YES share is $e^{q_Y/b}/(e^{q_Y/b}+e^{q_N/b})$. A trader buys 50 YES shares. How much does the trader pay, what is the YES price afterwards, and what is the market maker's worst-case loss?
+HINT1: The payment is the change in $C$.
+HINT2: $C(0,0)=b\ln2$.
+HINT3: The maker collects $C(q_Y,q_N)-C(0,0)$ and pays $\max(q_Y,q_N)$ at settlement, so its loss is at most $b\ln2$.
+ANSWER: Pays $\approx28.09$; new price $\approx0.6225$; worst-case loss $b\ln2\approx69.31$.
+SOLUTION: Payment $=C(50,0)-C(0,0)=100\ln\frac{e^{0.5}+1}{2}=100\ln1.32436\approx28.09$ (average price $0.562$, between the old price $0.5$ and the new one). New price $=\frac{e^{0.5}}{e^{0.5}+1}=0.6225$. The maker's loss on any outcome is at most $b\ln2\approx69.31$, which is what the market-maker budget has to cover; larger $b$ means deeper liquidity but a larger worst case.
+---
+TITLE: Stop at the best of ten
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Classic
+Q: Ten quotes arrive one at a time in uniformly random order, with distinct values, and you must accept or reject each on the spot with no recall. You win only if you accept the single best of all ten. Using a strategy of the form "reject the first $s$, then take the first quote better than all so far", find the best $s$ and the winning probability.
+HINT1: If the best is at position $i$ after the rejected ones, you win if the best of the first $i-1$ lies among the rejected ones.
+HINT2: With $s$ rejected, $P(\text{win})=\frac{s}{10}\sum_{i=s+1}^{10}\frac{1}{i-1}$.
+HINT3: Evaluate for $s=2,3,4,5$.
+ANSWER: Reject the first $3$ quotes, then take the first quote that beats all earlier ones; win probability $\approx0.3987$.
+SOLUTION: Let $s$ be the number of rejected quotes. The best is at position $i\gt s$ with probability $\frac1{10}$ each, and you pick it exactly when the best of the first $i-1$ lies among the first $s$ (probability $\frac{s}{i-1}$). So $P(s)=\frac{s}{10}\sum_{i=s+1}^{10}\frac1{i-1}=\frac{s}{10}\sum_{j=s}^{9}\frac1j$. Values: $s=2:0.3659$, $s=3:0.3987$, $s=4:0.3983$, $s=5:0.3728$. The maximum is at $s=3$ with $P\approx0.3987$, close to the large-$n$ limit $1/e\approx0.368$ with cutoff $n/e\approx3.7$.
+---
+TITLE: Optimal reserve price
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Game theory
+Q: Two bidders have independent values uniform on $[0,1]$ and bid truthfully in a second-price auction. The seller values the item at $0$ and sets a reserve price $r$: no sale unless the highest bid is at least $r$, and the winner pays the larger of the reserve and the second bid. What reserve maximises expected revenue, and how much is it compared with no reserve?
+HINT1: Split into cases: exactly one bidder above $r$, or both.
+HINT2: With exactly one value above $r$ (probability $2r(1-r)$) the price is $r$; with both above, the price is the lower value.
+HINT3: Revenue $=\frac13+r^2-\frac43r^3$.
+ANSWER: $r=1/2$, revenue $5/12\approx0.4167$ versus $1/3$ without a reserve.
+SOLUTION: Exactly one value is above $r$ with probability $2r(1-r)$ and the price is $r$. Both are above with probability $(1-r)^2$ and the price is the minimum, with conditional mean $r+\frac{1-r}{3}$. So $R(r)=2r^2(1-r)+(1-r)^2\frac{2r+1}{3}=\frac13+r^2-\frac43r^3$. $R'(r)=2r-4r^2=0\Rightarrow r=\frac12$, $R=\frac13+\frac14-\frac16=\frac5{12}$. The seller gains a quarter over no reserve, even though the reserve sometimes prevents a sale.
+---
+TITLE: All-pay auction revenue
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Game theory
+Q: Two bidders have independent values uniform on $[0,1]$. In an **all-pay** auction both submit bids and both pay their own bid; the higher bid wins the item. Show that bidding $b(v)=v^2/2$ is a best response when the opponent also bids $v^2/2$, and compute the expected total payment collected.
+HINT1: Opponent's bid $w^2/2$ is below $b$ iff $w\le\sqrt{2b}$.
+HINT2: Your expected payoff is $v\sqrt{2b}-b$.
+HINT3: Maximise over $b$ and then average $2\cdot v^2/2$ over $v$.
+ANSWER: Best response $b=v^2/2$; expected revenue $1/3$ (same as the second-price auction).
+SOLUTION: You win iff the opponent's value is below $\sqrt{2b}$, probability $\sqrt{2b}$. Payoff $v\sqrt{2b}-b$ has derivative $\frac{v}{\sqrt{2b}}-1$, zero at $b=v^2/2$. Each bidder pays $v^2/2$ on average $\frac16$, so total revenue is $2\cdot\frac16=\frac13$. This matches the revenue equivalence theorem: first-price, second-price and all-pay auctions with symmetric uniform bidders all raise $\frac13$.
+---
+TITLE: Bluff-catching toy poker
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Poker
+Q: A pot of 1 unit is on the table. Player A holds either the nuts (probability $\frac13$, certain to win a showdown) or air (probability $\frac23$, loses to B's hand). B holds a bluff-catcher that beats air and loses to the nuts. A may check (showdown) or bet 1; if A bets, B calls or folds. A always bets the nuts. Find A's bluffing frequency with air and B's calling frequency that make each side indifferent.
+HINT1: Given A bets, what is the chance A is bluffing?
+HINT2: B's call wins $2$ against a bluff and loses $1$ against the nuts: indifference gives a ratio.
+HINT3: A's bluff has payoff $-y$ (called) or $+1$ (not called); checking air gives 0.
+ANSWER: A bluffs with air with probability $1/4$; B calls with probability $1/2$.
+SOLUTION: Let $x$ be A's bluff frequency with air and $y$ B's calling frequency. A bets with probability $\frac13+\frac23x$, and P(bluff given bet) $=\frac{2x/3}{1/3+2x/3}=\frac{2x}{1+2x}$. B indifferent between calling and folding: $2\cdot\frac{2x}{1+2x}-1\cdot\frac{1}{1+2x}=0\Rightarrow4x=1$, $x=\frac14$. A indifferent between bluffing and checking air (checking air loses the pot, worth $0$ in this accounting): a bluff yields $-1$ if called and $+1$ (wins the pot) if folded: $-y+(1-y)=0\Rightarrow y=\frac12$.
+---
+TITLE: Rolls until two sixes in a row
+TOPIC: Market-Making & EV Games
+LEVEL: 4
+STYLE: Trading
+Q: A contract pays 1 dollar for every roll of a fair die needed to see two consecutive sixes for the first time. What is its fair value?
+HINT1: Use states: no progress, or just rolled one six.
+HINT2: Let $E_0$ and $E_1$ be the expected remaining rolls from each state.
+HINT3: $E_0=1+\frac56E_0+\frac16E_1$ and $E_1=1+\frac56E_0$.
+ANSWER: $42$ dollars
+SOLUTION: $E_1=1+\frac56E_0$ (the next roll is a six with probability $\frac16$, ending the game; otherwise restart). $E_0=1+\frac56E_0+\frac16E_1$. Substituting: $E_0=1+\frac56E_0+\frac16+\frac5{36}E_0\Rightarrow E_0\left(1-\frac{30}{36}-\frac5{36}\right)=\frac76\Rightarrow E_0\cdot\frac1{36}=\frac76\Rightarrow E_0=42$. Compare with waiting for a single six, which takes only $6$ rolls.
+---
+TITLE: Dice poker with a bluff
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Poker
+Q: Each of two players antes 1 chip and secretly rolls one fair die. Player 1 may check (showdown; higher die wins both antes, ties split) or bet 1 more chip. If Player 1 bets, Player 2 may fold (Player 1 wins the antes) or call 1 (showdown for the 4 chips). Find the value of the game to Player 1 (in net chips) and an optimal strategy for Player 1.
+HINT1: Player 1 bets for value with the highest dice and bluffs with the lowest; the middle dice check.
+HINT2: Player 2's calling frequency is set so that Player 1 is indifferent between bluffing and checking with a 1.
+HINT3: Player 1 should bet $5,6$ always and a $1$ with a probability that makes Player 2 indifferent when holding $2,3,4$.
+ANSWER: Value $+5/54\approx0.0926$ chips to Player 1; bet with $5,6$, bluff with a $1$ with probability $2/3$, check $2,3,4$.
+SOLUTION: (Verified by solving the full $2^6\times2^6$ matrix game by linear programming; the structure is as follows.) Let Player 1 bet $5,6$ always and a $1$ with probability $\beta$. Player 2 holding $2,3,4$ beats only a bluff: calling gives $+2$ against a bluff (prob $\beta/6$) and $-2$ against $5,6$ (prob $\frac13$); folding loses $1$ whenever Player 1 bets. Indifference: $2\cdot\frac\beta6-\frac23=-\left(\frac13+\frac\beta6\right)\Rightarrow\beta=\frac23$. Player 2 must call with $5,6$ always and with enough of $2,3,4$ that the total call probability is $\frac{11}{18}$ (this makes Player 1 indifferent between bluffing and checking a $1$: $1-3\cdot\frac{11}{18}=-\frac56$, the showdown value of a $1$). Playing these strategies the game value is $\frac5{54}$ chips for Player 1.
+---
+TITLE: Kuhn poker bluffing
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Poker
+Q: In Kuhn poker the deck is $J\lt Q\lt K$. Each player antes 1 and receives one card. Player 1 checks or bets 1. After a check, Player 2 checks (showdown for the antes) or bets 1, in which case Player 1 calls or folds. After a bet, Player 2 calls or folds. Highest card wins at showdown. Find the value of the game to Player 1, and the other frequencies in the equilibrium where Player 1 bluffs with $J$ one third of the time.
+HINT1: With $J$ one third of the time, Player 1 should bet $K$ with frequency exactly three times the bluff frequency.
+HINT2: Player 1 never bets $Q$ initially: it checks and calls sometimes after Player 2 bets.
+HINT3: Player 1's call frequency with $Q$ after check-bet must make Player 2 indifferent when bluffing with $J$.
+ANSWER: Value $-1/18\approx-0.0556$ per hand to Player 1; with $\alpha=\frac13$: bet $K$ always, check $Q$ and call after a check-bet with probability $\alpha+\frac13=\frac23$.
+SOLUTION: The equilibrium family has Player 1 bet $J$ with probability $\alpha\in[0,\tfrac13]$, bet $K$ with probability $3\alpha$, check $Q$, and after check-bet call with $Q$ with probability $\alpha+\frac13$. Player 2 calls a bet with $K$ always and with $Q$ with probability $\frac13$, and bluffs a bet after a check with $J$ with probability $\frac13$. I verified by solving the full normal-form game as a linear program: the value is $-\frac1{18}$ whatever $\alpha$ is in the range, and for $\alpha=\frac13$ all pure replies of Player 2 earn at least $-\frac1{18}$ against this strategy. The second player's positional advantage is worth $\frac1{18}$ ante per hand.
+---
+TITLE: American put on a two-step tree
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Trading
+Q: A stock starts at 100 and each period moves up by a factor $1.2$ or down by a factor $0.8$. The interest rate is $5\%$ per period. Price a **European** and an **American** put with strike 110 and two periods to expiry. At which node is early exercise optimal?
+HINT1: Risk-neutral probability $q=\frac{1.05-0.8}{1.2-0.8}=\frac58$.
+HINT2: Work backwards. At each node, the American value is the larger of exercise and continuation.
+HINT3: At the down node $S=80$, compare exercising ($30$) with continuing (about $24.76$).
+ANSWER: European $\approx11.82$; American $575/42\approx13.69$; exercise early at the down node ($S=80$).
+SOLUTION: $q=\frac58$. Final payoffs ($K=110$): $S=144,96,64\to0,14,46$. Up node ($S=120$): continuation $\frac{\frac38\cdot14}{1.05}=5$ and exercise $0$, so value $5$. Down node ($S=80$): continuation $\frac{\frac58\cdot14+\frac38\cdot46}{1.05}=\frac{26}{1.05}\approx24.76$, exercise gives $110-80=30$, so exercise early; American value $30$ (European $24.76$). Root: American $=\frac{\frac58\cdot5+\frac38\cdot30}{1.05}=\frac{14.375}{1.05}=\frac{575}{42}\approx13.69$; European $=\frac{\frac58\cdot5+\frac38\cdot24.76}{1.05}\approx11.82$. The extra $1.87$ is the early-exercise premium.
+---
+TITLE: Double auction with private values
+TOPIC: Market-Making & EV Games
+LEVEL: 5
+STYLE: Game theory
+Q: A buyer's value $v$ and a seller's cost $c$ are independent uniform on $[0,1]$. They each submit a sealed bid $b$ (buyer) and ask $s$ (seller). If $b\ge s$ they trade at the midpoint $\frac{b+s}2$, otherwise no trade. Consider the linear equilibrium $b(v)=\frac23v+\frac1{12}$, $s(c)=\frac23c+\frac14$. What is the probability that trade occurs, and how does it compare with the efficient benchmark?
+HINT1: Trade happens iff $b(v)\ge s(c)$.
+HINT2: That reduces to a condition on $v-c$.
+HINT3: $v-c\ge\frac14$; use the area of a triangle in the unit square.
+ANSWER: $9/32\approx0.281$ versus $1/2$ for efficient trade.
+SOLUTION: $\frac23v+\frac1{12}\ge\frac23c+\frac14\iff v-c\ge\frac14$. The region $\{v-c\ge\frac14\}$ in the unit square is a right triangle with legs $\frac34$, area $\frac12\cdot\frac9{16}=\frac9{32}$. Efficient trade would happen whenever $v\ge c$, probability $\frac12$. So only $\frac{9}{16}$ of the gains-from-trade opportunities are realised, an illustration of the Myerson-Satterthwaite impossibility. (One can verify numerically that each side's bid is a best response to the other's strategy.)
+---
+TITLE: Edge of a slightly favourable bet
+TOPIC: Betting, Kelly & Edge
+LEVEL: 1
+STYLE: Betting
+Q: You can repeat a 1-dollar even-money bet that wins with probability $0.55$. What is the expected profit per bet (the edge), and the standard deviation of the profit on one bet?
+HINT1: A bet gives $+1$ with probability $0.55$ and $-1$ with probability $0.45$.
+HINT2: Edge is $E[X]=p-(1-p)$.
+HINT3: $\mathrm{Var}(X)=E[X^2]-E[X]^2=1-0.1^2$.
+ANSWER: Edge $+0.10$ dollars per bet; standard deviation $\sqrt{0.99}\approx0.995$.
+SOLUTION: $E[X]=0.55-0.45=0.10$. Since $X^2=1$, $\mathrm{Var}(X)=1-0.01=0.99$ and the standard deviation is about $0.995$. The standard deviation is ten times the edge, so a single bet says very little about whether the edge is real.
+---
+TITLE: Single-number roulette
+TOPIC: Betting, Kelly & Edge
+LEVEL: 1
+STYLE: Betting
+Q: A European roulette wheel has 37 pockets (0 to 36). A 1-dollar bet on a single number pays 35 dollars profit (35 to 1) if it hits and loses the stake otherwise. What is the expected profit per bet, and the house edge as a percentage of the stake?
+HINT1: The win probability is $1/37$.
+HINT2: Expected profit $=35\cdot\frac1{37}-1\cdot\frac{36}{37}$.
+HINT3: The result is a small negative number.
+ANSWER: $-1/37\approx-0.0270$ dollars per bet, house edge $2.70\%$.
+SOLUTION: $E=\frac{35}{37}-\frac{36}{37}=-\frac1{37}\approx-0.0270$. The same $-\frac1{37}$ holds for every roulette bet, so no staking scheme can turn it positive.
+---
+TITLE: Break-even probability from odds
+TOPIC: Betting, Kelly & Edge
+LEVEL: 1
+STYLE: Warm-up
+Q: A bookmaker offers decimal odds of $2.2$ on a team (a winning 1-dollar stake returns 2.2 dollars in total). What win probability makes this bet exactly fair? What is the break-even probability for a bet at "3 to 1" (profit 3 per 1 staked)?
+HINT1: A bet is fair if expected return equals the stake.
+HINT2: With decimal odds $d$, fairness means $p\cdot d=1$.
+HINT3: At 3 to 1 the total return is $4$.
+ANSWER: $1/2.2\approx45.45\%$; $25\%$ for 3 to 1.
+SOLUTION: Fair means $p\cdot2.2=1$, so $p=\frac1{2.2}=\frac5{11}\approx0.4545$. At 3 to 1 the decimal odds are $4$, so $p=\frac14$. In general the implied probability is $1/\text{decimal odds}$.
+---
+TITLE: Kelly fraction for an even-money bet
+TOPIC: Betting, Kelly & Edge
+LEVEL: 2
+STYLE: Betting
+Q: An even-money bet wins with probability $0.6$. You bet a fixed fraction $f$ of your bankroll each time to maximise long-run growth. Find the optimal $f$ and the expected log-growth per bet.
+HINT1: After a win wealth is multiplied by $1+f$, after a loss by $1-f$.
+HINT2: Maximise $0.6\ln(1+f)+0.4\ln(1-f)$.
+HINT3: Setting the derivative to zero gives $\frac{0.6}{1+f}=\frac{0.4}{1-f}$.
+ANSWER: $f^*=0.2$; growth $\approx0.0201$ per bet (about $2.0\%$).
+SOLUTION: $g(f)=0.6\ln(1+f)+0.4\ln(1-f)$, $g'(f)=\frac{0.6}{1+f}-\frac{0.4}{1-f}=0\Rightarrow0.6(1-f)=0.4(1+f)\Rightarrow f=0.2$. Then $g=0.6\ln1.2+0.4\ln0.8=0.10939-0.08926=0.0201$. This agrees with the even-money rule $f^*=2p-1$.
+---
+TITLE: Kelly with 2-to-1 odds
+TOPIC: Betting, Kelly & Edge
+LEVEL: 2
+STYLE: Betting
+Q: A bet pays 2 dollars profit per 1 dollar staked (2 to 1) and wins with probability $0.4$. What fraction of the bankroll maximises growth, and what is the growth rate?
+HINT1: Win multiplies wealth by $1+2f$, loss by $1-f$.
+HINT2: The general rule is $f^*=\frac{bp-q}{b}$ for net odds $b$.
+HINT3: $bp-q=0.8-0.6=0.2$ and $b=2$.
+ANSWER: $f^*=0.10$; growth $\approx0.00971$ per bet.
+SOLUTION: $f^*=\frac{bp-q}{b}=\frac{2(0.4)-0.6}{2}=0.1$. Growth $=0.4\ln1.2+0.6\ln0.9=0.07293-0.06322=0.00971$. The edge per dollar staked is $0.2$ but the win probability is only $40\%$, so the stake is much smaller than the edge suggests.
+---
+TITLE: Bookmaker margin
+TOPIC: Betting, Kelly & Edge
+LEVEL: 2
+STYLE: Trading
+Q: A bookmaker offers decimal odds $1.9$ on both heads and tails of a fair coin. If customers stake equal amounts on each side, what is the bookmaker's profit as a percentage of the total staked? What are the "implied probabilities" and their total?
+HINT1: On a stake of 1 each side the bookmaker collects 2.
+HINT2: Exactly one side wins and is paid $1.9$.
+HINT3: Implied probability is $1/1.9$ per side.
+ANSWER: Margin $5\%$ of the total staked ($0.10$ of $2$); implied probabilities $52.63\%$ each, total $105.26\%$.
+SOLUTION: The book collects $2$ and pays out $1.9$, a profit of $0.1$, which is $5\%$ of the amount staked. Each side has implied probability $\frac1{1.9}=0.5263$, so the book sums to $1.0526$; the excess $5.26\%$ is the "overround". Balanced liabilities mean the profit is guaranteed whatever the result.
+---
+TITLE: Ruin with a small edge
+TOPIC: Betting, Kelly & Edge
+LEVEL: 2
+STYLE: Betting
+Q: You start with 10 units and repeatedly bet 1 unit at even money with win probability $0.55$, with no upper target. What is the probability that you are ever ruined (reach 0)?
+HINT1: This is a gambler's-ruin random walk with an upward drift.
+HINT2: For $p\gt q$ the ruin probability from $k$ units is $(q/p)^k$.
+HINT3: Compute $(0.45/0.55)^{10}=(9/11)^{10}$.
+ANSWER: $(9/11)^{10}\approx0.134$
+SOLUTION: Let $r=q/p=\frac{0.45}{0.55}=\frac9{11}$. The function $h(k)=r^k$ satisfies $h(k)=p\,h(k+1)+q\,h(k-1)$ with $h(0)=1$ and $h(\infty)=0$, so the ruin probability from $10$ is $r^{10}=0.134$. About one path in seven ends in ruin even though the bet is favourable.
+---
+TITLE: Plus fifty or minus forty
+TOPIC: Betting, Kelly & Edge
+LEVEL: 2
+STYLE: Betting
+Q: Each period your wealth is multiplied by $1.5$ or $0.6$ with equal probability, independently. What is the expected wealth multiple after $n$ periods, and the typical (median) multiple after $100$ periods? Why do they disagree so sharply?
+HINT1: Expected growth per period is the arithmetic mean $1.05$.
+HINT2: The typical path has about half ups and half downs.
+HINT3: 50 ups and 50 downs give $1.5^{50}0.6^{50}=0.9^{50}$.
+ANSWER: $E[W_n]=1.05^n$, but the median after $100$ periods is about $0.9^{50}\approx0.0052$.
+SOLUTION: By independence $E[W_n]=\left(\frac{1.5+0.6}{2}\right)^n=1.05^n$. A typical path has about $50$ ups and $50$ downs in $100$ periods: $W\approx(1.5\cdot0.6)^{50}=0.9^{50}\approx0.0052$. Expectation is dominated by astronomically rare lucky paths; the geometric growth rate is $\frac12\ln0.9=-0.053$ per period, negative. This volatility drag is why one should size bets by log-growth (Kelly), not by expected value.
+---
+TITLE: Kelly under an uncertain edge
+TOPIC: Betting, Kelly & Edge
+LEVEL: 2
+STYLE: Betting
+Q: An even-money bet has win probability either $0.5$ or $0.6$ with equal prior chance (you cannot learn which). You size the next bet to maximise expected log wealth. What fraction of bankroll should you stake?
+HINT1: The expected log growth is linear in $p$ for fixed $f$.
+HINT2: Averaging over the two cases is equivalent to using the mean probability.
+HINT3: Use $p=0.55$ in $f=2p-1$.
+ANSWER: $f=0.10$
+SOLUTION: For a fixed fraction $f$, $E[\ln W_1]=p\ln(1+f)+(1-p)\ln(1-f)$, which is linear in $p$. Averaging over the prior replaces $p$ by $\bar p=\frac{0.5+0.6}{2}=0.55$. So $f^*=2\bar p-1=0.1$. The decision-maker simply uses the posterior mean win probability (parameter uncertainty about $p$ does not change the Kelly size for the next single bet).
+---
+TITLE: Learning the win rate
+TOPIC: Betting, Kelly & Edge
+LEVEL: 2
+STYLE: Betting
+Q: A strategy has won 7 of its first 10 bets. With a uniform prior on the unknown win probability, you place the next even-money bet using the posterior mean win probability. What fraction of bankroll does Kelly suggest?
+HINT1: A uniform prior is a Beta$(1,1)$.
+HINT2: After $w$ wins and $l$ losses the posterior mean is $\frac{w+1}{w+l+2}$.
+HINT3: Then $f=2p-1$.
+ANSWER: Posterior mean $2/3$; stake $f=1/3$ of the bankroll.
+SOLUTION: Posterior is Beta$(8,4)$ with mean $\frac{8}{12}=\frac23$ (Laplace's rule of succession). For an even-money bet $f^*=2p-1=\frac13$. The naive plug-in estimate $0.7$ would give $0.4$, overbetting because it ignores the shrinkage towards $0.5$.
+---
+TITLE: Half Kelly
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Betting
+Q: For the even-money bet with win probability $0.6$ (full Kelly $f^*=0.2$), compute the growth rate at half Kelly $f=0.1$ and express it as a fraction of the maximum growth. Also compare the volatility of the per-bet log return at $f=0.1$ and at $f=0.2$.
+HINT1: Growth at $f$ is $0.6\ln(1+f)+0.4\ln(1-f)$.
+HINT2: Near the optimum the growth curve is a downward parabola, so a modest change in $f$ costs little.
+HINT3: Volatility of the log return is roughly proportional to $f$.
+ANSWER: Half Kelly growth $\approx0.01504$, about $74.7\%$ of the full-Kelly $0.02014$ (close to the rule of thumb $75\%$), with about half the volatility.
+SOLUTION: $g(0.1)=0.6\ln1.1+0.4\ln0.9=0.05719-0.04214=0.01504$ versus $g(0.2)=0.02014$, a ratio of $0.747$. A quadratic approximation gives $g(cf^*)\approx g^*\,c(2-c)$, i.e. $0.75$ for $c=\frac12$. The log return has standard deviation $\approx f\cdot1$ per bet, so half Kelly halves the volatility (and the drawdowns) while giving up only about a quarter of the growth.
+---
+TITLE: How far can you over-bet?
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Betting
+Q: For the even-money bet with win probability $0.6$ (Kelly $f^*=0.2$), at what bet fraction $f$ does the long-run growth rate drop to zero? Give the answer as a multiple of Kelly.
+HINT1: Solve $0.6\ln(1+f)+0.4\ln(1-f)=0$ for $f\gt0$.
+HINT2: A small-edge approximation says the zero is at about $2f^*$.
+HINT3: Solve numerically; the exact root is a bit under $0.4$.
+ANSWER: $f\approx0.389$, about $1.95$ times Kelly.
+SOLUTION: Define $g(f)=0.6\ln(1+f)+0.4\ln(1-f)$. It is $0$ at $f=0$, rises to a maximum $0.0201$ at $f=0.2$, then falls; a numerical root-finder gives $g(f)=0$ at $f\approx0.3894$ (about $1.95f^*$). Beyond that, the bettor loses money in the long run despite having a positive-edge bet. For small edges the growth is roughly $g(f)\approx f(2p-1)-\frac{f^2}2$, which vanishes at $f=2(2p-1)=2f^*$.
+---
+TITLE: Kelly on a prediction market contract
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Prediction markets
+Q: A prediction-market contract pays 1 dollar if an event occurs and trades at 0.40. You believe the event has probability $0.55$. What fraction of your bankroll should you spend on contracts to maximise log growth, and what is the growth rate?
+HINT1: Spending 1 dollar buys $2.5$ contracts: a win returns 2.5 for a profit of 1.5.
+HINT2: Net odds are $b=\frac{1-c}{c}=1.5$.
+HINT3: $f^*=\frac{p-c}{1-c}$.
+ANSWER: Spend $25\%$ of the bankroll; growth $\approx0.0457$ per contract round.
+SOLUTION: Net odds $b=\frac{0.6}{0.4}=1.5$, so $f^*=\frac{bp-q}{b}=\frac{0.825-0.45}{1.5}=0.25$ (equivalently $\frac{p-c}{1-c}=\frac{0.15}{0.6}$). Growth $=0.55\ln(1+1.5\cdot0.25)+0.45\ln(1-0.25)=0.55\ln1.375+0.45\ln0.75=0.17513-0.12945=0.0457$. The bigger your disagreement with the market price, the larger the Kelly stake.
+---
+TITLE: How many bets to be 95 percent sure
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Trading
+Q: A strategy wins an even-money 1-dollar bet with probability $0.52$ each time (edge $0.04$, standard deviation about $1$ per bet). Roughly how many independent bets are needed before the probability that the cumulative profit is positive reaches $95\%$?
+HINT1: After $n$ bets the profit has mean $0.04n$ and standard deviation $\approx\sqrt n$.
+HINT2: A $95\%$ one-sided confidence needs mean $\approx1.645$ standard deviations.
+HINT3: Solve $0.04n=1.645\sqrt n$.
+ANSWER: About $1700$ bets ($n\approx1691$).
+SOLUTION: Profit after $n$ bets is approximately normal with mean $0.04n$ and standard deviation $\sqrt{1-0.04^2}\sqrt n\approx\sqrt n$. $P(\text{profit}\gt0)=0.95$ requires $0.04n\approx1.645\sqrt n$, i.e. $\sqrt n=41.1$ and $n\approx1691$. Exact binomial calculation gives $P(\text{profit}\gt0)=0.9501$ at $n=1691$. A $4\%$ edge needs well over a thousand trials before luck is shaken out.
+---
+TITLE: Kelly with a push
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Betting
+Q: A bet returns a profit of $+2$ per unit staked with probability $0.4$, loses the stake with probability $0.5$, and is returned (push) with probability $0.1$. What fraction of bankroll maximises log growth, and what is the growth rate?
+HINT1: Wealth multiplier is $1+2f$, $1-f$ or $1$.
+HINT2: The push contributes nothing to the derivative.
+HINT3: $\frac{0.8}{1+2f}=\frac{0.5}{1-f}$.
+ANSWER: $f^*=1/6$; growth $\approx0.0239$ per bet.
+SOLUTION: $g(f)=0.4\ln(1+2f)+0.5\ln(1-f)$. $g'(f)=\frac{0.8}{1+2f}-\frac{0.5}{1-f}=0\Rightarrow0.8-0.8f=0.5+f\Rightarrow f=\frac{0.3}{1.8}=\frac16$. Then $g=0.4\ln\frac43+0.5\ln\frac56=0.11507-0.09116=0.0239$. The push has no effect on the optimal fraction conditional on a decision, as it only dilutes the number of bets.
+---
+TITLE: Betting on a noisy insider
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Betting
+Q: A fair coin is flipped. An insider tells you the outcome in advance but is right only $80\%$ of the time. You may bet any fraction of your bankroll on the insider's call at even money. What fraction should you bet and what is the expected log-growth of your bankroll per flip?
+HINT1: Conditional on the tip, you win with probability $0.8$.
+HINT2: Even-money Kelly is $2p-1$.
+HINT3: Growth $=0.8\ln(1+f)+0.2\ln(1-f)$.
+ANSWER: $f=0.6$; growth $\approx0.1927$ per flip.
+SOLUTION: Given the tip your win probability is $0.8$ regardless of the coin, so $f^*=2(0.8)-1=0.6$. Growth $=0.8\ln1.6+0.2\ln0.4=0.37603-0.18326=0.19277$. If the insider were always right you could stake everything; a $20\%$ error rate forces you down to $60\%$ of the bankroll, because one wrong tip at $f=1$ would wipe you out.
+---
+TITLE: Bold play versus timid play
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Betting
+Q: At a roulette table where an even-money bet (red) wins with probability $\frac{18}{38}$, you have 100 dollars and want to reach 200 before going broke. Compare the probability of success if you bet all 100 once, with betting 1 dollar at a time until you reach 200 or 0.
+HINT1: Bold play needs only a single win.
+HINT2: With 1-dollar bets use the gambler's ruin formula with $r=q/p=\frac{20}{18}$.
+HINT3: $P=\frac{1-r^{100}}{1-r^{200}}=\frac{1}{1+r^{100}}$.
+ANSWER: Bold: $18/38\approx0.474$; timid: $\approx2.7\times10^{-5}$.
+SOLUTION: Bold: one bet of 100 wins with probability $\frac{18}{38}=0.4737$. Timid: $P(\text{reach }200)=\frac{1-r^{100}}{1-r^{200}}=\frac1{1+r^{100}}$ with $r=\frac{10}9$, $r^{100}=3.8\times10^4$, so $P\approx2.7\times10^{-5}$. When the game is unfavourable you want as little exposure to it as possible; splitting the stake into many small bets only lets the house edge grind you down.
+---
+TITLE: The doubling strategy
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Betting
+Q: At a roulette table where red wins with probability $\frac{18}{38}$ at even money, a gambler bets 1 unit and doubles after each loss, with a bankroll of 127 units (enough for 7 bets: 1+2+...+64), stopping at the first win. What is the probability of going bust, and the expected profit of the whole session? Compare with a fair coin.
+HINT1: Bust means 7 consecutive losses.
+HINT2: A win at any stage nets $+1$ overall; bust loses 127.
+HINT3: $E=(1-b)\cdot1-b\cdot127$ with $b=(20/38)^7$.
+ANSWER: $P(\text{bust})\approx0.0112$; expected profit $\approx-0.432$ units (fair coin: exactly $0$).
+SOLUTION: $b=(20/38)^7=0.011187$. Net result is $+1$ with probability $1-b$ and $-127$ with probability $b$: $E=1-128b=1-1.4320=-0.432$. For a fair coin $b=2^{-7}$ and $E=1-128/128=0$. The strategy turns many small wins into a rare huge loss and cannot change the sign of the expectation: stopping times of a (super)martingale cannot add value.
+---
+TITLE: Kelly for a Gaussian return
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Trading
+Q: Per period, an investment has a normally distributed return with mean $\mu=0.08$ and standard deviation $\sigma=0.20$. Using the usual small-return (continuous) approximation, what fraction of capital maximises long-run growth, and what is the maximum growth rate?
+HINT1: Growth is approximately $f\mu-\frac12f^2\sigma^2$.
+HINT2: Maximise a quadratic in $f$.
+HINT3: $f^*=\mu/\sigma^2$ and $g^*=\mu^2/(2\sigma^2)=S^2/2$ with Sharpe ratio $S$.
+ANSWER: $f^*=2$ (twice leverage); $g^*=0.08$ per period.
+SOLUTION: $g(f)=f\mu-\frac12f^2\sigma^2$ has $g'=\mu-f\sigma^2=0$, so $f^*=\frac{0.08}{0.04}=2$ and $g^*=\frac{\mu^2}{2\sigma^2}=\frac{0.0064}{0.08}=0.08$. In terms of the Sharpe ratio $S=\mu/\sigma=0.4$, $g^*=S^2/2=0.08$: growth depends only on the squared Sharpe ratio.
+---
+TITLE: How likely is a losing year
+TOPIC: Betting, Kelly & Edge
+LEVEL: 3
+STYLE: Trading
+Q: A trading strategy has an annualised Sharpe ratio of $2$, with independent normal daily returns. What is the probability of a losing calendar year, of a losing month (1/12 of the year), and of a losing day (assume 252 trading days)?
+HINT1: Over a horizon $T$ (in years) the mean scales as $T$, the standard deviation as $\sqrt T$.
+HINT2: The Sharpe ratio over horizon $T$ is $2\sqrt T$.
+HINT3: $P(\text{loss})=\Phi(-\text{Sharpe}_T)$.
+ANSWER: Year $\Phi(-2)\approx2.3\%$; month $\Phi(-0.577)\approx28.2\%$; day $\Phi(-0.126)\approx45.0\%$.
+SOLUTION: Over horizon $T$ the return is $N(\mu T,\sigma^2T)$, so $P(\text{loss})=\Phi(-\mu\sqrt T/\sigma)=\Phi(-2\sqrt T)$. Year: $\Phi(-2)=0.0228$. Month: $2/\sqrt{12}=0.577$, $\Phi(-0.577)=0.282$. Day: $2/\sqrt{252}=0.126$, $\Phi(-0.126)=0.450$. A great strategy still loses on about 45 days in 100, which is why short track records prove almost nothing.
+---
+TITLE: Two bets at the same time
+TOPIC: Betting, Kelly & Edge
+LEVEL: 4
+STYLE: Betting
+Q: Two independent even-money bets, each winning with probability $0.6$, are placed simultaneously. You stake the same fraction $f$ of bankroll on each. What $f$ maximises log growth per round, and how does the total stake compare with the single-bet Kelly fraction $0.2$?
+HINT1: Wealth multipliers are $1+2f$ (both win), $1$ (split), $1-2f$ (both lose).
+HINT2: Probabilities are $0.36$, $0.48$, $0.16$.
+HINT3: Maximise $0.36\ln(1+2f)+0.16\ln(1-2f)$.
+ANSWER: $f=5/26\approx0.1923$ on each bet (total stake $\approx0.385$); growth $\approx0.0395$ per round.
+SOLUTION: $g(f)=0.36\ln(1+2f)+0.16\ln(1-2f)$ (the split outcome contributes $\ln1=0$). $g'(f)=\frac{0.72}{1+2f}-\frac{0.32}{1-2f}=0\Rightarrow0.72-1.44f=0.32+0.64f\Rightarrow f=\frac{0.4}{2.08}=\frac5{26}$. Then $g=0.0395$, about twice the single-bet growth $0.0201$. Diversification lets you stake almost the full Kelly fraction on each bet while the total exposure is nearly doubled.
+---
+TITLE: Horse race with a balanced book
+TOPIC: Betting, Kelly & Edge
+LEVEL: 4
+STYLE: Betting
+Q: Three horses win with true probabilities $0.5$, $0.3$, $0.2$. The bookmaker pays decimal odds $2.5$, $2.5$, $5$ respectively (implied probabilities $0.4$, $0.4$, $0.2$ summing to 1). You may split your whole bankroll across horses each race. What allocation maximises log growth, and what is the growth rate?
+HINT1: When implied probabilities sum to 1, you can always bet your whole bankroll without a net loss.
+HINT2: The growth rate is $\sum_ip_i\ln(b_io_i)$ where $b_i$ is the share bet on horse $i$ and $o_i$ its decimal odds.
+HINT3: The optimum is $b_i=p_i$, giving $\sum p_i\ln(p_i/q_i)$.
+ANSWER: Bet the true probabilities $(0.5,0.3,0.2)$; growth $\approx0.0253$ per race.
+SOLUTION: With shares $b_i$ summing to 1, wealth after horse $i$ wins is $b_io_i=b_i/q_i$, so growth is $\sum p_i\ln\frac{b_i}{q_i}$. By Gibbs' inequality this is maximised at $b=p$, giving the Kullback-Leibler divergence $\sum p_i\ln\frac{p_i}{q_i}=0.5\ln1.25+0.3\ln0.75+0.2\ln1=0.11157-0.08630=0.0253$. The Kelly allocation matches your beliefs, ignoring the odds; the odds only determine the growth.
+---
+TITLE: Leveraged Kelly
+TOPIC: Betting, Kelly & Edge
+LEVEL: 4
+STYLE: Trading
+Q: An asset's return in one period is $+50\%$ with probability $0.6$ and $-30\%$ with probability $0.4$. You can invest any fraction $f$ of capital in it (borrowing at zero interest allows $f\gt1$). Find the log-growth-maximising $f$ and the growth rate. How does it compare with $f=1$?
+HINT1: Wealth multiplier is $1+0.5f$ or $1-0.3f$.
+HINT2: Differentiate $0.6\ln(1+0.5f)+0.4\ln(1-0.3f)$.
+HINT3: $\frac{0.3}{1+0.5f}=\frac{0.12}{1-0.3f}$.
+ANSWER: $f^*=1.2$ (20 percent leverage); growth $\approx0.1035$ versus $0.1006$ at $f=1$.
+SOLUTION: $g'(f)=\frac{0.3}{1+0.5f}-\frac{0.12}{1-0.3f}=0\Rightarrow0.3-0.09f=0.12+0.06f\Rightarrow f=1.2$. Growth $g(1.2)=0.6\ln1.6+0.4\ln0.64=0.28200-0.17852=0.1035$. At $f=1$: $0.6\ln1.5+0.4\ln0.7=0.24328-0.14267=0.1006$. The constraint $1-0.3f\gt0$ requires $f\lt3.33$; Kelly sits well inside it.
+---
+TITLE: Learning a coin's bias and betting on it
+TOPIC: Betting, Kelly & Edge
+LEVEL: 4
+STYLE: Betting
+Q: A coin is secretly one of two types, with heads probability $0.7$ or $0.3$, equally likely a priori. You observe 3 flips: H, H, T. You may now bet any fraction of your bankroll at even money on the next flip. Which side do you bet, what is the Kelly fraction, and what is the expected log-growth under your posterior?
+HINT1: Compute the posterior probability of the $0.7$ type.
+HINT2: Then $P(\text{next is H})$ is a mixture.
+HINT3: Likelihoods are $0.7^2\cdot0.3$ and $0.3^2\cdot0.7$.
+ANSWER: Posterior $0.7$ for the heads-biased coin; $P(H)=0.58$; bet heads with $f=0.16$; growth $\approx0.01286$.
+SOLUTION: Likelihoods: $0.7^2(0.3)=0.147$ and $0.3^2(0.7)=0.063$, so the posterior is $\frac{0.147}{0.21}=0.7$. $P(H)=0.7\cdot0.7+0.3\cdot0.3=0.58$. Even-money Kelly: $f^*=2(0.58)-1=0.16$, growth $0.58\ln1.16+0.42\ln0.84=0.08609-0.07323=0.01286$. Note you are not certain which coin it is, so the effective win rate $0.58$ is much milder than $0.7$.
+---
+TITLE: Kelly against a bookmaker's margin
+TOPIC: Betting, Kelly & Edge
+LEVEL: 4
+STYLE: Betting
+Q: A bookmaker offers decimal odds $1.9$ on an event you believe has probability $0.56$. Compute your edge per unit staked, the Kelly fraction and the growth rate. At what true probability does the bet stop being worth taking?
+HINT1: Net odds are $b=0.9$.
+HINT2: Edge per unit is $bp-q$.
+HINT3: The bet is worth taking iff $p\gt1/1.9$.
+ANSWER: Edge $0.064$; $f^*\approx0.0711$; growth $\approx0.00228$; break-even $p=52.6\%$.
+SOLUTION: Edge $=0.9(0.56)-0.44=0.064$. $f^*=\frac{0.064}{0.9}=0.0711$. Growth $=0.56\ln(1.064)+0.44\ln(1-0.0711)=0.03474-0.03245\approx0.00228$. The bet has positive edge only if $p\gt\frac1{1.9}=0.526$. Even with a believed probability $0.56$, well above break-even, the margin leaves only about $0.23\%$ growth per bet.
+---
+TITLE: Kelly drawdown bound
+TOPIC: Betting, Kelly & Edge
+LEVEL: 5
+STYLE: Betting
+Q: You bet the full Kelly fraction $f=0.2$ of your wealth on an even-money bet with win probability $0.6$, forever. Show that $1/W_n$ is a martingale and use it to bound the probability that your wealth ever falls to $25\%$ of its starting value.
+HINT1: Compute $E[W_{n+1}^{-1}\mid W_n]=W_n^{-1}\left(\frac{0.6}{1.2}+\frac{0.4}{0.8}\right)$.
+HINT2: A nonnegative martingale started at $1$ reaches level $a$ with probability at most $1/a$ (Ville's inequality).
+HINT3: Hitting $W\le0.25$ means $1/W\ge4$.
+ANSWER: The probability is at most $1/4$ (simulation gives about $0.226$).
+SOLUTION: $E[W_{n+1}^{-1}\mid W_n]=\frac1{W_n}\left(0.6\cdot\frac1{1.2}+0.4\cdot\frac1{0.8}\right)=\frac1{W_n}(0.5+0.5)=\frac1{W_n}$, so $M_n=1/W_n$ is a positive martingale with $M_0=1$. By the maximal inequality $P(\max_nM_n\ge4)\le\frac14$, and hitting $W\le0.25$ is the event $M\ge4$. In general the probability of ever dropping to a fraction $x$ is at most $x$. A simulation of this strategy gave about $0.226$ (below the bound, because wealth overshoots the barrier in jumps). So even full Kelly has a one-in-four chance of a 75 percent drawdown at some time.
+---
+TITLE: Drawdown risk of half Kelly
+TOPIC: Betting, Kelly & Edge
+LEVEL: 5
+STYLE: Betting
+Q: You stake a constant fraction $f=0.1$ (half Kelly) of wealth on an even-money bet with win probability $0.6$. Find the exponent $\alpha\gt0$ solving $E[(1+fX)^{-\alpha}]=1$, with $X=\pm1$, and use it to bound the probability of ever losing half your wealth.
+HINT1: $W_n^{-\alpha}$ is a martingale when $\alpha$ solves $0.6(1.1)^{-\alpha}+0.4(0.9)^{-\alpha}=1$.
+HINT2: $\alpha=0$ is a trivial root; look for the positive one. Full Kelly has $\alpha=1$; half Kelly should give about $3$.
+HINT3: Then $P(\text{ever}\le x)\le x^\alpha$.
+ANSWER: $\alpha\approx3.03$; bound $0.5^{3.03}\approx0.122$ (simulated value $\approx0.106$).
+SOLUTION: Solving $0.6(1.1)^{-\alpha}+0.4(0.9)^{-\alpha}=1$ numerically gives $\alpha\approx3.034$. Then $M_n=W_n^{-\alpha}$ is a martingale and $P(\text{ever }W\le x)=P(M\ge x^{-\alpha})\le x^\alpha$; for $x=\frac12$, $0.5^{3.034}=0.122$. Simulation gave $0.106$. The small-edge rule is $\alpha\approx\frac{2}{c}-1$ for a fraction $c$ of Kelly: $c=1$ gives $1$, $c=\frac12$ gives $3$, and $c=2$ gives $0$ (no drift). At full Kelly ($\alpha=1$) the same bound for losing half is $0.5$; halving the stake cuts the bound to about $0.12$.
+---
+TITLE: Kelly with two different bets
+TOPIC: Betting, Kelly & Edge
+LEVEL: 5
+STYLE: Betting
+Q: Two independent even-money bets are available each round: bet A wins with probability $0.6$ and bet B with probability $0.55$. You may stake fractions $f_A$ and $f_B$ of your bankroll. Find the growth-maximising stakes and the maximum growth rate, and compare with sizing each bet at its own Kelly fraction ($0.2$ and $0.1$).
+HINT1: Growth is $\sum$ over four outcomes of probability times $\ln(1+f_Ax_A+f_Bx_B)$ with $x=\pm1$.
+HINT2: Set both partial derivatives to zero and solve numerically.
+HINT3: Expect stakes slightly below $0.2$ and $0.1$.
+ANSWER: $f_A\approx0.198$, $f_B\approx0.096$; growth $\approx0.02494$ (using $0.2,0.1$ gives $0.02493$).
+SOLUTION: $g(f_A,f_B)=\sum_{x_A,x_B}P(x_A)P(x_B)\ln(1+f_Ax_A+f_Bx_B)$. Setting the gradient to zero and solving numerically gives $f_A=0.1981$, $f_B=0.0960$ and $g=0.024944$. Sizing each bet separately at Kelly ($0.2,0.1$) gives $g=0.024933$, a loss of only $10^{-5}$. Simultaneous independent bets interact only weakly, so independent Kelly sizing is nearly optimal; the exact optimum is slightly smaller because the two stakes together expose more of the bankroll in the outcome where both bets lose.

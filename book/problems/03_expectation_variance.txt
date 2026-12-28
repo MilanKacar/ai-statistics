@@ -1,0 +1,885 @@
+TITLE: Heads in a biased streak
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Warm-up
+Q: A coin lands heads with probability $0.3$. You flip it $10$ times. What is the expected number of heads? Does the answer change if you are told the flips are not independent but each flip still has $P(\text{heads})=0.3$?
+HINT1: Write the number of heads as a sum of simple pieces, one per flip.
+HINT2: Each piece is an indicator variable whose expectation is its probability.
+HINT3: Linearity of expectation needs no independence.
+ANSWER: $3$, and no, dependence does not change it.
+SOLUTION: Let $I_k=1$ if flip $k$ is heads. Then $N=\sum_{k=1}^{10} I_k$ and $E[I_k]=0.3$.
+By linearity, $E[N]=\sum_k E[I_k]=10\cdot 0.3=3$.
+Linearity holds for any joint distribution, so dependence between flips is irrelevant to the mean (it would matter for the variance).
+
+---
+TITLE: Fixed points of a shuffled deck
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Classic
+Q: A deck of $n$ distinctly labelled cards, originally in order $1,\dots,n$, is shuffled uniformly at random. Let $F$ be the number of cards that end up in their original position. Find $E[F]$.
+HINT1: Do not try to count permutations by number of fixed points.
+HINT2: Use one indicator per position.
+HINT3: Each indicator has probability $1/n$.
+ANSWER: $E[F]=1$ for every $n$.
+SOLUTION: Let $I_k=1$ if position $k$ holds card $k$. Card $k$ is equally likely to land in any of the $n$ positions, so $E[I_k]=1/n$.
+Then $E[F]=\sum_{k=1}^n \frac1n = 1$.
+The indicators are dependent, but linearity does not care. Surprisingly the answer does not grow with $n$.
+
+---
+TITLE: One re-roll of a die
+TOPIC: Expectation & Linearity
+LEVEL: 1
+STYLE: Market making
+Q: You roll a fair six-sided die and are paid the number shown in dollars. After seeing the first roll you may choose to roll once more (and then you must keep the second result). What is the expected payoff with optimal play?
+HINT1: After the first roll, compare what you hold with the average of a fresh roll.
+HINT2: A fresh roll is worth $3.5$ on average, so re-roll only below that.
+HINT3: Average over the first roll: keep $4,5,6$, replace $1,2,3$ by $3.5$.
+ANSWER: $17/4=4.25$
+SOLUTION: A fresh roll is worth $3.5$, so keep the first roll if it is $4,5,6$ and re-roll otherwise.
+$E=\frac16(4+5+6)+\frac36\cdot 3.5=2.5+1.75=4.25=\frac{17}{4}$.
+This is the first step of a backward-induction recursion: the value with one remaining roll is $\frac{17}{4}$.
+
+---
+TITLE: Two re-rolls of a die
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Market making
+Q: Same game as a die paying its face value, but now you may re-roll up to twice (you can stop at any time and keep the current number). What is the expected payoff with optimal play, and what is the first-roll threshold?
+HINT1: Work backwards: you know the value of the game with one re-roll left.
+HINT2: With two rolls left, a fresh roll is worth $17/4$ if you reject the current number.
+HINT3: Keep the first roll only if it is at least $17/4$, i.e. $5$ or $6$.
+ANSWER: $14/3\approx 4.667$; keep $5$ or $6$ on the first roll.
+SOLUTION: With one re-roll left the value is $V_1=17/4=4.25$ (see previous problem).
+With two re-rolls left, re-roll when the shown number is below $4.25$, i.e. for $1,2,3,4$, and keep $5,6$.
+$V_2=\frac16(5+6)+\frac46\cdot\frac{17}{4}=\frac{11}{6}+\frac{17}{6}=\frac{28}{6}=\frac{14}{3}\approx4.667$.
+
+---
+TITLE: Distinct faces in six rolls
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Brainteaser
+Q: You roll a fair die $6$ times. What is the expected number of distinct faces that appear?
+HINT1: Counting by number of distinct faces directly is messy.
+HINT2: Use one indicator per face: does that face appear at least once?
+HINT3: $P(\text{face }j\text{ missing})=(5/6)^6$.
+ANSWER: $6\left(1-(5/6)^6\right)=\frac{31031}{7776}\approx 3.991$
+SOLUTION: Let $I_j=1$ if face $j$ appears at least once. $P(I_j=0)=(5/6)^6$.
+So $E[I_j]=1-(5/6)^6$ and by linearity $E[\#\text{distinct}]=6\left(1-(5/6)^6\right)=\frac{31031}{7776}\approx 3.9906$.
+Note that on average you see fewer than $4$ of the $6$ faces even with $6$ rolls.
+
+---
+TITLE: Coupon collector with a die
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Classic
+Q: How many times must you roll a fair die on average until every face has appeared at least once?
+HINT1: Split the process into stages according to how many faces you have already seen.
+HINT2: At a stage with $k$ faces already seen, the wait for a new face is geometric.
+HINT3: Add up $6/(6-k)$ for $k=0,\dots,5$.
+ANSWER: $6H_6=14.7$
+SOLUTION: When $k$ faces have been seen, a new face appears with probability $\frac{6-k}{6}$, so the stage lasts $\frac{6}{6-k}$ rolls on average.
+Total $=6\left(\frac16+\frac15+\frac14+\frac13+\frac12+1\right)=6H_6=\frac{147}{10}=14.7$.
+In general, collecting $n$ coupons takes $nH_n\approx n\ln n+0.577n$ draws.
+
+---
+TITLE: Records in a random ranking
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Quant research
+Q: Ten daily returns, all distinct, arrive in uniformly random order. Call day $k$ a "record" if its return is larger than all previous days (day $1$ counts as a record). What is the expected number of records?
+HINT1: Use one indicator per day.
+HINT2: Day $k$ is a record iff the maximum of the first $k$ values is in position $k$.
+HINT3: By symmetry that has probability $1/k$.
+ANSWER: $H_{10}=\frac{7381}{2520}\approx 2.929$
+SOLUTION: Among the first $k$ values, each is equally likely to be the largest, so $P(\text{day }k\text{ is a record})=1/k$.
+$E[\#\text{records}]=\sum_{k=1}^{10}\frac1k=H_{10}=\frac{7381}{2520}\approx2.929$.
+Records grow only logarithmically: about $\ln n$ for $n$ observations.
+
+---
+TITLE: Runs in a coin sequence
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Classic
+Q: A fair coin is flipped $20$ times. A run is a maximal block of equal outcomes (for example HHTHT has $4$ runs). What is the expected number of runs?
+HINT1: The number of runs is one plus the number of places where the outcome changes.
+HINT2: Look at each of the $19$ adjacent pairs.
+HINT3: A given adjacent pair differs with probability $1/2$.
+ANSWER: $1+19/2=10.5$
+SOLUTION: Runs $=1+\sum_{k=1}^{19}\mathbf 1[\text{flip }k\ne\text{flip }k+1]$.
+Each indicator has expectation $1/2$, so $E=1+19\cdot\frac12=10.5$.
+
+---
+TITLE: Maximum of two dice
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Market making
+Q: Two fair dice are rolled. A contract pays the larger of the two numbers. What is its fair value?
+HINT1: Find the distribution of the maximum via its CDF.
+HINT2: $P(\max\le m)=(m/6)^2$.
+HINT3: Use $E[M]=\sum_{m=1}^6 m\,P(M=m)$ with $P(M=m)=\frac{2m-1}{36}$.
+ANSWER: $\frac{161}{36}\approx 4.472$
+SOLUTION: $P(M\le m)=m^2/36$, so $P(M=m)=\frac{m^2-(m-1)^2}{36}=\frac{2m-1}{36}$.
+$E[M]=\frac1{36}\sum m(2m-1)=\frac{1}{36}(2\cdot91-21)=\frac{161}{36}\approx4.472$.
+Check: it exceeds $3.5$ and is below $6$.
+
+---
+TITLE: Maximum of three dice
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Market making
+Q: Three fair dice are rolled. What is the expected value of the largest one?
+HINT1: Use the tail-sum formula $E[M]=\sum_{m\ge 0}P(M>m)$ for nonnegative integers.
+HINT2: $P(M>m)=1-(m/6)^3$.
+HINT3: Sum over $m=0,\dots,5$: $6-\sum_{m=1}^5 (m/6)^3$.
+ANSWER: $\frac{119}{24}\approx 4.958$
+SOLUTION: $E[M]=\sum_{m=0}^{5}\left(1-\frac{m^3}{216}\right)=6-\frac{1+8+27+64+125}{216}=6-\frac{225}{216}=\frac{119}{24}\approx4.958$.
+
+---
+TITLE: Counting HH in a sequence
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Warm-up
+Q: A fair coin is flipped $10$ times. Count overlapping occurrences of HH (so HHH contains two). What is the expected count?
+HINT1: Slide a window of length $2$ over the sequence.
+HINT2: There are $9$ windows.
+HINT3: Each window is HH with probability $1/4$.
+ANSWER: $9/4=2.25$
+SOLUTION: $9$ windows, each equal to HH with probability $\frac14$. By linearity the mean is $\frac94=2.25$, even though neighbouring windows overlap and are dependent.
+
+---
+TITLE: Waiting time for HH
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: A fair coin is flipped repeatedly. What is the expected number of flips until the first time two heads in a row appear?
+HINT1: Condition on the current progress: no progress, or one H just seen.
+HINT2: Let $a$ be the expectation from scratch and $b$ the expectation after one H.
+HINT3: $a=1+\frac12 b+\frac12 a$ and $b=1+\frac12\cdot 0+\frac12 a$.
+ANSWER: $6$
+SOLUTION: Let $a$ be the expected remaining flips from scratch, $b$ after a trailing single H.
+$a=1+\tfrac12 b+\tfrac12 a$, $b=1+\tfrac12 a$.
+Substituting: $\tfrac12 a=1+\tfrac12(1+\tfrac12 a)$, so $\tfrac14 a=\tfrac32$ and $a=6$.
+Compare with HT, which takes only $4$ on average.
+
+---
+TITLE: Waiting time for HTH
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Brainteaser
+Q: A fair coin is flipped until the pattern HTH first appears. What is the expected number of flips?
+HINT1: Build a small state machine: nothing, H, HT.
+HINT2: From HT, a T sends you back to the start, an H finishes.
+HINT3: A shortcut: sum $2^k$ over the lengths $k$ at which a prefix of the pattern equals its suffix.
+ANSWER: $10$
+SOLUTION: Overlaps of HTH with itself occur at lengths $1$ (H) and $3$ (HTH), so the expectation is $2^1+2^3=10$.
+State-machine check, with $a,b,c$ the expectations from states start, H, HT:
+$a=1+\frac12 b+\frac12 a$, $b=1+\frac12 b+\frac12 c$, $c=1+\frac12\cdot0+\frac12 a$.
+Solving gives $a=10$.
+
+---
+TITLE: Waiting time for HTHT
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Brainteaser
+Q: A fair coin is flipped until HTHT appears for the first time. Find the expected number of flips, and say whether HTHH takes more or fewer flips on average.
+HINT1: Self-overlaps of a pattern increase its waiting time.
+HINT2: A prefix of HTHT equal to a suffix: lengths $2$ (HT) and $4$ (full).
+HINT3: Expected time is the sum of $2^k$ over all such lengths $k$.
+ANSWER: $E[\text{HTHT}]=2^2+2^4=20$; HTHH has only the full overlap, so it takes $16$, which is fewer.
+SOLUTION: For a fair coin the expected waiting time of a pattern equals $\sum 2^k$ over all $k$ such that the first $k$ letters equal the last $k$ letters.
+HTHT: $k=2$ (HT=HT) and $k=4$ give $4+16=20$.
+HTHH: only $k=4$ works, giving $16$.
+Even though both patterns are equally likely at any fixed position, the self-overlapping one clusters its occurrences and so takes longer to appear.
+
+---
+TITLE: Empty boxes
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Quant research
+Q: Ten balls are thrown independently and uniformly into $5$ boxes. What is the expected number of empty boxes?
+HINT1: One indicator per box.
+HINT2: A box is empty iff all ten balls avoid it.
+HINT3: Each ball avoids a given box with probability $4/5$.
+ANSWER: $5(4/5)^{10}\approx0.537$
+SOLUTION: Let $I_j=1$ if box $j$ is empty; $P=(4/5)^{10}$. So $E=5\cdot(0.8)^{10}=5\cdot0.10737=0.5369$.
+Exactly $\frac{1048576}{1953125}$.
+
+---
+TITLE: Adjacent equal ranks
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Brainteaser
+Q: A standard $52$-card deck is shuffled. Count adjacent pairs of cards (positions $k,k+1$) that have the same rank. What is the expected count?
+HINT1: There are $51$ adjacent pairs.
+HINT2: Given the first card of a pair, how many of the remaining $51$ cards share its rank?
+HINT3: That is $3$ out of $51$.
+ANSWER: $3$
+SOLUTION: For any adjacent pair, the second card is uniform over the other $51$ cards, and $3$ of them match the rank of the first, so the probability is $\frac{3}{51}$.
+$E=51\cdot\frac{3}{51}=3$.
+
+---
+TITLE: Birthday collisions
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Classic
+Q: In a room of $30$ people with independent uniform birthdays over $365$ days, what is the expected number of pairs of people sharing a birthday?
+HINT1: Count pairs.
+HINT2: Each pair matches with probability $1/365$.
+HINT3: The number of pairs is $\binom{30}{2}$.
+ANSWER: $\frac{435}{365}=\frac{87}{73}\approx1.19$
+SOLUTION: Indicator for each of $\binom{30}{2}=435$ pairs, each with probability $\frac1{365}$. $E=\frac{435}{365}\approx1.192$.
+Note the expected number of matching pairs is above $1$ even though the probability of at least one match is only about $70\%$.
+
+---
+TITLE: Cards before the first ace
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Brainteaser
+Q: A shuffled $52$-card deck is dealt face up one card at a time. What is the expected number of non-ace cards dealt before the first ace?
+HINT1: Think of one indicator per non-ace card.
+HINT2: A given non-ace card precedes the first ace iff it comes before all four aces.
+HINT3: Among that card and the $4$ aces, each is equally likely to be first.
+ANSWER: $48/5=9.6$
+SOLUTION: For a fixed non-ace card, consider it together with the four aces: five cards, and each is equally likely to come first. So the probability it precedes all aces is $\frac15$.
+By linearity $E=48\cdot\frac15=9.6$, and the first ace is on average at position $10.6$.
+
+---
+TITLE: Length of the cycle containing card 1
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: A uniformly random permutation $\pi$ of $\{1,\dots,10\}$ is drawn. Let $L$ be the length of the cycle containing $1$ (the smallest $L\ge1$ with $\pi^L(1)=1$). Find $E[L]$.
+HINT1: Find the distribution of $L$ itself.
+HINT2: Count permutations in which the cycle of $1$ has length $k$.
+HINT3: You choose the other $k-1$ elements in order, then arrange the rest: the count does not depend on $k$.
+ANSWER: $\frac{n+1}{2}=5.5$
+SOLUTION: Number of permutations with cycle of $1$ of length $k$: choose an ordered list of $k-1$ other elements, $\frac{9!}{(10-k)!}$ ways, then permute the other $10-k$ elements freely: $(10-k)!$ ways. Total $9!$ for every $k$.
+So $L$ is uniform on $\{1,\dots,10\}$ and $E[L]=5.5$.
+(Verified by exhaustive enumeration for $n=6$: mean $3.5$.)
+
+---
+TITLE: Heads from a random number of coins
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Quant research
+Q: Roll a fair die to get $N$, then flip $N$ fair coins. Let $H$ be the number of heads. Find $E[H]$.
+HINT1: Condition on $N$.
+HINT2: Given $N=n$, the number of heads has mean $n/2$.
+HINT3: Tower property: $E[H]=E[E[H\mid N]]$.
+ANSWER: $\frac74=1.75$
+SOLUTION: $E[H\mid N]=N/2$. So $E[H]=E[N]/2=3.5/2=1.75$.
+This is Wald's identity in the simplest case: mean of a random sum equals $E[N]\cdot E[\text{summand}]$.
+
+---
+TITLE: Re-roll with a fee
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Market making
+Q: You roll a die and are paid the final number you keep, in dollars. After any roll you may pay $0.50$ to roll again (as many times as you like). With optimal play, what is the expected net payoff?
+HINT1: In a stationary game the value $W$ before the first roll is the same as before any later roll (minus the fee).
+HINT2: After seeing $x$, you get $\max(x,\,W-0.5)$.
+HINT3: Guess the stopping set is $\{4,5,6\}$ and solve $W=\frac16(4+5+6)+\frac36(W-0.5)$.
+ANSWER: $4.5$
+SOLUTION: Let $W$ be the value before a roll. Re-rolling after seeing $x$ is worth $W-0.5$, so $W=E[\max(X,W-0.5)]$.
+Try the threshold: keep $4,5,6$ iff $W-0.5\le4$ i.e. $W\le 4.5$ (and re-roll $3$ iff $W-0.5>3$).
+$W=\frac{15}{6}+\frac12(W-0.5)$ gives $\frac12W=2.25$, so $W=4.5$. Check: $W-0.5=4$, so $4$ is indifferent, $3$ is rejected: consistent.
+
+---
+TITLE: Two sixes in a row
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: A fair die is rolled repeatedly. What is the expected number of rolls until two consecutive sixes appear?
+HINT1: Mimic the waiting-time-for-HH argument.
+HINT2: States: no progress, or last roll was a six.
+HINT3: $a=1+\frac16 b+\frac56 a$, $b=1+\frac56 a$.
+ANSWER: $42$
+SOLUTION: With $a$ the expectation from scratch and $b$ after one six:
+$a=1+\frac16b+\frac56a$ and $b=1+\frac56a$.
+So $\frac16a=1+\frac16+\frac{5}{36}a$, i.e. $\frac1{36}a=\frac76$ and $a=42=6+36$.
+General formula for $k$ in a row with success probability $p$: $\sum_{j=1}^{k}p^{-j}$.
+
+---
+TITLE: Uniform sum passes one
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: Independent $U(0,1)$ numbers $U_1,U_2,\dots$ are drawn. Let $N$ be the first index with $U_1+\dots+U_N>1$. Find $E[N]$.
+HINT1: Use $E[N]=\sum_{n\ge0}P(N>n)$.
+HINT2: $N>n$ iff $U_1+\dots+U_n\le 1$.
+HINT3: That probability is the volume of a simplex, $1/n!$.
+ANSWER: $e\approx2.718$
+SOLUTION: $P(N>n)=P(S_n\le1)=\frac1{n!}$ (volume of the simplex $\{u_i\ge0,\sum u_i\le1\}$).
+$E[N]=\sum_{n\ge0}\frac1{n!}=e$.
+Monte Carlo with $10^6$ trials gives $2.7184$.
+
+---
+TITLE: Red cards before the first black
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Brainteaser
+Q: From a well-shuffled deck with $26$ red and $26$ black cards, cards are turned over one at a time. What is the expected number of red cards turned over before the first black card?
+HINT1: One indicator per red card.
+HINT2: A red card is early iff it precedes all $26$ black cards.
+HINT3: Among that red card and the $26$ black ones, each is equally likely to be first.
+ANSWER: $\frac{26}{27}\approx0.963$
+SOLUTION: A given red card comes before all black cards with probability $\frac1{27}$. Summing over $26$ red cards: $E=\frac{26}{27}$.
+
+---
+TITLE: Quit-anytime red/black game
+TOPIC: Expectation & Linearity
+LEVEL: 5
+STYLE: Market making
+Q: A deck has $5$ red and $5$ black cards, shuffled. Cards are revealed one by one. Before each card, you may stop. Each revealed red card pays you $+1$, each black card costs you $-1$. You may stop at any time (including immediately, getting $0$). What is the expected profit with optimal play?
+HINT1: The state is the number of red and black cards still in the deck.
+HINT2: Value of a state $=\max(0,\ \text{expected payoff of one more reveal plus the future value})$.
+HINT3: $V(r,b)=\max\!\left(0,\ \frac{r}{r+b}(1+V(r-1,b))+\frac{b}{r+b}(-1+V(r,b-1))\right)$ with $V(0,0)=0$.
+ANSWER: $\frac{47}{42}\approx1.119$
+SOLUTION: Backward induction on the state $(r,b)$ with the recursion in HINT3; $V(r,0)=r$ and $V(0,b)=0$.
+Evaluating all states up to $(5,5)$ exactly gives $V(5,5)=\frac{47}{42}\approx1.119$.
+(For a $26/26$ deck the same recursion gives about $2.62$.) The point: stopping rules cannot beat a fair game on a martingale, but here the deck has memory, so a positive value is possible by stopping when the remaining composition is favourable.
+
+---
+TITLE: Inversions in a random shuffle
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Quant research
+Q: A random permutation of $\{1,\dots,10\}$ is drawn. An inversion is a pair of positions $i<j$ with the value at $i$ larger than the value at $j$. What is the expected number of inversions?
+HINT1: There are $\binom{10}{2}$ pairs.
+HINT2: By symmetry each pair is inverted with probability $1/2$.
+HINT3: Swapping the two entries gives a bijection between inverted and non-inverted.
+ANSWER: $22.5$
+SOLUTION: Each pair is inverted with probability $\frac12$. $E=\binom{10}{2}\cdot\frac12=\frac{45}{2}=22.5$.
+
+---
+TITLE: Distinct birthdays in a crowd
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Quant research
+Q: $50$ people have independent uniform birthdays over $365$ days. What is the expected number of distinct birthdays among them?
+HINT1: One indicator per calendar day.
+HINT2: Day $d$ is used iff at least one person has it.
+HINT3: $P(\text{day }d\text{ unused})=(364/365)^{50}$.
+ANSWER: $365\left(1-(364/365)^{50}\right)\approx46.79$
+SOLUTION: Each calendar day is used with probability $1-(364/365)^{50}\approx0.1282$. Multiplying by $365$ gives $\approx46.786$.
+So about $3.2$ people on average are "duplicates".
+
+---
+TITLE: Total of rolls until the first six
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Brainteaser
+Q: Roll a fair die until the first six appears (the six is included). What is the expected sum of all the numbers rolled? Check that Wald's identity $E[N]E[X]$ gives the same answer as a direct computation.
+HINT1: $E[N]=6$, but the rolls are not typical: all but the last are conditioned to be non-sixes.
+HINT2: Split the sum into the non-six rolls and the final six.
+HINT3: The number of non-six rolls has mean $5$, each non-six roll has mean $3$.
+ANSWER: $21$
+SOLUTION: The number of rolls $N$ is a stopping time, so Wald's identity does apply: $E[\text{sum}]=E[N]E[X]=6\cdot3.5=21$.
+Direct check: before the six there are on average $E[N]-1=5$ rolls, each uniform on $\{1,\dots,5\}$ with mean $3$, giving $15$, plus the final $6$: total $21$.
+Wald's identity is valid here because $N$ is a stopping time: it never peeks at future rolls.
+
+---
+TITLE: Returns of a random walk
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: A simple symmetric random walk starts at $0$ and takes $10$ steps. What is the expected number of times (at steps $1,\dots,10$) it is at $0$?
+HINT1: Use one indicator per time step.
+HINT2: $P(S_{2k}=0)=\binom{2k}{k}/4^k$ and odd times give $0$.
+HINT3: Sum for $k=1,\dots,5$.
+ANSWER: $\frac{437}{256}\approx1.707$
+SOLUTION: $E=\sum_{k=1}^{5}\binom{2k}{k}4^{-k}=\frac12+\frac38+\frac5{16}+\frac{35}{128}+\frac{63}{256}=\frac{437}{256}\approx1.707$.
+The terms decay like $1/\sqrt{\pi k}$ so the sum diverges slowly: a one-dimensional walk is recurrent.
+
+---
+TITLE: The piece covering the midpoint
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Brainteaser
+Q: A stick of length $1$ is broken at two independent uniform points. What is the expected length of the piece that contains the midpoint $1/2$? (Compare with the average piece length of $1/3$.)
+HINT1: Write the piece length as an integral of an indicator over points $s$ on the stick.
+HINT2: Point $s$ is in the same piece as $1/2$ iff neither break lies between them.
+HINT3: That has probability $(1-|s-\frac12|)^2$.
+ANSWER: $\frac7{12}\approx0.583$
+SOLUTION: $E[\text{length}]=\int_0^1P(s\text{ shares a piece with }\tfrac12)\,ds=\int_0^1(1-|s-\tfrac12|)^2ds=2\int_0^{1/2}(1-u)^2du=\frac23\left(1-\frac18\right)=\frac7{12}$.
+The piece you land in is size-biased, so it is longer than the typical piece ($\frac13$). Monte Carlo agrees: $0.5835$.
+
+---
+TITLE: Couples at a round table
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Classic
+Q: $10$ married couples ($20$ people) sit at a round table in uniformly random seats. What is the expected number of couples seated next to each other?
+HINT1: One indicator per couple.
+HINT2: Seat one spouse; where can the other sit?
+HINT3: Two of the remaining $19$ seats are adjacent.
+ANSWER: $\frac{20}{19}\approx1.053$
+SOLUTION: For a given couple, after fixing one spouse's seat the partner is uniform on the other $19$ seats, $2$ of which are adjacent. So $P=\frac2{19}$ and $E=10\cdot\frac{2}{19}=\frac{20}{19}$.
+
+---
+TITLE: Mean gap between two dice
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Market making
+Q: Two fair dice are rolled with results $X$ and $Y$. What is $E|X-Y|$, the fair value of a contract paying the absolute difference?
+HINT1: Count by difference $d=0,\dots,5$.
+HINT2: There are $2(6-d)$ ordered pairs with difference $d>0$.
+HINT3: $E=\frac1{36}\sum_{d=1}^5 d\cdot2(6-d)$.
+ANSWER: $\frac{35}{18}\approx1.944$
+SOLUTION: $\sum_{d=1}^{5}2d(6-d)=2(5+8+9+8+5)=70$, so $E|X-Y|=\frac{70}{36}=\frac{35}{18}$.
+Cross-check: $E[\max]-E[\min]=\frac{161}{36}-\frac{91}{36}=\frac{70}{36}$.
+
+---
+TITLE: Cards needed to see all four suits
+TOPIC: Expectation & Linearity
+LEVEL: 4
+STYLE: Quant research
+Q: Cards are dealt one at a time from a shuffled $52$-card deck. What is the expected number of cards dealt until all four suits have appeared?
+HINT1: Use $E[T]=\sum_{k\ge0}P(T>k)$.
+HINT2: $T>k$ iff the first $k$ cards miss at least one suit; use inclusion-exclusion over missing suits.
+HINT3: $P(\text{a given set of }m\text{ suits missing})=\binom{13(4-m)}{k}/\binom{52}{k}$.
+ANSWER: $\frac{4829}{630}\approx7.665$
+SOLUTION: $P(T>k)=\sum_{m=1}^{4}(-1)^{m+1}\binom4m\binom{13(4-m)}{k}\Big/\binom{52}{k}$.
+Summing over $k=0,\dots,51$ with exact fractions gives $E[T]=\frac{4829}{630}\approx7.665$.
+Sanity: need at least $4$ cards, and the average of $7.7$ is plausible.
+
+---
+TITLE: Coupon collector, twice each
+TOPIC: Expectation & Linearity
+LEVEL: 5
+STYLE: Quant research
+Q: There are $5$ equally likely coupon types, drawn independently with replacement. What is the expected number of draws until every type has been seen at least twice?
+HINT1: Track the state $(a,b)$: $a$ types seen $0$ times, $b$ types seen once.
+HINT2: A draw changes the state only if it hits a type seen fewer than twice.
+HINT3: Set up $E(a,b)=1+\frac an E(a-1,b+1)+\frac bn E(a,b-1)+\frac{n-a-b}nE(a,b)$ and solve from small states.
+ANSWER: $\frac{41129339}{2160000}\approx19.04$
+SOLUTION: With $n=5$ and recursion $E(a,b)=\dfrac{1+\frac anE(a-1,b+1)+\frac bnE(a,b-1)}{1-\frac{n-a-b}{n}}$, $E(0,0)=0$.
+Solving exactly from $E(5,0)$ gives $\frac{41129339}{2160000}\approx19.04$.
+Compare with once-each: $5H_5\approx11.42$. Asymptotically the double version needs $n\ln n+n\ln\ln n$ draws.
+
+---
+TITLE: Draws until the first repeat
+TOPIC: Expectation & Linearity
+LEVEL: 5
+STYLE: Quant research
+Q: Numbers are drawn uniformly with replacement from $\{1,\dots,100\}$ until some number appears for the second time. What is the expected number of draws (counting the repeated draw)?
+HINT1: Use $E[T]=\sum_{k\ge0}P(T>k)$.
+HINT2: $T>k$ iff the first $k$ draws are all distinct.
+HINT3: $P(T>k)=\prod_{i=0}^{k-1}\left(1-\frac i{100}\right)$.
+ANSWER: $\approx13.21$ (exact sum $\sum_{k=0}^{100}\frac{100!}{(100-k)!\,100^k}$)
+SOLUTION: $E[T]=\sum_{k=0}^{100}\prod_{i<k}(1-i/100)=1+1+0.99+0.9702+\cdots\approx13.2100$.
+Asymptotically $E[T]\approx\sqrt{\pi n/2}+\tfrac23$, which for $n=100$ gives $12.54+0.67=13.2$. For $n=365$ it is about $24.62$.
+
+---
+TITLE: Conditional mean of one die given the sum
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Brainteaser
+Q: Two fair dice $X,Y$ are rolled and you learn that $X+Y=9$. What is $E[X\mid X+Y=9]$? What is $E[X\mid X+Y=s]$ in general for i.i.d. $X,Y$?
+HINT1: List the outcomes consistent with the sum.
+HINT2: Symmetry between $X$ and $Y$.
+HINT3: $E[X\mid S]+E[Y\mid S]=S$ and the two are equal.
+ANSWER: $4.5$; in general $s/2$.
+SOLUTION: Outcomes $(3,6),(4,5),(5,4),(6,3)$, equally likely, give $E[X]=\frac{3+4+5+6}4=4.5$.
+In general $E[X\mid S]=E[Y\mid S]$ by exchangeability and they sum to $S$, so each is $S/2$.
+
+---
+TITLE: Exit time of a symmetric walk
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Quant research
+Q: A fair coin is flipped repeatedly and a counter goes up by $1$ for heads and down by $1$ for tails. What is the expected number of flips until the counter first reaches $+3$ or $-3$?
+HINT1: Find a martingale involving the square of the position.
+HINT2: $S_n^2-n$ is a martingale.
+HINT3: At the stopping time $S_T^2=9$.
+ANSWER: $9$
+SOLUTION: $M_n=S_n^2-n$ is a martingale; optional stopping gives $E[S_T^2]-E[T]=0$.
+Since $|S_T|=3$, $E[T]=9$. In general the exit time from $\pm a$ is $a^2$. (Simulation: $9.01$.)
+
+---
+TITLE: Distinct colours in a draw
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Warm-up
+Q: An urn has $3$ red, $4$ blue and $5$ green balls. Four balls are drawn without replacement. What is the expected number of distinct colours among them?
+HINT1: One indicator per colour: is that colour present?
+HINT2: Find the probability a colour is absent.
+HINT3: $P(\text{no red})=\binom94/\binom{12}4$ and similarly for blue and green.
+ANSWER: $\frac{38}{15}\approx2.533$
+SOLUTION: $P(\text{no red})=\frac{\binom94}{\binom{12}4}=\frac{126}{495}$, $P(\text{no blue})=\frac{\binom84}{495}=\frac{70}{495}$, $P(\text{no green})=\frac{\binom74}{495}=\frac{35}{495}$.
+$E=3-\frac{126+70+35}{495}=3-\frac{231}{495}=3-\frac{7}{15}=\frac{38}{15}$.
+
+---
+TITLE: Truncated St. Petersburg
+TOPIC: Expectation & Linearity
+LEVEL: 2
+STYLE: Market making
+Q: A fair coin is tossed until the first head, at toss $k$. You are paid $2^k$ dollars if $k\le 20$, and nothing if the first head comes later. What is the fair price of this ticket?
+HINT1: $P(\text{first head at }k)=2^{-k}$.
+HINT2: Each term contributes $2^k\cdot2^{-k}$.
+HINT3: Count the terms.
+ANSWER: $20$
+SOLUTION: $E=\sum_{k=1}^{20}2^k2^{-k}=20$. Each additional allowed round adds one dollar of fair value, so the untruncated game diverges, but only logarithmically in the bankroll of the house.
+
+---
+TITLE: Mean versus typical stock path
+TOPIC: Expectation & Linearity
+LEVEL: 3
+STYLE: Quant research
+Q: A stock each day goes up $30\%$ or down $25\%$ with probability $\frac12$ each, independently. Find $E[S_{20}/S_0]$, the per-day expected log return, and the "typical" (median-like) growth factor $\exp(E[\ln(S_{20}/S_0)])$.
+HINT1: Expectation of a product of independent factors is the product of expectations.
+HINT2: The daily expected multiplier is $1.025$.
+HINT3: The log return per day is $\frac12\ln(1.3)+\frac12\ln(0.75)$.
+ANSWER: Mean $1.025^{20}\approx1.639$; log drift $\approx-0.01266$ per day; typical factor $e^{-0.2532}\approx0.776$.
+SOLUTION: $E[M]=0.5\cdot1.3+0.5\cdot0.75=1.025$, so $E[S_{20}/S_0]=1.025^{20}\approx1.6386$.
+$E[\ln M]=\frac12\ln(0.975)\approx-0.01266$, over $20$ days $-0.2532$, so the typical outcome is $e^{-0.2532}\approx0.776$.
+The mean is above $1$ while the typical path loses money: the mean is driven by rare large gains (volatility drag).
+
+---
+TITLE: Variance of one die
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 1
+STYLE: Warm-up
+Q: What are the variance and standard deviation of one roll of a fair six-sided die?
+HINT1: Use $\operatorname{Var}(X)=E[X^2]-E[X]^2$.
+HINT2: $E[X]=3.5$.
+HINT3: $E[X^2]=\frac{1+4+9+16+25+36}{6}=\frac{91}6$.
+ANSWER: $\frac{35}{12}\approx2.917$, standard deviation $\approx1.708$.
+SOLUTION: $\operatorname{Var}=\frac{91}{6}-\frac{49}{4}=\frac{182-147}{12}=\frac{35}{12}\approx2.917$.
+Standard deviation $\sqrt{35/12}\approx1.708$.
+
+---
+TITLE: Variance of the sum of ten dice
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 1
+STYLE: Warm-up
+Q: Ten fair dice are rolled. What are the mean and variance of their sum?
+HINT1: Independence makes variances add.
+HINT2: Single die: mean $7/2$, variance $35/12$.
+HINT3: Multiply both by $10$.
+ANSWER: Mean $35$, variance $\frac{175}{6}\approx29.17$ (sd $\approx5.40$).
+SOLUTION: For independent variables, $\operatorname{Var}(\sum X_i)=\sum\operatorname{Var}(X_i)=10\cdot\frac{35}{12}=\frac{175}{6}$.
+Standard deviation $\sqrt{29.17}\approx5.40$. Note the sd grows like $\sqrt n$ while the mean grows like $n$.
+
+---
+TITLE: Variance of a linear combination
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 1
+STYLE: Warm-up
+Q: $\operatorname{Var}(X)=4$, $\operatorname{Var}(Y)=9$ and $\operatorname{Cov}(X,Y)=-3$. Find $\operatorname{Var}(2X-Y)$ and the correlation of $X$ and $Y$.
+HINT1: $\operatorname{Var}(aX+bY)=a^2\operatorname{Var}X+b^2\operatorname{Var}Y+2ab\operatorname{Cov}(X,Y)$.
+HINT2: Here $a=2$, $b=-1$.
+HINT3: Correlation is covariance over the product of standard deviations.
+ANSWER: $\operatorname{Var}(2X-Y)=37$, $\rho=-\frac12$.
+SOLUTION: $4\cdot4+1\cdot9+2(2)(-1)(-3)=16+9+12=37$.
+$\rho=\frac{-3}{2\cdot3}=-\frac12$.
+
+---
+TITLE: Equal-weight two-asset portfolio
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 2
+STYLE: Portfolio
+Q: Asset A has annual volatility $20\%$ and asset B has $30\%$. Their correlation is $0.5$. What is the volatility of a portfolio that is $50\%$ in each?
+HINT1: Portfolio variance is $w_A^2\sigma_A^2+w_B^2\sigma_B^2+2w_Aw_B\rho\sigma_A\sigma_B$.
+HINT2: Covariance $=0.5\cdot0.2\cdot0.3=0.03$.
+HINT3: $0.25\cdot0.04+0.25\cdot0.09+0.5\cdot0.03$.
+ANSWER: variance $0.0475$, volatility $\approx21.79\%$
+SOLUTION: $0.25(0.04)+0.25(0.09)+2(0.25)(0.03)=0.01+0.0225+0.015=0.0475$. $\sqrt{0.0475}\approx0.2179$.
+The average volatility is $25\%$, so diversification saves about $3.2$ points.
+
+---
+TITLE: Minimum-variance two-asset mix
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Portfolio
+Q: Using the same assets (volatilities $20\%$ and $30\%$, correlation $0.5$), find the weight $w$ in A (and $1-w$ in B) that minimises portfolio variance, and the resulting volatility.
+HINT1: Write $V(w)=w^2\sigma_A^2+(1-w)^2\sigma_B^2+2w(1-w)\rho\sigma_A\sigma_B$ and differentiate.
+HINT2: $w^*=\dfrac{\sigma_B^2-\rho\sigma_A\sigma_B}{\sigma_A^2+\sigma_B^2-2\rho\sigma_A\sigma_B}$.
+HINT3: Numerator $0.09-0.03$, denominator $0.04+0.09-0.06$.
+ANSWER: $w^*=\frac67\approx0.857$; variance $\frac{27}{700}\approx0.03857$; volatility $\approx19.64\%$.
+SOLUTION: $w^*=\frac{0.06}{0.07}=\frac67$.
+$V=\left(\frac67\right)^2(0.04)+\left(\frac17\right)^2(0.09)+2\cdot\frac67\cdot\frac17(0.03)=\frac{1.44+0.09+0.36}{49}=\frac{1.89}{49}=0.038571$.
+Volatility $\approx19.64\%$, below even the safer asset's $20\%$.
+
+---
+TITLE: Dice: covariance with the total
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 2
+STYLE: Classic
+Q: Two fair dice give $X$ and $Y$, and $S=X+Y$. Find $\operatorname{Cov}(X,S)$ and $\operatorname{Corr}(X,S)$.
+HINT1: Expand $\operatorname{Cov}(X,X+Y)$.
+HINT2: $\operatorname{Cov}(X,Y)=0$.
+HINT3: $\operatorname{Var}(S)=2\cdot\frac{35}{12}$.
+ANSWER: $\operatorname{Cov}=\frac{35}{12}$, $\operatorname{Corr}=\frac1{\sqrt2}\approx0.707$
+SOLUTION: $\operatorname{Cov}(X,S)=\operatorname{Var}(X)+\operatorname{Cov}(X,Y)=\frac{35}{12}$.
+$\operatorname{Corr}=\frac{35/12}{\sqrt{(35/12)(35/6)}}=\frac1{\sqrt2}$.
+In general, for $n$ independent terms the correlation of one term with the sum is $1/\sqrt n$.
+
+---
+TITLE: Max and min of two dice
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Market making
+Q: Two fair dice are rolled; let $M$ be the larger and $m$ the smaller. Find $\operatorname{Cov}(M,m)$ and $\operatorname{Corr}(M,m)$.
+HINT1: $Mm=XY$ always.
+HINT2: $E[M]=\frac{161}{36}$, $E[m]=\frac{91}{36}$, $E[Mm]=\frac{49}4$.
+HINT3: $\operatorname{Var}(M)=\operatorname{Var}(m)=\frac{2555}{1296}$ by symmetry about $3.5$.
+ANSWER: $\operatorname{Cov}=\frac{1225}{1296}\approx0.945$, $\operatorname{Corr}=\frac{35}{73}\approx0.479$.
+SOLUTION: $\operatorname{Cov}=\frac{49}{4}-\frac{161\cdot91}{1296}=\frac{15876-14651}{1296}=\frac{1225}{1296}$.
+Since $m\overset{d}{=}7-M$, the variances are equal and equal $E[M^2]-E[M]^2=\frac{791}{36}-\frac{25921}{1296}=\frac{2555}{1296}$.
+$\operatorname{Corr}=\frac{1225}{2555}=\frac{35}{73}\approx0.479$.
+
+---
+TITLE: Variance of a random sum
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Quant research
+Q: Roll a die to get $N$, then roll $N$ more dice and add them to get $T$. Find $\operatorname{Var}(T)$.
+HINT1: Use the law of total variance, conditioning on $N$.
+HINT2: $E[T\mid N]=3.5N$ and $\operatorname{Var}(T\mid N)=\frac{35}{12}N$.
+HINT3: $\operatorname{Var}(T)=E[N]\sigma^2+\mu^2\operatorname{Var}(N)$.
+ANSWER: $\frac{735}{16}=45.9375$
+SOLUTION: $E[\operatorname{Var}(T\mid N)]=\frac{35}{12}E[N]=\frac{35}{12}\cdot\frac72=\frac{245}{24}$.
+$\operatorname{Var}(E[T\mid N])=\left(\frac72\right)^2\operatorname{Var}(N)=\frac{49}{4}\cdot\frac{35}{12}=\frac{1715}{48}$.
+Sum: $\frac{490+1715}{48}=\frac{2205}{48}=\frac{735}{16}=45.94$.
+
+---
+TITLE: Regime mixture variance
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Quant research
+Q: A strategy's daily return is drawn from a calm regime (prob $0.7$, mean $+1$, sd $2$) or a stress regime (prob $0.3$, mean $-3$, sd $6$), in percent. Find the overall mean and variance of the return.
+HINT1: Law of total variance.
+HINT2: $\operatorname{Var}=E[\text{conditional variance}]+\operatorname{Var}(\text{conditional mean})$.
+HINT3: Conditional means $+1,-3$ with probabilities $0.7,0.3$.
+ANSWER: Mean $-0.2$, variance $16.96$ (sd $\approx4.12$).
+SOLUTION: Mean $=0.7(1)+0.3(-3)=-0.2$.
+$E[\sigma^2]=0.7\cdot4+0.3\cdot36=13.6$.
+$\operatorname{Var}(\mu)=0.7\cdot1+0.3\cdot9-0.04=3.36$.
+Total $13.6+3.36=16.96$. A regime-blind estimate based on the calm sd alone would badly understate the risk.
+
+---
+TITLE: Correlation between X and X squared
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Quant research
+Q: For $X\sim U(0,1)$ compute $\operatorname{Corr}(X,X^2)$. What is the answer for $X\sim N(0,1)$?
+HINT1: Moments of $U(0,1)$: $E[X^k]=\frac1{k+1}$.
+HINT2: $\operatorname{Cov}(X,X^2)=E[X^3]-E[X]E[X^2]$.
+HINT3: For the normal, odd moments vanish.
+ANSWER: Uniform: $\frac{\sqrt{15}}4\approx0.968$; standard normal: $0$.
+SOLUTION: $\operatorname{Cov}=\frac14-\frac12\cdot\frac13=\frac1{12}$, $\operatorname{Var}(X)=\frac1{12}$, $\operatorname{Var}(X^2)=\frac15-\frac19=\frac4{45}$.
+$\rho=\frac{1/12}{\sqrt{\frac1{12}\cdot\frac4{45}}}=\frac{\sqrt{135}}{12}=\frac{\sqrt{15}}{4}$.
+For $N(0,1)$, $E[X^3]=0=E[X]$ so the covariance is $0$ even though $X^2$ is a deterministic function of $|X|$: uncorrelated does not mean independent.
+
+---
+TITLE: Variance of the number of fixed points
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 4
+STYLE: Classic
+Q: For a uniformly random permutation of $n\ge2$ elements, find the variance of the number of fixed points.
+HINT1: Write $F=\sum I_k$ and expand $E[F^2]$ into diagonal and off-diagonal terms.
+HINT2: $E[I_jI_k]=\frac1{n(n-1)}$ for $j\ne k$.
+HINT3: There are $n(n-1)$ ordered off-diagonal pairs.
+ANSWER: $1$
+SOLUTION: $E[F^2]=\sum_kE[I_k]+\sum_{j\ne k}E[I_jI_k]=n\cdot\frac1n+n(n-1)\cdot\frac1{n(n-1)}=2$.
+$\operatorname{Var}(F)=2-1^2=1$. Mean and variance are both $1$, as for a Poisson($1$) (which it approaches as $n\to\infty$). Verified by enumeration for $n=4,5,6$.
+
+---
+TITLE: Variance of the HH count
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 4
+STYLE: Quant research
+Q: A fair coin is flipped $10$ times. Let $C$ be the number of overlapping HH windows (nine windows). Find $\operatorname{Var}(C)$.
+HINT1: Windows $k$ and $k+1$ overlap and are dependent; windows at distance $2$ or more are independent.
+HINT2: $\operatorname{Var}(I_k)=\frac14\cdot\frac34=\frac3{16}$.
+HINT3: $E[I_kI_{k+1}]=P(\text{HHH})=\frac18$, so $\operatorname{Cov}=\frac18-\frac1{16}=\frac1{16}$.
+ANSWER: $\frac{43}{16}=2.6875$
+SOLUTION: $\operatorname{Var}(C)=9\cdot\frac3{16}+2\cdot8\cdot\frac1{16}=\frac{27+16}{16}=\frac{43}{16}$.
+Only the $8$ neighbouring pairs contribute covariance. Confirmed by enumerating all $1024$ sequences.
+
+---
+TITLE: Hedging with a correlated future
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Portfolio
+Q: You hold a position whose daily P&L has sd $25$ (in thousands), hedged with a futures position whose P&L has sd $16$. Correlation is $0.8$. Find the hedge ratio $h$ (futures units sold per unit held) that minimises the variance of the hedged P&L, and the resulting sd.
+HINT1: Hedged P&L is $S-hF$.
+HINT2: $\operatorname{Var}=\sigma_S^2+h^2\sigma_F^2-2h\rho\sigma_S\sigma_F$.
+HINT3: Minimiser $h^*=\rho\sigma_S/\sigma_F$.
+ANSWER: $h^*=1.25$; residual sd $=\sigma_S\sqrt{1-\rho^2}=15$.
+SOLUTION: $h^*=\frac{0.8\cdot25}{16}=1.25$. Residual variance $=\sigma_S^2(1-\rho^2)=625\cdot0.36=225$, sd $15$.
+So a correlation of $0.8$ removes only $64\%$ of the variance, and $40\%$ of the volatility.
+
+---
+TITLE: Diversification across many assets
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Portfolio
+Q: $25$ assets each have volatility $30\%$ and every pair has correlation $0.2$. Find the volatility of the equal-weight portfolio, and the limit as the number of assets goes to infinity.
+HINT1: $\operatorname{Var}=\frac1{n^2}\left(n\sigma^2+n(n-1)\rho\sigma^2\right)$.
+HINT2: Simplify to $\sigma^2\left(\rho+\frac{1-\rho}n\right)$.
+HINT3: The limit is $\sigma^2\rho$.
+ANSWER: $\approx14.45\%$; limit $30\%\sqrt{0.2}\approx13.42\%$.
+SOLUTION: $\operatorname{Var}=0.09\left(0.2+\frac{0.8}{25}\right)=0.09\cdot0.232=0.02088$; sd $0.1445$.
+As $n\to\infty$, $\operatorname{Var}\to0.09\cdot0.2=0.018$, sd $13.42\%$. Idiosyncratic risk vanishes but the common (correlated) part cannot be diversified.
+
+---
+TITLE: Three days of autocorrelated returns
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Quant research
+Q: Daily returns have variance $1$, adjacent days correlate at $0.3$, and days two or more apart are uncorrelated. Find the variance of the three-day return, and compare with the independent case.
+HINT1: Expand $\operatorname{Var}(r_1+r_2+r_3)$ into variances and covariances.
+HINT2: There are two adjacent pairs and one pair at lag $2$.
+HINT3: $3+2(0.3+0.3+0)$.
+ANSWER: $4.2$ (versus $3$ if independent), so the three-day volatility is $\approx2.05$ rather than $1.73$.
+SOLUTION: $\operatorname{Var}=3\cdot1+2[\operatorname{Cov}(r_1,r_2)+\operatorname{Cov}(r_2,r_3)+\operatorname{Cov}(r_1,r_3)]=3+2(0.3+0.3+0)=4.2$.
+Ignoring positive autocorrelation and scaling by $\sqrt3$ would understate the risk by about $15\%$.
+
+---
+TITLE: Feasible correlations
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 4
+STYLE: Brainteaser
+Q: Three assets have $\rho_{12}=\rho_{23}=-0.9$. What values of $\rho_{13}$ are possible?
+HINT1: A correlation matrix must be positive semidefinite.
+HINT2: Think of unit vectors in the plane or in space with given angles.
+HINT3: $\rho_{13}\in\left[\rho_{12}\rho_{23}-\sqrt{(1-\rho_{12}^2)(1-\rho_{23}^2)},\ \rho_{12}\rho_{23}+\sqrt{(1-\rho_{12}^2)(1-\rho_{23}^2)}\right]$.
+ANSWER: $0.62\le\rho_{13}\le1$
+SOLUTION: Positive semidefiniteness (determinant $\ge0$) gives $\rho_{13}$ within $0.81\pm\sqrt{(0.19)(0.19)}=0.81\pm0.19$.
+So $\rho_{13}\in[0.62,1]$. If $1$ and $2$ are strongly negatively correlated and $2$ and $3$ too, then $1$ and $3$ must be strongly positively correlated.
+
+---
+TITLE: Cards drawn without replacement
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 4
+STYLE: Quant research
+Q: Ten cards are dealt from a standard deck, with values $A=1,2,\dots,10,J=11,Q=12,K=13$. Find the mean and variance of the sum of the dealt values.
+HINT1: Cards are negatively correlated because they are drawn without replacement.
+HINT2: Population variance of a card value is $\sigma^2=\frac{13^2-1}{12}=14$.
+HINT3: $\operatorname{Var}(\text{sum})=n\sigma^2\frac{N-n}{N-1}$.
+ANSWER: Mean $70$, variance $\frac{1960}{17}\approx115.29$.
+SOLUTION: Each card has mean $7$ and variance $14$, and pairwise covariance $-\frac{\sigma^2}{N-1}=-\frac{14}{51}$.
+$\operatorname{Var}=10\cdot14+10\cdot9\cdot\left(-\frac{14}{51}\right)=140-\frac{1260}{51}=\frac{1960}{17}\approx115.29$.
+With replacement the variance would be $140$; the finite-population correction is $\frac{42}{51}$. (Monte Carlo: $115.3$.)
+
+---
+TITLE: Variance of the coupon collector time
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 4
+STYLE: Classic
+Q: Find the variance of the number of rolls until all six faces of a die have appeared.
+HINT1: The total time is a sum of independent geometric stage times.
+HINT2: A geometric time with success probability $p$ has variance $\frac{1-p}{p^2}$.
+HINT3: Stage probabilities are $\frac66,\frac56,\frac46,\frac36,\frac26,\frac16$.
+ANSWER: $\frac{3899}{100}=38.99$ (sd $\approx6.24$)
+SOLUTION: $\operatorname{Var}=\sum_{k=0}^{5}\frac{1-p_k}{p_k^2}$ with $p_k=\frac{6-k}6$.
+Terms: $0,\ \frac{1/6}{25/36}=0.24,\ \frac{2/6}{16/36}=0.75,\ \frac{3/6}{9/36}=2,\ \frac{4/6}{4/36}=6,\ \frac{5/6}{1/36}=30$.
+Total $38.99$. Mean $14.7$, so the distribution has a heavy right tail from the last, hardest stage.
+
+---
+TITLE: Sum and difference of dice
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 2
+STYLE: Brainteaser
+Q: Two fair dice give $X,Y$. Show that $X+Y$ and $X-Y$ are uncorrelated. Are they independent?
+HINT1: Compute $\operatorname{Cov}(X+Y,X-Y)$.
+HINT2: It equals $\operatorname{Var}(X)-\operatorname{Var}(Y)$.
+HINT3: For independence, find an outcome of one variable that rules out values of the other.
+ANSWER: Uncorrelated (covariance $0$), but not independent.
+SOLUTION: $\operatorname{Cov}(X+Y,X-Y)=\operatorname{Var}X-\operatorname{Var}Y=0$ since the dice have equal variance.
+Not independent: if $X+Y=12$ then $X=Y=6$ so $X-Y=0$ with certainty, but unconditionally $P(X-Y=0)=\frac16$.
+
+---
+TITLE: Variance of a product of dice
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Market making
+Q: A contract pays the product of two independent fair dice. Find the variance of the payoff.
+HINT1: For independent $X,Y$: $E[(XY)^2]=E[X^2]E[Y^2]$.
+HINT2: $E[XY]=\frac{49}4$.
+HINT3: $\operatorname{Var}=\left(\frac{91}6\right)^2-\left(\frac72\right)^4$.
+ANSWER: $\frac{11515}{144}\approx79.97$ (sd $\approx8.94$)
+SOLUTION: $E[(XY)^2]=\left(\frac{91}{6}\right)^2=\frac{8281}{36}$, $E[XY]^2=\left(\frac{49}{4}\right)^2=\frac{2401}{16}$.
+$\operatorname{Var}=\frac{33124-21609}{144}=\frac{11515}{144}\approx79.97$.
+The standard deviation ($8.94$) is nearly three-quarters of the mean ($12.25$).
+
+---
+TITLE: Correlation of min and max of uniforms
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 4
+STYLE: Quant research
+Q: Let $U,V$ be independent $U(0,1)$, $A=\min(U,V)$, $B=\max(U,V)$. Find $\operatorname{Corr}(A,B)$.
+HINT1: $A+B=U+V$ and $AB=UV$.
+HINT2: $E[A]=\frac13$, $E[B]=\frac23$.
+HINT3: $\operatorname{Cov}(A,B)=E[UV]-\frac29$ and $\operatorname{Var}A=\operatorname{Var}B=\frac1{18}$.
+ANSWER: $\frac12$
+SOLUTION: $\operatorname{Cov}=\frac14-\frac29=\frac1{36}$. $E[B^2]=\frac12$ so $\operatorname{Var}B=\frac12-\frac49=\frac1{18}$, and $\operatorname{Var}A=\frac1{18}$ by symmetry.
+$\rho=\frac{1/36}{1/18}=\frac12$. Simulation: $0.5006$.
+
+---
+TITLE: Most negative equicorrelation
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 4
+STYLE: Portfolio
+Q: Five assets have equal volatilities and all pairwise correlations equal to $\rho$. What is the smallest $\rho$ that is mathematically possible?
+HINT1: The variance of any portfolio must be non-negative.
+HINT2: Consider the equal-weight sum of the five assets.
+HINT3: $\operatorname{Var}(\sum X_i)=\sigma^2\left(n+n(n-1)\rho\right)\ge0$.
+ANSWER: $\rho\ge-\frac14$
+SOLUTION: $0\le\operatorname{Var}(\sum_{i=1}^5X_i)=\sigma^2\left(5+20\rho\right)$ so $\rho\ge-\frac14=-\frac{1}{n-1}$.
+At the bound the five assets sum to a constant (like the vertices of a regular simplex). As $n\to\infty$ only non-negative common correlation is possible.
+
+---
+TITLE: Variance of the number of records
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 5
+STYLE: Quant research
+Q: For a random ordering of $10$ distinct values, let $R$ be the number of records (left-to-right maxima). Find $\operatorname{Var}(R)$.
+HINT1: The record indicators $I_1,\dots,I_{10}$ are independent (a classical but non-obvious fact).
+HINT2: $\operatorname{Var}(I_k)=\frac1k\left(1-\frac1k\right)$.
+HINT3: Add $H_{10}-\sum 1/k^2$.
+ANSWER: $\frac{350339}{254016}\approx1.379$
+SOLUTION: The relative rank of the $k$-th value among the first $k$ is uniform and independent of the arrangement of earlier values, so the $I_k$ are independent.
+$\operatorname{Var}(R)=\sum_{k=1}^{10}\left(\frac1k-\frac1{k^2}\right)=H_{10}-H_{10}^{(2)}\approx2.9290-1.5498=1.3792$.
+
+---
+TITLE: Variance of the first ace position
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 5
+STYLE: Brainteaser
+Q: Cards of a shuffled $52$-card deck are dealt in order. Let $T$ be the position of the first ace. Find $E[T]$ and $\operatorname{Var}(T)$.
+HINT1: $P(T=k)=\binom{52-k}{3}\big/\binom{52}{4}$.
+HINT2: $E[T]=1+(\text{non-aces before the first ace})$.
+HINT3: Use the tail sum $P(T>k)=\binom{52-k}4/\binom{52}4$, and the fact that $E[T(T+1)]$ has a closed form via the hockey-stick identity.
+ANSWER: $E[T]=\frac{53}5=10.6$, $\operatorname{Var}(T)=\frac{1696}{25}=67.84$ (sd $\approx8.24$).
+SOLUTION: By symmetry the $4$ aces split the other $48$ cards into $5$ equal-in-distribution gaps, so $E[T]=1+\frac{48}{5}=\frac{53}5$.
+For the variance, sum $\sum_kk^2P(T=k)$ exactly with $P(T=k)=\binom{52-k}3/\binom{52}4$: this gives $E[T^2]=\frac{1696}{25}+\frac{2809}{25}=180.2$, so $\operatorname{Var}(T)=\frac{1696}{25}=67.84$.
+The distribution is very skewed, with a standard deviation nearly as large as the mean.
+
+---
+TITLE: Variance of the sample variance
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 5
+STYLE: Quant research
+Q: You observe $11$ i.i.d. $N(\mu,\sigma^2)$ returns with $\sigma=2$. The sample variance $s^2$ uses divisor $n-1$. Find $E[s^2]$ and $\operatorname{Var}(s^2)$, and the relative standard error of $s^2$.
+HINT1: $(n-1)s^2/\sigma^2\sim\chi^2_{n-1}$.
+HINT2: A $\chi^2_k$ variable has mean $k$ and variance $2k$.
+HINT3: $\operatorname{Var}(s^2)=\frac{\sigma^4}{(n-1)^2}\cdot2(n-1)$.
+ANSWER: $E[s^2]=4$, $\operatorname{Var}(s^2)=\frac{2\sigma^4}{n-1}=3.2$, relative standard error $\approx44.7\%$.
+SOLUTION: $s^2=\frac{\sigma^2}{10}\chi^2_{10}$, so $E=4$ and $\operatorname{Var}=\frac{16}{100}\cdot20=3.2$.
+Sd of $s^2$ is $1.789$, relative to $4$ is $44.7\%$. Estimating variance from $11$ observations is very noisy, in general relative error is $\sqrt{2/(n-1)}$.
+
+---
+TITLE: Variance of Brownian sums
+TOPIC: Variance, Covariance & Correlation
+LEVEL: 3
+STYLE: Quant research
+Q: $W$ is a standard Brownian motion. Find $\operatorname{Var}(W_1+W_2+W_3)$.
+HINT1: $\operatorname{Cov}(W_s,W_t)=\min(s,t)$.
+HINT2: Expand into a $3\times3$ array of covariances.
+HINT3: Alternatively write the sum as $3W_1+2(W_2-W_1)+(W_3-W_2)$ using independent increments.
+ANSWER: $14$
+SOLUTION: Increments: $W_1+W_2+W_3=3W_1+2(W_2-W_1)+1(W_3-W_2)$, independent with variance $1$ each.
+$\operatorname{Var}=9+4+1=14$. Matches summing $\min(i,j)$ over the $3\times3$ grid: $1+1+1+1+2+2+1+2+3=14$.

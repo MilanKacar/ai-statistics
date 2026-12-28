@@ -1,0 +1,855 @@
+TITLE: Largest observation as MLE
+TOPIC: Statistics & Estimation
+LEVEL: 2
+STYLE: Statistics
+Q: Data are i.i.d. uniform on $[0,\theta]$ with $\theta$ unknown. You observe $3.1,\ 0.7,\ 2.4,\ 4.8,\ 1.9$. What is the maximum-likelihood estimate of $\theta$?
+HINT1: Write down the likelihood of one observation, then of all five.
+HINT2: The likelihood is $\theta^{-n}$ but only while $\theta$ is at least every observation.
+HINT3: A decreasing function of $\theta$ on a constrained region is maximized at the left edge of that region.
+ANSWER: $\hat\theta = 4.8$
+SOLUTION: $L(\theta)=\theta^{-5}$ if $\theta\ge \max x_i$ and $0$ otherwise. It decreases in $\theta$, so it is largest at the smallest allowed value, $\hat\theta=\max x_i=4.8$. Note that the likelihood is not differentiable at the optimum, so setting a derivative to zero would not find it.
+
+---
+
+TITLE: Fixing the bias of the sample maximum
+TOPIC: Statistics & Estimation
+LEVEL: 2
+STYLE: Classic
+Q: $X_1,\dots,X_9$ are i.i.d. uniform on $[0,\theta]$ and the largest value seen is $4.5$. (a) What is $E[\max]$ in terms of $\theta$? (b) Give the unbiased estimate of $\theta$ built from the maximum.
+HINT1: The maximum can never exceed $\theta$, so which direction is it biased?
+HINT2: For the max $M$ of $n$ uniforms, $P(M\le m)=(m/\theta)^n$. Differentiate to get a density and integrate.
+HINT3: $E[M]=\int_0^\theta m\cdot n m^{n-1}/\theta^n\,dm = n\theta/(n+1)$. Rescale.
+ANSWER: $E[M]=\tfrac{9}{10}\theta$; unbiased estimate $\tfrac{10}{9}\cdot 4.5 = 5.0$
+SOLUTION: The density of $M$ is $n m^{n-1}/\theta^n$ on $[0,\theta]$. Then $E[M]=\frac{n}{\theta^n}\int_0^\theta m^n\,dm=\frac{n}{n+1}\theta$. For $n=9$ this is $0.9\theta$, so the MLE underestimates on average. The corrected estimator is $\frac{n+1}{n}M=\frac{10}{9}\cdot 4.5=5.0$.
+
+---
+
+TITLE: Exponential rate from waiting times
+TOPIC: Statistics & Estimation
+LEVEL: 1
+STYLE: Warm-up
+Q: Ten i.i.d. waiting times between trades are modelled as exponential with rate $\lambda$. Their sum is $40$ seconds. What is the MLE of $\lambda$, and what mean waiting time does it imply?
+HINT1: Write the log-likelihood $n\ln\lambda-\lambda\sum x_i$.
+HINT2: Differentiate with respect to $\lambda$ and set to zero.
+HINT3: You get $n/\lambda=\sum x_i$.
+ANSWER: $\hat\lambda = 0.25$ per second (mean wait 4 s)
+SOLUTION: $\ell(\lambda)=n\ln\lambda-\lambda\sum x_i$, so $\ell'=n/\lambda-\sum x_i=0$ gives $\hat\lambda=n/\sum x_i=10/40=0.25$. This is the reciprocal of the sample mean $4$ s.
+
+---
+
+TITLE: Is 7 of 20 compatible with a fair coin?
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Statistics
+Q: A signal predicted the sign of the next move correctly in 7 of 20 independent trials. (a) What is the Bernoulli MLE of the success probability $p$? (b) By what factor is the likelihood at the MLE larger than the likelihood at $p=0.5$?
+HINT1: The likelihood is $p^{7}(1-p)^{13}$ up to a constant that cancels in a ratio.
+HINT2: The MLE is the sample proportion.
+HINT3: Compute $\frac{0.35^7\,0.65^{13}}{0.5^{20}}$.
+ANSWER: $\hat p=0.35$; likelihood ratio $\approx 2.49$
+SOLUTION: Maximizing $7\ln p+13\ln(1-p)$ gives $\hat p=7/20=0.35$. The binomial coefficient cancels in the ratio, so $\frac{L(0.35)}{L(0.5)}=\frac{0.35^7\,0.65^{13}}{0.5^{20}}\approx 2.49$. Twice the log of this is about $1.83$, well below the $3.84$ chi-square cutoff, so $p=0.5$ is not rejected.
+
+---
+
+TITLE: Poisson MLE and a prediction
+TOPIC: Statistics & Estimation
+LEVEL: 2
+STYLE: Warm-up
+Q: The number of large block trades per hour is Poisson($\lambda$). Over five hours you see $2,0,3,1,4$ blocks. (a) Find the MLE of $\lambda$. (b) Plug it in to estimate the probability that the next hour has no blocks.
+HINT1: The log-likelihood is $\sum x_i\ln\lambda - n\lambda$ plus a constant.
+HINT2: Set the derivative to zero.
+HINT3: The MLE is the sample mean. Then evaluate $e^{-\hat\lambda}$.
+ANSWER: $\hat\lambda=2$; $P(\text{none})\approx e^{-2}\approx0.1353$
+SOLUTION: $\ell'(\lambda)=\sum x_i/\lambda-n=0$ gives $\hat\lambda=\bar x=10/5=2$. The plug-in estimate of $P(N=0)$ is $e^{-2}=0.1353$.
+
+---
+
+TITLE: Why divide by n-1
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Classic
+Q: For i.i.d. data with variance $\sigma^2$, the estimator $\tilde s^2=\frac1n\sum (X_i-\bar X)^2$ is used. Compute $E[\tilde s^2]$ for $n=5$ as a multiple of $\sigma^2$, and say how to fix it.
+HINT1: Expand $\sum(X_i-\bar X)^2=\sum (X_i-\mu)^2-n(\bar X-\mu)^2$.
+HINT2: Take expectations: the first term gives $n\sigma^2$, the second $n\cdot\sigma^2/n$.
+HINT3: So $E\sum(X_i-\bar X)^2=(n-1)\sigma^2$.
+ANSWER: $E[\tilde s^2]=\tfrac{4}{5}\sigma^2=0.8\sigma^2$; multiply by $n/(n-1)$
+SOLUTION: Using the identity $\sum(X_i-\bar X)^2=\sum(X_i-\mu)^2-n(\bar X-\mu)^2$ we get expectation $n\sigma^2-\sigma^2=(n-1)\sigma^2$. Hence $E[\tilde s^2]=\frac{n-1}{n}\sigma^2=0.8\sigma^2$ for $n=5$. Dividing by $n-1$ instead gives an unbiased estimator. Intuitively, the sample mean is fitted to the data, which removes one degree of freedom.
+
+---
+
+TITLE: Unbiased but not consistent
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Statistics
+Q: Samples $X_1,\dots,X_n$ are i.i.d. $N(\mu,1)$. A lazy analyst estimates $\mu$ by $X_1$ alone, ignoring the rest. (a) Is it unbiased? (b) Is it consistent? (c) For $n=100$, what is $P(|X_1-\mu|>1)$?
+HINT1: Unbiased is about the average of the estimator, consistent is about its limit as $n$ grows.
+HINT2: The distribution of $X_1$ does not depend on $n$.
+HINT3: Standardize: $|X_1-\mu|$ is $|Z|$.
+ANSWER: Unbiased yes; consistent no; probability $=2(1-\Phi(1))\approx0.3173$
+SOLUTION: $E[X_1]=\mu$, so it is unbiased. But the law of $X_1$ is $N(\mu,1)$ for every $n$, so $P(|X_1-\mu|>\varepsilon)$ never goes to zero; it is $0.3173$ at $\varepsilon=1$ for all $n$. The estimator is not consistent. By contrast $\bar X$ has standard deviation $1/\sqrt n$ and is both unbiased and consistent.
+
+---
+
+TITLE: Best divisor for the variance estimate
+TOPIC: Statistics & Estimation
+LEVEL: 5
+STYLE: Quant research
+Q: Data are i.i.d. normal and $SS=\sum(X_i-\bar X)^2$, so $SS/\sigma^2\sim\chi^2_{n-1}$. Consider estimators $SS/d$. (a) Write the mean squared error as a function of $d$. (b) Which $d$ minimizes it? (c) For $n=10$ compute the MSE in units of $\sigma^4$ for $d=9,10,11$.
+HINT1: Use $E[\chi^2_m]=m$ and $\text{Var}(\chi^2_m)=2m$ with $m=n-1$.
+HINT2: MSE equals variance plus bias squared; both are in terms of $m$ and $d$.
+HINT3: $\text{MSE}=\sigma^4\,\dfrac{2m+(m-d)^2}{d^2}$. Differentiate in $d$.
+ANSWER: MSE $=\sigma^4\frac{2m+(m-d)^2}{d^2}$, minimized at $d=n+1$; for $n=10$: $0.2222,\ 0.19,\ 0.1818$ (times $\sigma^4$)
+SOLUTION: Let $m=n-1$. Then $E[SS/d]=\sigma^2 m/d$ and $\text{Var}=\sigma^4 2m/d^2$, so $\text{MSE}=\sigma^4\big[2m+(m-d)^2\big]/d^2$. Setting the derivative to zero: $-2(m-d)d-2[2m+(m-d)^2]=0$, which simplifies to $d=m+2=n+1$. For $n=10$ ($m=9$): $d=9$ gives $18/81=0.2222$, $d=10$ gives $19/100=0.19$, $d=11$ gives $22/121=0.1818$. The unbiased divisor is not the best in MSE; a little bias buys a larger variance reduction.
+
+---
+
+TITLE: Confidence interval for mean daily PnL
+TOPIC: Statistics & Estimation
+LEVEL: 2
+STYLE: Quant research
+Q: A strategy has traded for 64 days. The sample mean daily PnL is 12 basis points and the sample standard deviation is 40 basis points. Give an approximate 95% confidence interval for the true mean daily PnL.
+HINT1: The standard error is $s/\sqrt n$.
+HINT2: Use 1.96 as the multiplier.
+HINT3: $\sqrt{64}=8$.
+ANSWER: $[2.2,\ 21.8]$ basis points
+SOLUTION: $SE=40/\sqrt{64}=5$. The interval is $12\pm1.96\cdot5=12\pm9.8$, i.e. $[2.2,21.8]$. It excludes zero, but only just in practical terms, and says nothing about whether the edge survives costs.
+
+---
+
+TITLE: How many respondents
+TOPIC: Statistics & Estimation
+LEVEL: 2
+STYLE: Statistics
+Q: You want to estimate a win probability to within $\pm1$ percentage point with 95% confidence, and you have no prior idea of the value. How many independent trials are enough?
+HINT1: The half-width is $1.96\sqrt{p(1-p)/n}$.
+HINT2: Use the worst case for $p(1-p)$.
+HINT3: The worst case is $p=1/2$, giving $p(1-p)=1/4$.
+ANSWER: $n\ge 9604$
+SOLUTION: We need $1.96\sqrt{0.25/n}\le0.01$, so $n\ge(1.96\cdot0.5/0.01)^2=98^2=9604$. If you knew $p\approx0.1$ you would need only $0.09\cdot(196)^2=3457$.
+
+---
+
+TITLE: Is a Sharpe of 1 over four years significant
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Quant research
+Q: A strategy's annualized Sharpe ratio, estimated from 4 years of data, is exactly 1.0. Under the null of zero true mean, with i.i.d. returns, what is the two-sided p-value (normal approximation)?
+HINT1: The t-statistic of the mean is the per-period Sharpe times the square root of the number of periods.
+HINT2: Annual Sharpe times $\sqrt{\text{years}}$ gives the same t-statistic.
+HINT3: $t=1\cdot\sqrt4=2$.
+ANSWER: $p\approx0.0455$
+SOLUTION: The mean of $T$ years of returns has t-statistic $t=\frac{\bar r}{\sigma/\sqrt T}=SR_{\text{annual}}\sqrt T=1\cdot\sqrt4=2$. The two-sided p-value is $2(1-\Phi(2))=0.0455$. So a Sharpe of 1 is only borderline-significant after 4 years.
+
+---
+
+TITLE: Daily to annual Sharpe
+TOPIC: Statistics & Estimation
+LEVEL: 1
+STYLE: Warm-up
+Q: A strategy has a daily Sharpe ratio of $0.1$. What is its annualized Sharpe using 252 trading days, assuming independent daily returns?
+HINT1: Mean scales with time, standard deviation with the square root of time.
+HINT2: So the ratio scales with $\sqrt{252}$.
+HINT3: $\sqrt{252}\approx15.87$.
+ANSWER: $0.1\sqrt{252}\approx1.587$
+SOLUTION: Over $k$ days the mean scales by $k$ and the standard deviation by $\sqrt k$, so the Sharpe scales by $\sqrt k$. Hence $0.1\sqrt{252}=1.587$.
+
+---
+
+TITLE: Twenty useless strategies
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Quant research
+Q: You test 20 strategies with no real edge, each at the 5% significance level, independently. What is the probability that at least one looks significant?
+HINT1: Compute the complement: none significant.
+HINT2: Each test passes the null with probability $0.95$.
+HINT3: Multiply 20 copies.
+ANSWER: $1-0.95^{20}\approx0.6415$
+SOLUTION: $P(\text{none})=0.95^{20}=0.3585$, so $P(\text{at least one})=1-0.3585=0.6415$. The expected number of false positives is $20\cdot0.05=1$. Data snooping makes a 'discovery' more likely than not.
+
+---
+
+TITLE: Bonferroni threshold for 100 strategies
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Statistics
+Q: You screen 100 independent candidate signals and want a family-wise error rate of 5%. (a) What per-test two-sided p-value cutoff does Bonferroni give? (b) What absolute t-statistic does it correspond to (normal approximation)?
+HINT1: Divide the overall level by the number of tests.
+HINT2: Cutoff $=0.05/100$.
+HINT3: Find $z$ with two-sided tail $0.0005$, i.e. one-sided tail $0.00025$.
+ANSWER: Cutoff $0.0005$; $|t|\gtrsim3.48$
+SOLUTION: Bonferroni controls $P(\text{any false positive})\le N\alpha_{\text{each}}$, so $\alpha_{\text{each}}=0.05/100=0.0005$. Two-sided, each tail is $0.00025$, and $z_{0.99975}=3.48$. This is why in factor research a bare $t=2$ is not enough; Harvey, Liu and Zhu-style arguments push the bar toward $t\approx3$.
+
+---
+
+TITLE: Best of one hundred null strategies
+TOPIC: Statistics & Estimation
+LEVEL: 5
+STYLE: Quant research
+Q: One year of data is used to estimate the annualized Sharpe of each of 100 independent strategies, all with true Sharpe $0$. Each estimate is approximately $N(0,1)$. Roughly what Sharpe does the best one show on average?
+HINT1: You need the expected maximum of 100 standard normals.
+HINT2: The maximum $M$ has density $100\,\varphi(t)\Phi(t)^{99}$.
+HINT3: No closed form; the quantile heuristic is $\Phi^{-1}(1-1/N)\approx2.33$, and the true mean is a bit higher. Evaluate the integral numerically.
+ANSWER: $E[\max]\approx2.51$
+SOLUTION: $E[M]=\int t\cdot100\,\varphi(t)\Phi(t)^{99}\,dt\approx2.508$ (numerical integration, checked by simulation). So the best of 100 duds shows a Sharpe above 2.5 in one year of data, which looks spectacular and is pure selection.
+
+---
+
+TITLE: Beta-binomial: two wins in a row
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Statistics
+Q: With a uniform $\text{Beta}(1,1)$ prior on a strategy's daily win probability $p$, you observe 7 winning days in 10. (a) What is the posterior mean of $p$? (b) What is the predictive probability that the next two days are both winners?
+HINT1: The posterior is $\text{Beta}(1+7,\,1+3)$.
+HINT2: The mean of $\text{Beta}(a,b)$ is $a/(a+b)$.
+HINT3: For two successes in a row use sequential updating: after one more win the posterior is $\text{Beta}(9,4)$.
+ANSWER: Posterior mean $2/3$; predictive $6/13\approx0.4615$
+SOLUTION: Posterior $\text{Beta}(8,4)$, mean $8/12=2/3$. Probability the next day wins is $8/12$. Given that, the posterior becomes $\text{Beta}(9,4)$ and the next win has probability $9/13$. Hence $\frac{8}{12}\cdot\frac{9}{13}=\frac{6}{13}=0.4615$. This exceeds $(2/3)^2=0.444$ because uncertainty about $p$ makes successive outcomes positively correlated.
+
+---
+
+TITLE: Posterior probability the edge is real
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Statistics
+Q: After the data in the previous Beta(8,4) posterior for the win probability $p$, what is the posterior probability that $p>0.5$?
+HINT1: For integer parameters a Beta cdf can be written as a binomial tail.
+HINT2: $P(\text{Beta}(a,b)\le x)=P(\text{Bin}(a+b-1,x)\ge a)$.
+HINT3: Here $a+b-1=11$, $x=0.5$, and you need $P(\text{Bin}(11,0.5)\ge8)$.
+ANSWER: $227/256\approx0.8867$
+SOLUTION: $P(p\le0.5)=P(\text{Bin}(11,\tfrac12)\ge8)=\frac{\binom{11}8+\binom{11}9+\binom{11}{10}+\binom{11}{11}}{2048}=\frac{165+55+11+1}{2048}=\frac{232}{2048}$. So $P(p>0.5)=1-\frac{232}{2048}=\frac{227}{256}\approx0.8867$. That is decent but far from conclusive evidence.
+
+---
+
+TITLE: OLS slope from moments
+TOPIC: Statistics & Estimation
+LEVEL: 1
+STYLE: Warm-up
+Q: For regressing $y$ on $x$ you have $\text{Cov}(x,y)=0.06$ and $\text{Var}(x)=0.04$. What is the OLS slope?
+HINT1: The slope minimizes squared error.
+HINT2: It equals covariance over variance of the regressor.
+HINT3: Just divide.
+ANSWER: $\beta=1.5$
+SOLUTION: $\beta=\text{Cov}(x,y)/\text{Var}(x)=0.06/0.04=1.5$. It follows from setting the derivative of $E[(y-a-bx)^2]$ with respect to $b$ to zero.
+
+---
+
+TITLE: R-squared from correlation
+TOPIC: Statistics & Estimation
+LEVEL: 2
+STYLE: Warm-up
+Q: The correlation between a signal and next-day return is $0.3$ in a simple linear regression. What fraction of the return variance does the signal explain?
+HINT1: In simple regression $R^2$ is a function of the correlation.
+HINT2: It is the square.
+HINT3: $0.3^2$.
+ANSWER: $R^2=0.09$ (9%)
+SOLUTION: In a one-variable regression $R^2=\rho^2=0.09$. Even a correlation that sounds decent explains under a tenth of the variance.
+
+---
+
+TITLE: Omitted variable bias
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Statistics
+Q: The true model is $y=x+2z+\varepsilon$ with noise $\varepsilon$ independent of everything. The variables satisfy $z=0.5x+u$ with $u$ independent of $x$ and $\varepsilon$. You regress $y$ on $x$ alone. What slope do you estimate (in the limit)?
+HINT1: The slope is $\text{Cov}(x,y)/\text{Var}(x)$.
+HINT2: Expand $\text{Cov}(x,y)=\text{Cov}(x,x)+2\text{Cov}(x,z)+0$.
+HINT3: $\text{Cov}(x,z)=0.5\text{Var}(x)$.
+ANSWER: $\beta=1+2\cdot0.5=2$
+SOLUTION: $\beta=\frac{\text{Var}(x)+2\text{Cov}(x,z)}{\text{Var}(x)}=1+2\cdot\frac{\text{Cov}(x,z)}{\text{Var}(x)}=1+2\cdot0.5=2$. The omitted-variable bias is the omitted coefficient times the slope of the omitted variable on the included one, here $+1$.
+
+---
+
+TITLE: Regression to the mean in fund returns
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Classic
+Q: Annual returns of funds are standardized to mean 0 and standard deviation 1 and the year-to-year correlation is $0.2$ (stationary, jointly normal). A fund scored $+2$ standard deviations this year. What is your best linear prediction of its score next year?
+HINT1: The best predictor is the regression line.
+HINT2: With standardized variables, the slope equals the correlation.
+HINT3: Multiply.
+ANSWER: $0.2\cdot2=0.4$ standard deviations
+SOLUTION: For standardized jointly normal variables $E[Y\mid X=x]=\rho x$. So $E=0.2\cdot2=0.4$. Most of the top score was luck, and it regresses 80% of the way back to average.
+
+---
+
+TITLE: Two regressions, one correlation
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Statistics
+Q: A researcher regresses $y$ on $x$ and finds slope $0.4$; regressing $x$ on $y$ gives slope $0.9$. Both slopes are positive. What is the correlation of $x$ and $y$, and what is $\sigma_y/\sigma_x$?
+HINT1: The slope of $y$ on $x$ is $\rho\sigma_y/\sigma_x$.
+HINT2: The slope of $x$ on $y$ is $\rho\sigma_x/\sigma_y$.
+HINT3: Multiply the two slopes.
+ANSWER: $\rho=0.6$, $\sigma_y/\sigma_x=2/3$
+SOLUTION: $b_{yx}b_{xy}=\rho^2$, so $\rho^2=0.36$ and $\rho=0.6$ (positive slopes). Then $\sigma_y/\sigma_x=b_{yx}/\rho=0.4/0.6=2/3$. Check: $b_{xy}=0.6\cdot1.5=0.9$.
+
+---
+
+TITLE: Observations left out of a bootstrap sample
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Statistics
+Q: You draw a bootstrap sample of size $n$ with replacement from $n$ observations. (a) What is the probability that a given observation is missing, for $n=10$? (b) What is the limit as $n\to\infty$?
+HINT1: A given observation is missed in each draw with probability $1-1/n$.
+HINT2: The draws are independent.
+HINT3: Raise to the power $n$.
+ANSWER: $(0.9)^{10}\approx0.3487$; limit $e^{-1}\approx0.3679$
+SOLUTION: $P(\text{missing})=(1-1/n)^n$. For $n=10$ this is $0.9^{10}=0.3487$, and as $n\to\infty$ it tends to $e^{-1}=0.3679$. So a bootstrap sample contains about 63.2% distinct points, which is why out-of-bag estimates work.
+
+---
+
+TITLE: Distinct points in a bootstrap sample
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Statistics
+Q: A dataset has 100 points. How many distinct points does a bootstrap sample of size 100 contain on average?
+HINT1: Use indicators, one per original point.
+HINT2: Each point is included with probability $1-(1-1/100)^{100}$.
+HINT3: Add 100 identical expectations by linearity.
+ANSWER: $100(1-0.99^{100})\approx63.4$
+SOLUTION: Let $I_k$ indicate that point $k$ appears at least once. $P(I_k=1)=1-(0.99)^{100}=0.6340$. By linearity $E[\sum I_k]=100\cdot0.6340=63.4$.
+
+---
+
+TITLE: Normal approximation to 100 dice
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Classic
+Q: You roll 100 fair dice. Use the CLT with continuity correction to estimate $P(\text{sum}>370)$.
+HINT1: One die has mean $3.5$ and variance $35/12$.
+HINT2: The sum has mean $350$ and standard deviation $\sqrt{100\cdot35/12}\approx17.08$.
+HINT3: The sum is an integer, so $P(S\ge371)\approx P(Z>(370.5-350)/17.08)$.
+ANSWER: $\approx0.115$ (exact $0.1152$)
+SOLUTION: Mean $350$, variance $291.67$, standard deviation $17.08$. The continuity-corrected $z=(370.5-350)/17.08=1.20$, and $1-\Phi(1.20)\approx0.1150$. Exact convolution gives $0.1152$.
+
+---
+
+TITLE: Sample size for an A/B test
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Quant research
+Q: A control group converts at 10% and you want to detect an uplift to 11% with a two-sided 5% test and 80% power. Roughly how many observations per arm are needed?
+HINT1: The required $n$ is $\dfrac{(z_{1-\alpha/2}+z_{\text{power}})^2\,[p_1(1-p_1)+p_2(1-p_2)]}{(p_2-p_1)^2}$.
+HINT2: $z_{0.975}=1.96$ and $z_{0.80}=0.8416$.
+HINT3: Numerator: $(2.8016)^2\cdot(0.09+0.0979)$.
+ANSWER: About 14,750 per arm
+SOLUTION: $(1.96+0.8416)^2=7.85$. The variance sum is $0.09+0.11\cdot0.89=0.1879$. Then $n=7.85\cdot0.1879/0.01^2\approx14{,}750$ per arm (14,748 before rounding up). Because $n$ scales with $1/\delta^2$, halving the uplift quadruples the data.
+
+---
+
+TITLE: Peeking twice at an A/B test
+TOPIC: Statistics & Estimation
+LEVEL: 5
+STYLE: Quant research
+Q: You run an A/B test with a two-sided 5% cutoff ($|z|>1.96$). You check the z-statistic once at half of the planned sample, then again at the full sample, and stop and declare a winner if either exceeds 1.96. There is no true effect. What is the overall false-positive rate (to the nearest tenth of a percent)?
+HINT1: The z-statistics at the two looks are correlated. Find the correlation.
+HINT2: With information fractions $1/2$ and $1$, the correlation is $\sqrt{1/2}$.
+HINT3: Compute $1-P(|Z_1|<1.96,\ |Z_2|<1.96)$ for a bivariate normal with $\rho=1/\sqrt2$; do it by numerical integration or simulation.
+ANSWER: $\approx8.3\%$
+SOLUTION: Write $Z_1=A$ and $Z_2=(A+B)/\sqrt2$ with $A,B$ i.i.d. standard normal. Then $\text{Corr}=1/\sqrt2$. The probability of no rejection is $\int_{-1.96}^{1.96}\varphi(a)\big[\Phi(1.96\sqrt2-a)-\Phi(-1.96\sqrt2-a)\big]da=0.9169$. So the false-positive rate is $1-0.9169=0.0831$, about 8.3%, well above 5%. Peeking at five equally spaced looks pushes it to roughly 14%.
+
+---
+
+TITLE: German tank problem
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Classic
+Q: Four tanks are captured with serial numbers drawn uniformly without replacement from $1,\dots,N$. The largest serial number seen is 60. Give the unbiased estimate of $N$ and explain why it exceeds 60.
+HINT1: The sample max is always at most $N$.
+HINT2: For $k$ draws, the expected maximum is $\dfrac{k(N+1)}{k+1}$.
+HINT3: Solve for $N$ in terms of the observed max $m$: $N+1=m(k+1)/k$.
+ANSWER: $\hat N=m+m/k-1=74$
+SOLUTION: $E[M]=k(N+1)/(k+1)$ so $\hat N=\frac{k+1}{k}M-1=\frac54\cdot60-1=74$. Intuitively the sample max sits on average one average gap, about $m/k=15$, below $N$, so we add that gap and subtract 1. Here the estimate is 74.
+
+---
+
+TITLE: Tagging fish: capture-recapture
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Classic
+Q: 200 fish in a lake are tagged and released. Later you catch 150 and 12 of them have tags. Estimate the lake population (Lincoln-Petersen).
+HINT1: The fraction of tagged fish in the second catch should reflect the fraction in the lake.
+HINT2: $12/150\approx200/N$.
+HINT3: Solve for $N$.
+ANSWER: $\hat N=200\cdot150/12=2500$
+SOLUTION: Matching proportions, $\frac{12}{150}=\frac{200}{N}$ so $N=200\cdot150/12=2500$. The same logic estimates the number of market participants or bots from overlapping samples.
+
+---
+
+TITLE: Overfitting with 10 noise predictors
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Quant research
+Q: You regress a pure-noise return series ($n=31$ observations) on 10 independent pure-noise predictors with an intercept. What is the expected in-sample $R^2$?
+HINT1: Under the null, $R^2$ follows a Beta distribution.
+HINT2: $R^2\sim\text{Beta}\big(\tfrac k2,\tfrac{n-k-1}2\big)$.
+HINT3: Its mean is $\dfrac{k}{n-1}$.
+ANSWER: $10/30=1/3$
+SOLUTION: With $k=10$ predictors and $n=31$, the mean of $\text{Beta}(5,10)$ is $5/15=1/3$. Alternatively, fitting uses up $k$ of the $n-1$ degrees of freedom in the total variation, so the fitted part captures a fraction $k/(n-1)$ of pure noise. Simulation gave $0.333$. A third of the variance is 'explained' by nothing.
+
+---
+
+TITLE: Best of fifty null strategies exceeds Sharpe 2
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Quant research
+Q: Fifty independent strategies each have a true Sharpe of 0, and each estimated annualized Sharpe from one year of data is $N(0,1)$. What is the probability that the best one exceeds 2?
+HINT1: The best exceeds 2 unless all are below 2.
+HINT2: Each is below 2 with probability $\Phi(2)=0.97725$.
+HINT3: Raise to the power 50.
+ANSWER: $1-\Phi(2)^{50}\approx0.684$
+SOLUTION: $P(\max\le2)=\Phi(2)^{50}=0.97725^{50}=0.3164$, so $P(\max>2)=0.6836$. A fair chunk of the time a pile of duds produces a star.
+
+---
+
+TITLE: Autocorrelated returns shrink your sample
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Quant research
+Q: Daily strategy returns follow an AR(1) process with autocorrelation $0.5$. You have 900 days. For large $n$, the variance of the sample mean is approximately $\dfrac{\sigma^2}{n}\cdot\dfrac{1+\rho}{1-\rho}$. (a) What is the effective sample size? (b) By what factor is the true standard error larger than the naive one?
+HINT1: Evaluate $(1+\rho)/(1-\rho)$.
+HINT2: The effective sample size divides $n$ by this factor.
+HINT3: The standard error ratio is the square root.
+ANSWER: Effective $n=300$; standard error is $\sqrt3\approx1.73$ times larger
+SOLUTION: The factor is $\frac{1.5}{0.5}=3$, so $n_{\text{eff}}=900/3=300$. The standard error is $\sqrt3=1.73$ times the naive $\sigma/\sqrt n$. A t-statistic of 2 computed naively is really only about $1.15$.
+
+---
+
+TITLE: Standard error of an estimated Sharpe
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Quant research
+Q: For $T$ years of i.i.d. daily returns, the standard error of the annualized Sharpe estimate is approximately $\sqrt{(1+SR^2/(2\cdot252))/T}$. For $SR=1$ and $T=4$, evaluate it. What does it say about a measured Sharpe of 1?
+HINT1: Plug in $SR=1$, $T=4$.
+HINT2: $SR^2/504$ is tiny.
+HINT3: The result is close to $1/\sqrt T$.
+ANSWER: $\approx0.50$
+SOLUTION: $\sqrt{(1+1/504)/4}=\sqrt{0.2505}=0.5005$. So the 95% interval of a measured Sharpe of 1.0 after 4 years is about $[0.02,1.98]$: statistically indistinguishable from nearly zero and from 2.
+
+---
+
+TITLE: Plug-in tail probability by MLE invariance
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Statistics
+Q: Waiting times are exponential with unknown rate; the sample mean of many observations is $5$ seconds. What is the MLE of $P(X>10\text{ s})$?
+HINT1: The MLE of a function of a parameter is the function of the MLE.
+HINT2: The MLE of the mean is $\bar x=5$, so $\hat\lambda=0.2$.
+HINT3: $P(X>t)=e^{-\lambda t}$.
+ANSWER: $e^{-2}\approx0.1353$
+SOLUTION: By invariance of the MLE, $\hat P=e^{-\hat\lambda\cdot10}=e^{-0.2\cdot10}=e^{-2}=0.1353$.
+
+---
+
+TITLE: Most 'discoveries' may be false
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Quant research
+Q: A shop tests 1000 candidate signals; 10% genuinely work. The test has 80% power and a 5% false-positive rate. Of the signals that pass the test, what fraction are genuine?
+HINT1: Count genuine and fake signals separately.
+HINT2: True positives $=100\cdot0.8$; false positives $=900\cdot0.05$.
+HINT3: Divide true positives by all passing signals.
+ANSWER: $80/125=64\%$
+SOLUTION: True positives: $100\times0.8=80$. False positives: $900\times0.05=45$. Precision is $80/(80+45)=0.64$. If only 2% of signals were genuine, it would drop to $16/(16+49)=24.6\%$.
+
+---
+
+TITLE: Benjamini-Hochberg versus Bonferroni
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Statistics
+Q: Eight p-values: $0.001,\ 0.008,\ 0.02,\ 0.03,\ 0.04,\ 0.2,\ 0.5,\ 0.9$. How many hypotheses are rejected by (a) Bonferroni at family-wise level 5% and (b) Benjamini-Hochberg at false discovery rate 5%?
+HINT1: Bonferroni compares each p-value with $0.05/8$.
+HINT2: BH compares the $k$-th smallest p-value with $\frac k8\cdot0.05$ and rejects up to the largest $k$ that passes.
+HINT3: The BH thresholds are $0.00625,0.0125,0.01875,0.025,0.03125,\dots$
+ANSWER: Bonferroni rejects 1; BH rejects 2
+SOLUTION: Bonferroni cutoff $=0.00625$: only $0.001$ passes, so 1 rejection. For BH: $0.001\le0.00625$ yes, $0.008\le0.0125$ yes, $0.02\le0.01875$ no, $0.03\le0.025$ no, $0.04\le0.03125$ no, and the rest are far above. The largest passing $k$ is 2, so BH rejects 2. BH is less conservative because it controls the false discovery rate, not the chance of any error.
+
+---
+
+TITLE: Confidence interval for the uniform upper bound
+TOPIC: Statistics & Estimation
+LEVEL: 5
+STYLE: Classic
+Q: $X_1,\dots,X_{10}$ are i.i.d. uniform on $[0,\theta]$ and $M$ is the maximum. Find $c$ such that $[M,\ cM]$ is a 95% confidence interval for $\theta$.
+HINT1: Find the distribution of $M/\theta$.
+HINT2: $P(M/\theta\le u)=u^{10}$ for $u\in[0,1]$.
+HINT3: Require $P(M/\theta\ge1/c)=0.95$, i.e. $(1/c)^{10}=0.05$.
+ANSWER: $c=0.05^{-1/10}\approx1.349$
+SOLUTION: $P(M\le u\theta)=u^{10}$. We want $P(\theta\le cM)=P(M/\theta\ge1/c)=1-c^{-10}=0.95$, so $c^{-10}=0.05$ and $c=0.05^{-0.1}=1.349$. For example, if $M=8$ then $\theta\in[8,10.79]$. The interval is exact, not asymptotic.
+
+---
+
+TITLE: Unbiased estimator of the squared Poisson rate
+TOPIC: Statistics & Estimation
+LEVEL: 5
+STYLE: Statistics
+Q: A single observation $X\sim\text{Poisson}(\lambda)$ is available. Find an unbiased estimator of $\lambda^2$ and evaluate it when $X=5$. Why is $X^2$ not suitable?
+HINT1: $E[X^2]=\lambda+\lambda^2$, which is biased.
+HINT2: Look at the factorial moment $E[X(X-1)]$.
+HINT3: $\sum_{x\ge2}x(x-1)e^{-\lambda}\lambda^x/x!=\lambda^2\sum_{x\ge2}e^{-\lambda}\lambda^{x-2}/(x-2)!$.
+ANSWER: $X(X-1)$; value $20$
+SOLUTION: The sum collapses to $\lambda^2\cdot1$, so $E[X(X-1)]=\lambda^2$. At $X=5$ the estimate is $5\cdot4=20$. $X^2$ has expectation $\lambda^2+\lambda$ and overshoots by $\lambda$.
+
+---
+
+TITLE: The sample standard deviation is biased low
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Classic
+Q: Take $n=2$ i.i.d. $N(\mu,\sigma^2)$ observations and $S=\sqrt{S^2}$ with the unbiased variance $S^2$. Compute $E[S]/\sigma$ and say why it is not 1 even though $E[S^2]=\sigma^2$.
+HINT1: For $n=2$, $S^2=(X_1-X_2)^2/2$.
+HINT2: So $S=|X_1-X_2|/\sqrt2$, and $X_1-X_2\sim N(0,2\sigma^2)$.
+HINT3: $E|Z|=\sqrt{2/\pi}$.
+ANSWER: $E[S]=\sigma\sqrt{2/\pi}\approx0.798\sigma$
+SOLUTION: $X_1-X_2=\sqrt2\sigma Z$, so $S=\sigma|Z|$ and $E[S]=\sigma E|Z|=\sigma\sqrt{2/\pi}=0.798\sigma$. By Jensen's inequality, since the square root is concave, $E[\sqrt{S^2}]\lt\sqrt{E[S^2]}=\sigma$. Estimated volatility is biased low, strongly for tiny samples.
+
+---
+
+TITLE: Rule of three
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Classic
+Q: A trading system executed 60 orders without a single error. Give a 95% upper confidence bound for the true per-order error probability, and compare it with the quick rule of thumb.
+HINT1: Find the largest $p$ for which seeing zero errors in 60 is still not rejected at 5%.
+HINT2: $P(\text{0 errors})=(1-p)^{60}\ge0.05$.
+HINT3: Solve for $p$. Compare with $3/n$.
+ANSWER: $1-0.05^{1/60}\approx0.0487$; rule of three gives $3/60=0.05$
+SOLUTION: $(1-p)^{60}=0.05$ gives $p=1-0.05^{1/60}=0.0487$. Since $-\ln0.05=2.996\approx3$, we have $p\approx3/n=0.05$. Zero errors does not mean zero risk.
+
+---
+
+TITLE: The mean of Cauchy samples
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Paradox
+Q: $X_1,\dots,X_n$ are i.i.d. standard Cauchy. Fact: the sample mean has the same standard Cauchy distribution for every $n$. Using it, find $P(\bar X_{1000}>1)$, and say what the law of large numbers does here.
+HINT1: Use the characteristic function $e^{-|t|}$.
+HINT2: The mean of $n$ copies has characteristic function $(e^{-|t|/n})^n=e^{-|t|}$.
+HINT3: $P(C>1)=\frac12-\frac1\pi\arctan1$.
+ANSWER: $0.25$; the LLN does not apply, because the mean does not exist
+SOLUTION: The sample mean is standard Cauchy for all $n$, so $P(\bar X_{1000}>1)=P(C>1)=\frac12-\frac{1}{\pi}\cdot\frac\pi4=\frac14$. The LLN requires a finite expectation, which the Cauchy lacks. Averaging fat-tailed data does not tame it.
+
+---
+
+TITLE: Relative error of a volatility estimate
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Quant research
+Q: For about normal returns, the relative standard error of the sample standard deviation is approximately $1/\sqrt{2n}$. With 200 daily observations, what is the relative error of your volatility estimate? Compare with the error of the mean.
+HINT1: Plug $n=200$ into $1/\sqrt{2n}$.
+HINT2: $\sqrt{400}=20$.
+HINT3: For comparison, the mean's relative error is $\sigma/(\mu\sqrt n)$.
+ANSWER: 5% for volatility
+SOLUTION: $1/\sqrt{400}=0.05$, so a volatility of 20% is known to about $\pm1$ percentage point (one standard error). In contrast the mean's relative error is $\frac{1}{SR_{\text{daily}}\sqrt{n}}$; for a daily Sharpe of $0.06$ that is $1/(0.06\cdot14.1)=118\%$. Volatility is far easier to estimate than returns.
+
+---
+
+TITLE: Estimating a failure rate with censoring
+TOPIC: Statistics & Estimation
+LEVEL: 4
+STYLE: Statistics
+Q: Server connections are tested for 60 total hours of exposure across all connections. Three connections failed during the test; the others were still working when it ended. Assuming exponential lifetimes, find the MLE of the failure rate.
+HINT1: Each failure contributes density $\lambda e^{-\lambda t}$; each survivor contributes $e^{-\lambda t}$.
+HINT2: The log-likelihood is $d\ln\lambda-\lambda T$ where $d$ is the number of failures and $T$ total exposure.
+HINT3: Set the derivative to zero.
+ANSWER: $\hat\lambda=3/60=0.05$ per hour
+SOLUTION: Failures supply a factor $\lambda$ each and survivors only the survival function, so $\ell=d\ln\lambda-\lambda T$. Then $\ell'=d/\lambda-T=0$ gives $\hat\lambda=d/T=3/60=0.05$. Dividing by the number of connections would be wrong.
+
+---
+
+TITLE: Detecting a 52% hit rate
+TOPIC: Statistics & Estimation
+LEVEL: 3
+STYLE: Trading
+Q: A strategy is believed to win 52% of its trades versus 50% by chance. About how many independent trades are needed for the observed hit rate to be 3 standard errors above 50% (using the null standard error)?
+HINT1: The null standard error of the hit rate is $\sqrt{0.25/n}$.
+HINT2: Require $0.02=3\sqrt{0.25/n}$.
+HINT3: Solve for $n$.
+ANSWER: $n=5625$
+SOLUTION: $0.02=3\cdot\frac{0.5}{\sqrt n}$ gives $\sqrt n=75$ and $n=5625$. A tiny edge needs a huge number of trades to verify.
+
+---
+
+TITLE: A 1% tail of daily returns
+TOPIC: Fermi & Mental Math
+LEVEL: 1
+STYLE: Fermi
+Q: Daily returns are roughly normal with standard deviation 1%. Using $\Phi(2.33)\approx0.99$, roughly how large is the loss exceeded on 1% of days?
+HINT1: You need the 1% quantile.
+HINT2: The 99th percentile of the standard normal is about 2.33.
+HINT3: Scale by the daily standard deviation.
+ANSWER: About a 2.33% daily loss (about 2.5 days per year)
+SOLUTION: The one-sided 1% quantile is $-2.33\sigma=-2.33\%$. With 252 days per year this is exceeded about $2.5$ days a year. Real returns have fatter tails, so the true number is usually higher.
+
+---
+
+TITLE: Annualizing daily volatility
+TOPIC: Fermi & Mental Math
+LEVEL: 1
+STYLE: Fermi
+Q: A stock's daily volatility is 1%. Estimate its annualized volatility mentally.
+HINT1: Variance adds over independent days.
+HINT2: Annualizing multiplies by $\sqrt{252}$.
+HINT3: $16^2=256$.
+ANSWER: About 16% ($\sqrt{252}\approx15.9$)
+SOLUTION: Annual variance is $252\sigma^2$ so annual vol is $\sqrt{252}\cdot1\%=15.87\%\approx16\%$, because $16^2=256$ is close to 252.
+
+---
+
+TITLE: Rule of 72
+TOPIC: Fermi & Mental Math
+LEVEL: 1
+STYLE: Fermi
+Q: How long to double money at 6% a year compounded, by the rule of 72? How close is it to the exact value?
+HINT1: Divide 72 by the rate in percent.
+HINT2: $72/6=12$.
+HINT3: Exact: $\ln2/\ln1.06$.
+ANSWER: 12 years (exact $11.90$)
+SOLUTION: Rule: $72/6=12$ years. Exact: $\ln2/\ln1.06=0.6931/0.05827=11.90$ years. The rule works because $\ln2\approx0.693$ and $\ln(1+r)\approx r$ for small $r$; 72 is used because it has many divisors.
+
+---
+
+TITLE: A tiny daily edge compounds
+TOPIC: Fermi & Mental Math
+LEVEL: 2
+STYLE: Fermi
+Q: A strategy earns 0.1% per day for 252 days, compounded. Estimate the total return mentally.
+HINT1: $(1.001)^{252}=e^{252\ln1.001}$.
+HINT2: $\ln1.001\approx0.001$.
+HINT3: $e^{0.252}$ with $e^{0.25}\approx1.284$.
+ANSWER: About +28.7% (exact $1.2864$)
+SOLUTION: $\ln(1.001)\approx0.0009995$, so the exponent is $0.2519$ and $e^{0.2519}=1.2864$. The arithmetic sum would be 25.2%; compounding adds about 3.5 points.
+
+---
+
+TITLE: A 1-in-20 event over a year
+TOPIC: Fermi & Mental Math
+LEVEL: 3
+STYLE: Fermi
+Q: An alarm fires on 5% of days independently. (a) Expected number of firing days in a 252-day year? (b) Probability it never fires?
+HINT1: Use linearity for the expectation.
+HINT2: For (b) multiply 252 factors of $0.95$.
+HINT3: $\ln0.95=-0.0513$.
+ANSWER: 12.6 days; $0.95^{252}\approx2.4\times10^{-6}$
+SOLUTION: (a) $252\cdot0.05=12.6$. (b) $0.95^{252}=e^{252\ln0.95}=e^{-12.93}\approx2.4\times10^{-6}$. The Poisson shortcut $e^{-12.6}=3.4\times10^{-6}$ is close, same order of magnitude.
+
+---
+
+TITLE: A shared birthday in a class of 40
+TOPIC: Fermi & Mental Math
+LEVEL: 3
+STYLE: Fermi
+Q: Estimate the probability that among 40 people at least two share a birthday (365 equally likely days).
+HINT1: There are about $\binom{40}{2}=780$ pairs.
+HINT2: Each pair matches with probability $1/365$.
+HINT3: Poisson approximation: $1-e^{-780/365}$.
+ANSWER: About 88% (exact $89.1\%$)
+SOLUTION: Expected number of matching pairs $\approx780/365=2.14$, so $P\approx1-e^{-2.14}=0.882$. Exact: $1-\prod_{i=0}^{39}\frac{365-i}{365}=0.891$. The approximation uses $\sum i=780$ in the exponent, ignoring second-order terms.
+
+---
+
+TITLE: Milliseconds in a trading day
+TOPIC: Fermi & Mental Math
+LEVEL: 1
+STYLE: Fermi
+Q: How many milliseconds are in a 6.5 hour US equity trading session?
+HINT1: Convert hours to seconds first.
+HINT2: $6.5\times3600=23{,}400$.
+HINT3: Multiply by 1000.
+ANSWER: $2.34\times10^7$ (about 23.4 million)
+SOLUTION: $6.5\cdot3600=23{,}400$ seconds, hence $23.4$ million milliseconds. A feed with one update per millisecond would produce about 23 million messages a day.
+
+---
+
+TITLE: Average share volume per minute
+TOPIC: Fermi & Mental Math
+LEVEL: 2
+STYLE: Trading
+Q: A stock trades 2,000,000 shares a day over a 390-minute session. Roughly how many shares per minute on average, and how many would a 1% participation rate imply per minute?
+HINT1: Divide by 390, round to 400.
+HINT2: $2{,}000{,}000/400=5000$.
+HINT3: 1% of that.
+ANSWER: About 5,100 shares/min; 1% is about 51 shares/min
+SOLUTION: $2{,}000{,}000/390=5{,}128$. One percent of that is $51$ shares per minute. Volume is in fact U-shaped, so the open and close run several times faster.
+
+---
+
+TITLE: Messages per second
+TOPIC: Fermi & Mental Math
+LEVEL: 3
+STYLE: Fermi
+Q: An exchange feed carries 100 million messages in a 6.5 hour session. Estimate the average rate per second and the peak if the busiest second is 10 times the average.
+HINT1: Seconds in the session: $6.5\times3600=23{,}400$.
+HINT2: Divide $10^8$ by about $2.3\times10^4$.
+HINT3: Multiply by 10 for the peak.
+ANSWER: About 4,300 per second on average; 43,000 at peak
+SOLUTION: $10^8/23{,}400=4{,}274$ per second. Ten times that is about $43{,}000$. Systems have to be sized for the peak and for bursts well beyond it.
+
+---
+
+TITLE: Majority of 100 bets with a 55% edge
+TOPIC: Fermi & Mental Math
+LEVEL: 3
+STYLE: Trading
+Q: You make 100 independent bets, each winning with probability 0.55. Estimate the probability that more than half of them win.
+HINT1: Count means and standard deviations: $\mu=55$, $\sigma=\sqrt{100\cdot0.2475}=4.97$.
+HINT2: More than half means at least 51 wins.
+HINT3: $P(X\ge51)\approx P(Z>(50.5-55)/4.97)$.
+ANSWER: About 0.82 (exact $0.8173$)
+SOLUTION: $z=-4.5/4.975=-0.905$ and $\Phi(0.905)=0.8171$. The exact binomial tail is $0.8173$. Even with a 5-point edge, one in five such 100-bet sequences ends up losing.
+
+---
+
+TITLE: Random-walk distance after 10^5 flips
+TOPIC: Fermi & Mental Math
+LEVEL: 2
+STYLE: Fermi
+Q: After $10^5$ fair coin flips of $\pm1$, what is the standard deviation of the net sum, and what interval contains it about 95% of the time?
+HINT1: Variance adds: $\text{Var}(S_n)=n$.
+HINT2: $\sqrt{10^5}=316$.
+HINT3: 95% corresponds to $\pm2$ standard deviations.
+ANSWER: Standard deviation $\approx316$; $\pm632$
+SOLUTION: $\sigma=\sqrt{10^5}=316.2$. So the sum lies within about $\pm632$ of zero 95% of the time, i.e. the heads fraction lies in $0.5\pm0.0032$.
+
+---
+
+TITLE: Doubling in five years
+TOPIC: Fermi & Mental Math
+LEVEL: 3
+STYLE: Fermi
+Q: What annual return doubles your money in 5 years? Compare the rule of 72 with the exact answer.
+HINT1: The rule of 72 says rate $\approx72/5$.
+HINT2: Exact: $2^{1/5}-1$.
+HINT3: $2^{0.2}=e^{0.1386}$.
+ANSWER: About 14.9% (rule gives 14.4%)
+SOLUTION: Rule: $72/5=14.4\%$. Exact: $2^{0.2}-1=0.1487$. The rule underestimates a bit for high rates.
+
+---
+
+TITLE: Longest streak in 100 coin flips
+TOPIC: Fermi & Mental Math
+LEVEL: 4
+STYLE: Classic
+Q: Estimate the length of the longest run of identical heads in 100 fair flips.
+HINT1: A run of length $k$ starts at a given position with probability about $2^{-k}$.
+HINT2: There are about 50 starting positions that follow a tail, so expect $\approx50\cdot2^{-k}\ge1$ up to $k\approx\log_2 50\approx5.6$.
+HINT3: The exact expectation, obtained by dynamic programming or simulation, is just under 6.
+ANSWER: About 6 (simulated $5.995$)
+SOLUTION: The heuristic: a run of heads of length $k$ begins after a tail at $\approx50$ places with probability $2^{-k}$ each, so the expected number is $50\cdot2^{-k}$, which equals 1 around $k=5.6$. Adding a small correction gives about 6; exact computation or $10^5$ simulations give $5.995$. A human faking a coin sequence rarely goes above 4.
+
+---
+
+TITLE: Ticks in a daily move
+TOPIC: Fermi & Mental Math
+LEVEL: 2
+STYLE: Trading
+Q: A stock priced at 50 USD has a daily volatility of 1%, and the tick size is one cent. About how many ticks is a one-standard-deviation daily move?
+HINT1: Compute the move in currency first.
+HINT2: 1% of 50 is 0.50.
+HINT3: Divide by the tick size.
+ANSWER: About 50 ticks
+SOLUTION: $1\%\cdot50=0.50$ USD, which is 50 ticks of one cent. On small intraday horizons the move is much smaller; over one minute it is about $50/\sqrt{390}\approx2.5$ ticks.
+
+---
+
+TITLE: Typical distance of a random walk
+TOPIC: Fermi & Mental Math
+LEVEL: 3
+STYLE: Fermi
+Q: After 100 steps of a symmetric $\pm1$ random walk, what is the expected absolute position $E|S_{100}|$ approximately?
+HINT1: The standard deviation is 10.
+HINT2: For a normal variable $E|Z|=\sqrt{2/\pi}\approx0.8$.
+HINT3: Multiply.
+ANSWER: About 8 ($\sqrt{200/\pi}=7.98$)
+SOLUTION: $S_{100}$ is approximately $N(0,100)$ and $E|\sigma Z|=\sigma\sqrt{2/\pi}=10\cdot0.7979=7.98$. The exact value is $7.96$.
+
+---
+
+TITLE: Quiet milliseconds
+TOPIC: Fermi & Mental Math
+LEVEL: 2
+STYLE: Trading
+Q: Trades in a stock arrive as a Poisson process at 20 per second. What fraction of 100 ms windows contain no trade?
+HINT1: The expected count per window is $20\cdot0.1=2$.
+HINT2: For a Poisson variable $P(0)=e^{-\mu}$.
+HINT3: $e^{-2}\approx0.135$.
+ANSWER: About 13.5%
+SOLUTION: The mean is 2, so $P(N=0)=e^{-2}=0.1353$. Quiet windows are therefore common even when average activity looks busy.
+
+---
+
+TITLE: Volatility drag
+TOPIC: Fermi & Mental Math
+LEVEL: 2
+STYLE: Fermi
+Q: An asset has an arithmetic expected return of 8% a year and volatility of 20%. About what is the long-run compound (geometric) growth rate? And what happens after +50% followed by -50%?
+HINT1: The log growth rate is $\mu-\sigma^2/2$.
+HINT2: $\sigma^2/2=0.04/2$.
+HINT3: For the second part just multiply $1.5\cdot0.5$.
+ANSWER: About 6% a year; $+50\%$ then $-50\%$ leaves $0.75$ (a 25% loss)
+SOLUTION: $\mu-\sigma^2/2=8\%-2\%=6\%$. For the two-step example, $1.5\cdot0.5=0.75$, so the geometric mean per step is $\sqrt{0.75}=0.866$, a $-13.4\%$ per step drag even though the arithmetic mean is zero.
+
+---
+
+TITLE: A five-sigma day
+TOPIC: Fermi & Mental Math
+LEVEL: 4
+STYLE: Trading
+Q: If daily returns were exactly normal, how often would you expect a move of 5 standard deviations or more down in 40 years (about 10,080 trading days)?
+HINT1: The one-sided tail beyond 5 is about $2.9\times10^{-7}$.
+HINT2: Multiply by the number of days.
+HINT3: Compare the result with 1.
+ANSWER: About 0.003 events, i.e. once in roughly 350 forty-year careers
+SOLUTION: $1-\Phi(5)=2.87\times10^{-7}$ and $10{,}080\cdot2.87\times10^{-7}=0.0029$. So a normal model says never; in reality 5-sigma days occur every few years, a sign of fat tails.
+
+---
+
+TITLE: Thirty heads in a row
+TOPIC: Fermi & Mental Math
+LEVEL: 1
+STYLE: Warm-up
+Q: Estimate the probability of 30 heads in a row using $2^{10}\approx10^3$.
+HINT1: $2^{30}=(2^{10})^3$.
+HINT2: $(10^3)^3=10^9$.
+HINT3: Invert.
+ANSWER: About $10^{-9}$ (exactly $9.3\times10^{-10}$)
+SOLUTION: $2^{30}=1{,}073{,}741{,}824\approx10^9$, so the probability is $2^{-30}\approx9.3\times10^{-10}$. Trading firms run billions of events a day, so 1-in-a-billion events do happen.
+
+---
+
+TITLE: Years to grow tenfold
+TOPIC: Fermi & Mental Math
+LEVEL: 2
+STYLE: Fermi
+Q: How many years does it take to multiply your capital by 10 at 8% a year? Use $\ln10\approx2.303$ and $\ln1.08\approx0.077$.
+HINT1: Solve $1.08^T=10$.
+HINT2: $T=\ln10/\ln1.08$.
+HINT3: $2.303/0.077$.
+ANSWER: About 30 years ($29.9$)
+SOLUTION: $T=2.303/0.077=29.9$. Cross-check with the rule of 72: doubling takes 9 years, so $3.32$ doublings take $\approx30$ years.
+
+---
+
+TITLE: Coupon collector with 100 coupons
+TOPIC: Fermi & Mental Math
+LEVEL: 4
+STYLE: Classic
+Q: Estimate the expected number of draws needed to see all 100 distinct items when each draw is uniform among the 100.
+HINT1: The wait for the $k$-th new item is geometric.
+HINT2: The total is $100\,H_{100}$ with $H_n=1+\tfrac12+\dots+\tfrac1n$.
+HINT3: Use $H_n\approx\ln n+0.5772$.
+ANSWER: About 519 draws
+SOLUTION: $E=\sum_{j=1}^{100}\frac{100}{j}=100H_{100}$ and $H_{100}\approx\ln100+0.5772=4.605+0.577=5.182$ (exact $5.1874$). So $E\approx519$. The last few items dominate: the last one alone takes 100 draws on average.
+
+---
+
+TITLE: Empty price levels
+TOPIC: Fermi & Mental Math
+LEVEL: 2
+STYLE: Trading
+Q: 1000 orders are placed independently and uniformly at random on 1000 price levels. About how many levels receive no order?
+HINT1: Each level is empty with probability $(1-1/1000)^{1000}$.
+HINT2: That is close to $e^{-1}$.
+HINT3: Multiply by 1000.
+ANSWER: About 368 levels
+SOLUTION: By linearity, expected empty levels $=1000\cdot(0.999)^{1000}=367.7\approx1000/e=368$. Random placement leaves over a third of levels empty.

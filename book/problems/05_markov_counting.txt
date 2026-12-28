@@ -1,0 +1,733 @@
+TITLE: Bull and bear stationary mix
+TOPIC: Markov Chains
+LEVEL: 1
+STYLE: Warm-up
+Q: A market regime is modelled as a two-state Markov chain. If today is **bull**, tomorrow is bear with probability $0.1$ (else bull). If today is **bear**, tomorrow is bull with probability $0.3$ (else bear). In the long run, what fraction of days are bull days?
+HINT1: In the long run the probability of being in each state stops changing from one day to the next.
+HINT2: Flow into bull must equal flow out of bull in equilibrium.
+HINT3: Solve $\pi_B \cdot 0.1 = \pi_R \cdot 0.3$ together with $\pi_B+\pi_R=1$.
+ANSWER: $3/4$
+SOLUTION: Let $\pi_B,\pi_R$ be the long-run bull and bear fractions. Balance across the cut between the two states gives
+$$\pi_B\cdot 0.1=\pi_R\cdot 0.3 \;\Rightarrow\; \pi_B = 3\pi_R.$$
+With $\pi_B+\pi_R=1$ we get $\pi_R=1/4$ and $\pi_B=3/4$. So $75\%$ of days are bull days.
+---
+TITLE: How long does a bull run last?
+TOPIC: Markov Chains
+LEVEL: 1
+STYLE: Warm-up
+Q: In a regime model, a bull day is followed by another bull day with probability $0.95$. What is the expected length of a bull streak, and what is the probability that a streak lasts at least $30$ days?
+HINT1: A streak ends the first time the chain leaves the bull state.
+HINT2: Streak length is geometric with success (exit) probability $0.05$.
+ANSWER: Mean $20$ days; $0.95^{29}\approx 0.226$
+SOLUTION: Each day the streak continues with probability $0.95$ and ends with probability $0.05$, so the length $L$ is geometric: $P(L=k)=0.95^{k-1}\cdot 0.05$ and $E[L]=1/0.05=20$ days.
+To last at least $30$ days the chain must stay bull for $29$ consecutive transitions after the first bull day: $P(L\ge 30)=0.95^{29}\approx 0.2259$.
+---
+TITLE: Three regimes: calm, trending, crisis
+TOPIC: Markov Chains
+LEVEL: 2
+STYLE: Quant research
+Q: A volatility regime has three states: **Calm** (C), **Trending** (T), **Crisis** (X). Rows give today's state, columns tomorrow's state:
+
+C: $(0.8,\,0.1,\,0.1)$
+
+T: $(0.2,\,0.6,\,0.2)$
+
+X: $(0.1,\,0.3,\,0.6)$
+
+Find the stationary distribution.
+HINT1: Solve $\pi P=\pi$ together with $\sum \pi_i=1$.
+HINT2: Write the three balance equations, one of them is redundant.
+HINT3: Use the equation for Calm: $0.2\pi_C = 0.2\pi_T+0.1\pi_X$.
+ANSWER: $\pi=(10/23,\,7/23,\,6/23)\approx(0.435,\,0.304,\,0.261)$
+SOLUTION: Balance for each state (inflow = outflow):
+$$0.2\pi_C=0.2\pi_T+0.1\pi_X,\qquad 0.4\pi_T=0.1\pi_C+0.3\pi_X,\qquad 0.4\pi_X=0.1\pi_C+0.2\pi_T.$$
+From the first, $\pi_C=\pi_T+0.5\pi_X$. Substituting into the third: $0.4\pi_X=0.1\pi_T+0.05\pi_X+0.2\pi_T$, so $0.35\pi_X=0.3\pi_T$, i.e. $\pi_X=\tfrac67\pi_T$. Then $\pi_C=\pi_T(1+\tfrac37)=\tfrac{10}{7}\pi_T$. Normalising: $\pi_T(\tfrac{10}{7}+1+\tfrac67)=\tfrac{23}{7}\pi_T=1$, so $\pi_T=7/23$.
+---
+TITLE: Bull today, bull in three days
+TOPIC: Markov Chains
+LEVEL: 2
+STYLE: Quant research
+Q: Bull stays bull with probability $0.9$; bear turns bull with probability $0.3$. Today is bull. What is the probability that the market is bull exactly $3$ days from now?
+HINT1: You could multiply the matrix three times, but there is a shortcut for two states.
+HINT2: A two-state chain has eigenvalues $1$ and $1-a-b$.
+HINT3: $P^n(B\to B)=\pi_B+\pi_R\lambda^n$ with $\lambda=1-0.1-0.3$.
+ANSWER: $201/250=0.804$
+SOLUTION: The eigenvalues are $1$ and $\lambda=1-0.1-0.3=0.6$. The stationary probability of bull is $\pi_B=0.75$, and starting from bull the deviation decays like $\lambda^n$:
+$$P^n(B\to B)=\pi_B+\pi_R\lambda^n=0.75+0.25\cdot 0.6^3=0.75+0.054=0.804.$$
+Check with $n=1$: $0.75+0.25\cdot0.6=0.9$. Correct.
+---
+TITLE: Waiting for HH
+TOPIC: Markov Chains
+LEVEL: 2
+STYLE: Classic
+Q: You flip a fair coin repeatedly. What is the expected number of flips until you first see two heads in a row?
+HINT1: Track how many consecutive heads you currently have: state 0 or state 1.
+HINT2: Write $E_0$ and $E_1$ for the expected remaining flips from each state.
+HINT3: $E_1 = 1+\tfrac12 E_0$ and $E_0 = 1+\tfrac12E_1+\tfrac12E_0$.
+ANSWER: $6$
+SOLUTION: Let $E_k$ be the expected number of further flips given the current run of heads has length $k$.
+$$E_0=1+\tfrac12E_1+\tfrac12E_0,\qquad E_1=1+\tfrac12\cdot 0+\tfrac12E_0.$$
+The second gives $E_1=1+\tfrac12E_0$. Substituting: $\tfrac12E_0=1+\tfrac12+\tfrac14E_0$, so $E_0=6$.
+---
+TITLE: Waiting for HTH
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Classic
+Q: Flip a fair coin until the pattern HTH first appears. What is the expected number of flips?
+HINT1: Use states for the longest suffix that matches a prefix of HTH: none, H, HT.
+HINT2: From HT, a tail sends you back to the start (no suffix of HTT matches), but from H a head keeps you in H.
+HINT3: Alternatively, an overlap argument gives $2^3+2^1$.
+ANSWER: $10$
+SOLUTION: States: $0$ (no progress), $1$ (suffix H), $2$ (suffix HT).
+$$E_0=1+\tfrac12E_1+\tfrac12E_0,\quad E_1=1+\tfrac12E_1+\tfrac12E_2,\quad E_2=1+\tfrac12\cdot0+\tfrac12E_0.$$
+From the first, $E_0=2+E_1$. The second gives $E_1=2+E_2$, and the third $E_2=1+\tfrac12E_0$. Hence $E_0=4+E_2=5+\tfrac12E_0$, so $E_0=10$.
+Shortcut: the expectation is the sum of $2^k$ over every $k$ for which the length-$k$ prefix equals the length-$k$ suffix: $k=1$ (H) and $k=3$ give $2+8=10$.
+---
+TITLE: HHT versus HTH
+TOPIC: Markov Chains
+LEVEL: 3
+STYLE: Brainteaser
+Q: Alice bets that HHT will appear before HTH in a sequence of fair coin flips; Bob bets on HTH first. What is the probability Alice wins?
+HINT1: Track the relevant suffix of the flips so far: empty, H, HH, HT.
+HINT2: Once you hold HH, HHT is inevitable unless... think: can HH be destroyed?
+HINT3: From HH you can only wait for T, so Alice wins with certainty from HH.
+ANSWER: $2/3$
+SOLUTION: Let $s,x,z$ be Alice's win probabilities from the empty state, from suffix H, and from suffix HT. From suffix HH Alice wins surely (more heads keep HH, the first tail completes HHT).
+$$s=\tfrac12x+\tfrac12s\Rightarrow s=x,\qquad x=\tfrac12\cdot1+\tfrac12z,\qquad z=\tfrac12\cdot0+\tfrac12s$$
+(from HT a head completes HTH so Bob wins; a tail restarts). So $x=\tfrac12+\tfrac14x$ and $x=2/3$.
+---
+TITLE: THH beats HHT
+TOPIC: Markov Chains
+LEVEL: 5
+STYLE: Brainteaser
+Q: Flip a fair coin repeatedly. What is the probability that THH appears before HHT?
+HINT1: Ask when HHT can possibly occur first.
+HINT2: Look at the flip just before the first occurrence of HH.
+HINT3: HHT wins only if the first two flips are HH.
+ANSWER: $3/4$
+SOLUTION: Look at the first moment the pattern HH appears. If it occupies flips 1 and 2, then HHT wins (it needs only the next tail, and THH cannot appear first since it needs a T before HH). This has probability $1/4$.
+Otherwise the HH is preceded by a flip, and that flip must be T (a preceding H would have formed an earlier HH). So THH was just completed, before any HHT could finish. Hence THH wins with probability $1-\tfrac14=\tfrac34$.
+---
+TITLE: Cleaning up a symmetric walk
+TOPIC: Markov Chains
+LEVEL: 2
+STYLE: Classic
+Q: A player starts with $2$ units and plays fair $\pm1$ rounds until they hold either $0$ or $5$. What is the expected number of rounds?
+HINT1: Let $D_k$ be the expected duration from wealth $k$.
+HINT2: $D_k = 1+\tfrac12(D_{k-1}+D_{k+1})$ with $D_0=D_5=0$.
+HINT3: The solution is quadratic in $k$.
+ANSWER: $6$
+SOLUTION: The recursion $D_k=1+\tfrac12D_{k-1}+\tfrac12D_{k+1}$ means the second difference of $D$ is $-2$, so $D_k=-k^2+ck$. The boundary $D_5=0$ gives $c=5$, so $D_k=k(5-k)$. At $k=2$: $2\cdot3=6$.
+---
+TITLE: Biased ruin with an edge
+TOPIC: Markov Chains
+LEVEL: 5
+STYLE: Market making
+Q: A trader holds $4$ lots and each round gains $1$ lot with probability $0.6$, loses $1$ with probability $0.4$. They stop on hitting $0$ (ruin) or $10$ lots. Find the probability of hitting $10$ and the expected number of rounds.
+HINT1: With $r=q/p=2/3$, the hitting probability is built from powers $r^k$.
+HINT2: $P_k=\dfrac{1-r^k}{1-r^N}$.
+HINT3: For duration use $D_k=\dfrac{k-N\,P_k}{q-p}$.
+ANSWER: $P=\dfrac{9477}{11605}\approx0.8166$; duration $\dfrac{48350}{2321}\approx20.83$
+SOLUTION: With $p=0.6,q=0.4,r=2/3,N=10,k=4$:
+$$P_4=\frac{1-(2/3)^4}{1-(2/3)^{10}}=\frac{9477}{11605}\approx0.8166.$$
+The duration solves $D_k=1+pD_{k+1}+qD_{k-1}$ with $D_0=D_N=0$. Wald's identity (the position drifts by $p-q=0.2$ per round) gives $E[S_T]-4=0.2\,E[T]$, and $E[S_T]=10P_4$. Hence
+$$E[T]=\frac{10P_4-4}{0.2}\approx\frac{8.166-4}{0.2}=\frac{48350}{2321}\approx20.83.$$
+---
+TITLE: Opposite corner of a hexagon
+TOPIC: Markov Chains
+LEVEL: 2
+STYLE: Warm-up
+Q: A token sits on a vertex of a regular hexagon and each step moves to a uniformly random neighbouring vertex. What is the expected number of steps to reach the opposite vertex?
+HINT1: Unfold the cycle: distance to the target and its reflection.
+HINT2: The walk on distance from the start is a symmetric walk absorbed at $0$ and $6$.
+ANSWER: $9$
+SOLUTION: Cut the hexagon at the start vertex and its opposite. The position along the cycle is a symmetric $\pm1$ walk on $\{0,\dots,6\}$ started at $3$ and absorbed at $0$ or $6$ (the same vertex, i.e. the opposite one). Expected duration $=k(N-k)=3\cdot3=9$.
+---
+TITLE: The drunk bug on a cube
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Brainteaser
+Q: A bug sits at a corner of a cube and each step walks along a uniformly random edge. Expected steps to reach the diagonally opposite corner?
+HINT1: Group corners by distance from the target: $3,2,1,0$.
+HINT2: From distance $1$: one neighbour at distance $0$, two at distance $2$.
+HINT3: From distance $2$: two neighbours at distance $1$, one at distance $3$.
+ANSWER: $10$
+SOLUTION: Let $h_d$ be the expected time from distance $d$.
+$$h_3=1+h_2,\quad h_2=1+\tfrac23h_1+\tfrac13h_3,\quad h_1=1+\tfrac23h_2.$$
+Substituting $h_3$: $h_2=1+\tfrac23h_1+\tfrac13+\tfrac13h_2$, so $\tfrac23h_2=\tfrac43+\tfrac23h_1$, i.e. $h_2=2+h_1$. Then $h_1=1+\tfrac23(2+h_1)$, so $\tfrac13h_1=\tfrac73$, $h_1=7$, $h_2=9$, $h_3=10$.
+---
+TITLE: King on the corner
+TOPIC: Markov Chains
+LEVEL: 3
+STYLE: Brainteaser
+Q: A king on an empty $8\times8$ chessboard moves to a uniformly random legal neighbouring square each step. Starting in a corner, what is the expected number of steps until it first returns to that corner?
+HINT1: A random walk on an undirected graph has stationary probability proportional to degree.
+HINT2: Expected return time to $v$ is $1/\pi_v$.
+HINT3: Sum the degrees: corners $3$, edges $5$, interior $8$.
+ANSWER: $140$
+SOLUTION: Total degree: $4$ corners $\times3$, $24$ edge squares $\times5$, $36$ interior squares $\times8$: $12+120+288=420$. So $\pi_{\text{corner}}=3/420$ and the expected return time is $420/3=140$.
+---
+TITLE: Reflecting walk to the wall
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Classic
+Q: A particle on $\{0,1,\dots,5\}$ moves $\pm1$ with probability $\tfrac12$ each from $1,\dots,4$; from $0$ it always steps to $1$. Expected number of steps to reach $5$ starting from $0$?
+HINT1: Let $m_k$ be the expected time to go from $k$ to $k+1$.
+HINT2: $m_0=1$ and $m_k=1+\tfrac12(m_{k-1}+m_k)$ after returning.
+HINT3: This gives $m_k=m_{k-1}+2$, so the times are odd numbers.
+ANSWER: $25$
+SOLUTION: Let $m_k$ be the expected time to step from $k$ up to $k+1$. Then $m_0=1$. For $k\ge1$: with probability $\tfrac12$ we move up (1 step), else we go down and must climb $k-1\to k$ then $k\to k+1$ again: $m_k=1+\tfrac12(m_{k-1}+m_k)$, so $m_k=2+m_{k-1}$. Thus $m_k=2k+1$, and the total is $\sum_{k=0}^{4}(2k+1)=25=5^2$.
+---
+TITLE: Lollipop triangle
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Classic
+Q: A graph has vertices A, B, C, D with edges AB, AC, BC, CD. A walker moves to a uniformly random neighbour each step. Starting at A, what is the expected time to first reach D? What is the long-run fraction of time spent at D?
+HINT1: A and B are symmetric.
+HINT2: Write $h_A=1+\tfrac12h_B+\tfrac12h_C$ and $h_C=1+\tfrac13h_A+\tfrac13h_B$.
+HINT3: Stationary probability is degree over $2|E|=8$.
+ANSWER: $9$ steps; $1/8$
+SOLUTION: By symmetry $h_A=h_B$. Then $h_A=1+\tfrac12h_A+\tfrac12h_C\Rightarrow h_A=2+h_C$, and $h_C=1+\tfrac23h_A$ (with prob $\tfrac13$ we hit D). So $h_A=3+\tfrac23h_A\Rightarrow h_A=9$.
+The stationary distribution is proportional to degrees $(2,2,3,1)$ over $8$, so D occupies $1/8$ of the time (return time to D equals $8$).
+---
+TITLE: Cover time of the tetrahedron
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Brainteaser
+Q: A walker moves on the complete graph $K_4$ (four vertices, every pair joined), choosing a uniformly random other vertex each step. Starting at one vertex, what is the expected number of steps until all four vertices have been visited?
+HINT1: This is a coupon-collector structure with a twist.
+HINT2: Once you have visited $j$ vertices, the chance a step reaches a new one is $(4-j)/3$.
+ANSWER: $11/2=5.5$
+SOLUTION: After visiting $j$ distinct vertices (the walker is on one of them), a step goes to a new vertex with probability $(4-j)/3$. Waiting times are geometric with means $3/(4-j)$ for $j=1,2,3$:
+$$E=\tfrac33+\tfrac32+\tfrac31=1+1.5+3=5.5.$$
+A $10^6$-trial simulation gave $5.497$.
+---
+TITLE: Ehrenfest urn and its return time
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Quant research
+Q: Four balls are split between two urns. Each step, pick one of the four balls uniformly and move it to the other urn. Let $X$ be the number of balls in urn 1. Find the stationary distribution and the expected time to return to the state where urn 1 is empty.
+HINT1: Think of each ball independently being in urn 1 or 2.
+HINT2: The stationary law is Binomial$(4,\tfrac12)$.
+HINT3: Return time is $1/\pi_0$.
+ANSWER: $\pi_k=\binom4k/16$; return time $16$
+SOLUTION: Encode the state as the vector of urn labels for the four balls; each step flips a uniformly random coordinate. That chain is a random walk on the hypercube, doubly stochastic, so uniform over the $16$ vectors is stationary. Projecting to counts gives $\pi_k=\binom4k/16=(1,4,6,4,1)/16$. The state $0$ has $\pi_0=1/16$, so the expected return time is $16$.
+---
+TITLE: Page ranks of a tiny web
+TOPIC: Markov Chains
+LEVEL: 3
+STYLE: Quant research
+Q: Three pages: A links to B and C; B links to C; C links to A. A surfer follows a uniformly random outgoing link each step (no teleportation). Find the stationary distribution (PageRank).
+HINT1: Write $\pi_A=\pi_C$ from the link structure.
+HINT2: Page C receives half of A's mass and all of B's.
+ANSWER: $(2/5,\,1/5,\,2/5)$
+SOLUTION: Inflow equations: $\pi_A=\pi_C$ (only C links to A), $\pi_B=\tfrac12\pi_A$ (A sends half its mass to B), $\pi_C=\tfrac12\pi_A+\pi_B$. With $\pi_A=\pi_C=t$: $\pi_B=t/2$, total $2.5t=1$, so $t=2/5$ and $\pi=(0.4,0.2,0.4)$.
+---
+TITLE: PageRank with damping and a dangling newcomer
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Quant research
+Q: Four pages: A links to B,C; B links to C; C links to A; D links to C and nobody links to D. A surfer with probability $0.85$ follows a random link and with probability $0.15$ jumps to a uniformly random page of the four. Find the stationary distribution.
+HINT1: Which page receives only teleportation mass?
+HINT2: $\pi_D=0.15/4$.
+HINT3: Write inflow equations for A, B, C with $\pi_D$ known; the system is $3\times3$.
+ANSWER: $\pi\approx(0.3725,\,0.1958,\,0.3941,\,0.0375)$
+SOLUTION: Nobody links to D so $\pi_D=0.15/4=0.0375$. Let $c=0.0375$ be the teleport share. Then
+$$\pi_A=c+0.85\pi_C,\quad \pi_B=c+0.85\cdot\tfrac12\pi_A,\quad \pi_C=c+0.85\left(\tfrac12\pi_A+\pi_B+\pi_D\right).$$
+Substituting and normalising gives $\pi_A=659/1769\approx0.3725$, $\pi_B\approx0.1958$, $\pi_C\approx0.3941$. (Exact solve and an eigenvector computation agree.)
+---
+TITLE: Cyclic drift is not reversible
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Quant research
+Q: A chain on three states $1,2,3$ moves $i\to i+1\pmod 3$ with probability $0.7$ and $i\to i-1$ with probability $0.3$. Find its stationary distribution and decide whether it is reversible.
+HINT1: Check whether the matrix is doubly stochastic.
+HINT2: Reversibility requires $\pi_iP_{ij}=\pi_jP_{ji}$ for all pairs.
+HINT3: Compare $P_{12}$ with $P_{21}$ under a uniform $\pi$.
+ANSWER: Stationary $(1/3,1/3,1/3)$; not reversible
+SOLUTION: Each column sums to $0.7+0.3=1$, so the chain is doubly stochastic and uniform is stationary. Detailed balance would need $\pi_1P_{12}=\pi_2P_{21}$, i.e. $0.7=0.3$ with $\pi$ uniform, false. Equivalently Kolmogorov's cycle criterion fails: the product around the cycle forward is $0.7^3=0.343$ versus $0.3^3=0.027$ backward.
+---
+TITLE: Reflected inventory chain
+TOPIC: Markov Chains
+LEVEL: 3
+STYLE: Market making
+Q: A market maker's inventory lives in $\{-2,-1,0,1,2\}$. Each step it rises by one with probability $0.4$ and falls by one with probability $0.6$; at a limit, a move that would exceed it is rejected (inventory stays). Find the stationary distribution and the fraction of time spent at $-2$.
+HINT1: This is a birth-death chain, so it is reversible.
+HINT2: Detailed balance across each edge: $\pi_{i+1}=\pi_i\cdot 0.4/0.6$.
+HINT3: Mass decays by a factor $2/3$ with each step up, so the lowest inventory is the most likely.
+ANSWER: $\pi=(81,54,36,24,16)/211$ for inventories $(-2,\dots,2)$; $81/211\approx0.384$
+SOLUTION: Detailed balance across the edge between $i$ and $i+1$: $\pi_i\cdot0.4=\pi_{i+1}\cdot0.6$, so $\pi_{i+1}=\tfrac23\pi_i$. Rejected moves at the ends are self-loops and do not affect balance. Weights from $-2$ upward: $1,\tfrac23,\tfrac49,\tfrac8{27},\tfrac{16}{81}$; multiplying by $81$ gives $81,54,36,24,16$ with sum $211$. The inventory sits at $-2$ for $81/211\approx38.4\%$ of the time.
+---
+TITLE: Momentum with two days of memory
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Quant research
+Q: Daily direction depends on the last two days: after (up, up) the next day is up with probability $0.7$; after (down, up) $0.55$; after (up, down) $0.5$; after (down, down) $0.35$. Pairs are written (yesterday, today). Find the long-run probability that a day is up.
+HINT1: Use the four pair-states as a Markov chain.
+HINT2: A day is up if the pair's second entry is U.
+HINT3: Solve the $4\times4$ stationary system; UU and DU have mass summing to $P(\text{up})$.
+ANSWER: $7/13\approx0.538$
+SOLUTION: States $UU,DU,UD,DD$. Transitions: $UU\to UU\,(0.7),UD\,(0.3)$; $DU\to UU\,(0.55),UD\,(0.45)$; $UD\to DU\,(0.5),DD\,(0.5)$; $DD\to DU\,(0.35),DD\,(0.65)$. The stationary solution is $\pi=(77,42,42,60)/221$ for $(UU,DU,UD,DD)$. A day is up in states $UU$ and $DU$: $(77+42)/221=119/221=7/13\approx0.538$. Note $\pi_{DU}=\pi_{UD}$, as it must since up-to-down and down-to-up switches alternate.
+---
+TITLE: Four-cycle walk and periodicity
+TOPIC: Markov Chains
+LEVEL: 2
+STYLE: Brainteaser
+Q: A walker on a square (4-cycle) moves to a uniformly random neighbour each step, starting at vertex $0$. Does $P(X_n=0)$ converge as $n\to\infty$? What changes if the walker instead stays put with probability $\tfrac12$ each step?
+HINT1: Colour the vertices alternately black and white.
+HINT2: After $n$ steps, what colour must you be on?
+ANSWER: No limit (it is $0$ for odd $n$ and tends to $1/2$ along even $n$); the lazy walk converges to $1/4$
+SOLUTION: The graph is bipartite: after an odd number of steps the walker is on an odd vertex, so $P(X_{2m+1}=0)=0$ while $P(X_{2m}=0)\to\tfrac12$. The chain has period $2$ and no limit, although the stationary distribution (uniform, $\tfrac14$) exists. Laziness adds self-loops, which makes the chain aperiodic, so the distribution converges to uniform and $P(X_n=0)\to\tfrac14$.
+---
+TITLE: Speed of forgetting
+TOPIC: Markov Chains
+LEVEL: 3
+STYLE: Quant research
+Q: For the two-state chain with bull to bear probability $0.1$ and bear to bull $0.3$, started in bull, how many days until the total variation distance to the stationary law falls below $0.001$?
+HINT1: The distance decays like $|\lambda_2|^n$.
+HINT2: Total variation is half the sum of absolute differences between probabilities.
+HINT3: $\text{TV}_n=\tfrac14(0.6)^n$.
+ANSWER: $11$ days
+SOLUTION: Starting from bull, $P^n(B,\cdot)=(\tfrac34+\tfrac14\lambda^n,\;\tfrac14-\tfrac14\lambda^n)$ with $\lambda=0.6$. The distance is $\text{TV}_n=\tfrac14(0.6)^n$. We need $0.6^n\lt0.004$, i.e. $n\gt\ln250/\ln(1/0.6)\approx10.81$. So $n=11$: $\tfrac14\cdot0.6^{11}\approx0.0009$, while $n=10$ gives $0.0015$.
+---
+TITLE: Bankruptcy of a credit rating
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Quant research
+Q: Yearly rating moves: from A: stay $0.90$, to B $0.08$, to C $0.01$, default $0.01$. From B: to A $0.05$, stay $0.85$, to C $0.07$, default $0.03$. From C: to B $0.10$, stay $0.70$, default $0.20$. Default is absorbing. Starting from A, what is the expected number of years until default?
+HINT1: Let $t_A,t_B,t_C$ be expected times to default.
+HINT2: $t_i=1+\sum_j P_{ij}t_j$ over non-default states.
+HINT3: Eliminate step by step: from C, $t_C=1+0.1t_B+0.7t_C$.
+ANSWER: $1402/51\approx27.5$ years
+SOLUTION: The system
+$$0.1t_A=1+0.08t_B+0.01t_C,\quad 0.15t_B=1+0.05t_A+0.07t_C,\quad 0.3t_C=1+0.1t_B$$
+gives $t_C=\tfrac{10+t_B}{3}$. Then $0.15t_B=1+0.05t_A+0.07\cdot\tfrac{10+t_B}{3}$, which yields $t_B=\tfrac{350}{17}\approx20.6$, $t_C=\tfrac{520}{51}\approx10.2$ and $t_A=\tfrac{1402}{51}\approx27.5$ years (exact rational solve).
+---
+TITLE: Fundamental matrix in a nutshell
+TOPIC: Markov Chains
+LEVEL: 4
+STYLE: Classic
+Q: Two transient states $1,2$ move to each other or stay: from either state, stay with probability $\tfrac12$, go to the other transient state with probability $\tfrac14$, and get absorbed with probability $\tfrac14$. Starting at state $1$, find the expected number of visits to state $2$ (counting time $0$) before absorption, and the expected absorption time.
+HINT1: The fundamental matrix is $N=(I-Q)^{-1}$.
+HINT2: $Q=\begin{pmatrix}1/2&1/4\\1/4&1/2\end{pmatrix}$.
+HINT3: Row sums of $N$ give expected absorption times.
+ANSWER: $4/3$ visits to state $2$; absorption time $4$
+SOLUTION: $I-Q=\begin{pmatrix}1/2&-1/4\\-1/4&1/2\end{pmatrix}$ with determinant $\tfrac14-\tfrac1{16}=\tfrac3{16}$. Hence
+$$N=\frac{16}{3}\begin{pmatrix}1/2&1/4\\1/4&1/2\end{pmatrix}=\begin{pmatrix}8/3&4/3\\4/3&8/3\end{pmatrix}.$$
+$N_{12}=4/3$ is the expected number of visits to $2$ from $1$. The expected absorption time is the row sum $8/3+4/3=4$ (consistent with a $\tfrac14$ absorption chance per step).
+---
+TITLE: Collecting all six faces
+TOPIC: Markov Chains
+LEVEL: 2
+STYLE: Classic
+Q: Roll a fair die until every face has appeared at least once. What is the expected number of rolls?
+HINT1: Treat the number of distinct faces seen so far as the chain's state.
+HINT2: From state $k$, a new face appears with probability $(6-k)/6$.
+ANSWER: $14.7=147/10$
+SOLUTION: The waiting time at state $k$ is geometric with mean $6/(6-k)$. Summing over $k=0..5$:
+$$E=6\left(\tfrac16+\tfrac15+\tfrac14+\tfrac13+\tfrac12+1\right)=6H_6=14.7.$$
+---
+TITLE: Top-to-random shuffle with five cards
+TOPIC: Markov Chains
+LEVEL: 5
+STYLE: Quant research
+Q: A deck of $5$ cards is shuffled by repeatedly taking the top card and inserting it at a uniformly random one of the $5$ positions. Let $T$ be the number of shuffles until the card that started at the bottom has been moved (i.e. it was on top and got inserted). Find $E[T]$ and generalise to $n$ cards.
+HINT1: Follow the original bottom card as it rises.
+HINT2: If $k$ cards are below it, the top card lands below it with probability $(k+1)/n$.
+HINT3: Sum the geometric waiting times, then add one for the final move.
+ANSWER: $137/12\approx11.42$; in general $nH_{n-1}+1=nH_n$
+SOLUTION: The bottom card rises by one place exactly when the inserted top card lands below it. With $k$ cards below it there are $k+1$ such slots, so the wait is geometric with mean $n/(k+1)$, for $k=0,\dots,n-2$. After it reaches the top, one more shuffle moves it:
+$$E[T]=\sum_{k=0}^{n-2}\frac{n}{k+1}+1=nH_{n-1}+1=nH_n.$$
+For $n=5$: $5\cdot\tfrac{137}{60}=\tfrac{137}{12}\approx11.42$ (simulation: $11.414$). For $n=52$ this is $\approx236$.
+---
+TITLE: Waiting in the queue
+TOPIC: Markov Chains
+LEVEL: 2
+STYLE: Market making
+Q: Your limit order sits at the back of a queue with $2$ orders ahead of it. Each tick, the order at the front fills with probability $\tfrac12$ and leaves (everyone moves up one place). New orders keep joining behind you. What is the expected time until your order fills?
+HINT1: Only the number of orders ahead of you matters.
+HINT2: Newcomers behind you never change your position.
+ANSWER: $6$ ticks
+SOLUTION: Your order fills after three front fills in a row (the two ahead of you, then you). Each fill takes a geometric number of ticks with mean $1/(1/2)=2$, so the expected time is $3\cdot2=6$ ticks. As a chain with state $k=$ orders ahead, $E_k=2(k+1)$ and $E_2=6$.
+---
+TITLE: Waiting for three up days
+TOPIC: Markov Chains
+LEVEL: 3
+STYLE: Quant research
+Q: Each trading day is up independently with probability $0.6$. What is the expected number of days until the first run of $3$ consecutive up days is completed?
+HINT1: Track the current streak length $0,1,2$.
+HINT2: A down day resets the streak to $0$.
+HINT3: For a run of length $r$ with success probability $p$, $E=\sum_{j=1}^{r}p^{-j}$.
+ANSWER: $245/27\approx9.07$
+SOLUTION: Let $E_k$ be the expected remaining days from streak $k$: $E_0=1+0.6E_1+0.4E_0$, $E_1=1+0.6E_2+0.4E_0$, $E_2=1+0.4E_0$. Substituting upward gives $E_0=\tfrac1{0.6}+\tfrac1{0.6^2}+\tfrac1{0.6^3}=\tfrac53+\tfrac{25}9+\tfrac{125}{27}=\tfrac{245}{27}\approx9.074$.
+---
+TITLE: Anagrams of MISSISSIPPI
+TOPIC: Counting & Combinatorics
+LEVEL: 1
+STYLE: Warm-up
+Q: How many distinct arrangements of the letters of MISSISSIPPI are there?
+HINT1: If all letters were different there would be $11!$ arrangements.
+HINT2: Divide out the swaps of identical letters.
+ANSWER: $34650$
+SOLUTION: There are $1$ M, $4$ I, $4$ S and $2$ P. Hence
+$$\frac{11!}{1!\,4!\,4!\,2!}=\frac{39916800}{24\cdot24\cdot2}=34650.$$
+---
+TITLE: MISSISSIPPI with no adjacent S
+TOPIC: Counting & Combinatorics
+LEVEL: 4
+STYLE: Classic
+Q: How many arrangements of MISSISSIPPI have no two S's next to each other?
+HINT1: Arrange the non-S letters first.
+HINT2: The S's must go into distinct gaps between (and around) those letters.
+HINT3: There are $7$ non-S letters, hence $8$ gaps.
+ANSWER: $7350$
+SOLUTION: The $7$ letters M, I, I, I, I, P, P can be arranged in $\frac{7!}{4!\,2!}=105$ ways. They create $8$ gaps (including both ends); choose $4$ distinct gaps for the S's: $\binom84=70$. Total $105\cdot70=7350$. (Brute-force enumeration confirms.)
+---
+TITLE: Splitting twenty lots among four desks
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Market making
+Q: In how many ways can $20$ identical lots of risk be allocated to $4$ desks if a desk may receive $0$? And if every desk must receive at least $3$?
+HINT1: Stars and bars: lots are stars, desk boundaries are bars.
+HINT2: For the second part, first hand each desk its mandatory $3$ lots.
+ANSWER: $\binom{23}3=1771$; $\binom{11}3=165$
+SOLUTION: Non-negative solutions of $x_1+\dots+x_4=20$: $\binom{20+3}{3}=1771$. With each $x_i\ge3$, substitute $y_i=x_i-3\ge0$, giving $y_1+\dots+y_4=8$ and $\binom{8+3}{3}=165$.
+---
+TITLE: Bounded solutions by inclusion-exclusion
+TOPIC: Counting & Combinatorics
+LEVEL: 4
+STYLE: Quant research
+Q: How many integer solutions does $x_1+x_2+x_3=15$ have with $0\le x_i\le6$?
+HINT1: Count all non-negative solutions, then subtract those where some variable exceeds $6$.
+HINT2: If $x_1\ge7$ substitute $x_1=7+y_1$.
+HINT3: Two variables cannot both exceed $6$ simultaneously unless the sum is large; check.
+ANSWER: $10$
+SOLUTION: All non-negative solutions: $\binom{17}2=136$. Violating $x_1\ge7$: $y_1+x_2+x_3=8$, giving $\binom{10}2=45$, times $3$ variables $=135$. Two violations ($x_i,x_j\ge7$): remaining sum $15-14=1$, $\binom32=3$ each, times $3$ pairs $=9$. Three violations are impossible ($21\gt15$).
+$$136-135+9=10.$$
+Direct check: permutations of $(6,6,3)$ give $3$, of $(6,5,4)$ give $6$, and $(5,5,5)$ gives $1$.
+---
+TITLE: Seven mismatched coat checks
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Classic
+Q: Seven people leave their hats, and each is handed a hat at random. How many outcomes give nobody their own hat, and what is the probability?
+HINT1: Use inclusion-exclusion over the set of people who get their own hat.
+HINT2: $D_n=n!\sum_{k=0}^n(-1)^k/k!$.
+ANSWER: $D_7=1854$, probability $1854/5040\approx0.368$
+SOLUTION: $$D_7=7!\left(1-1+\tfrac1{2!}-\tfrac1{3!}+\tfrac1{4!}-\tfrac1{5!}+\tfrac1{6!}-\tfrac1{7!}\right)=5040-5040+2520-840+210-42+7-1=1854.$$
+So $P=1854/5040=0.3679\approx1/e$.
+---
+TITLE: Exactly two fixed points
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Classic
+Q: A random permutation of $6$ items is drawn. What is the probability that it has exactly $2$ fixed points?
+HINT1: Choose which two positions are fixed.
+HINT2: The other four must have no fixed points.
+ANSWER: $3/16=0.1875$
+SOLUTION: Choose the $2$ fixed positions in $\binom62=15$ ways; the other $4$ must form a derangement, $D_4=9$. Favourable permutations: $15\cdot9=135$ out of $720$, so $P=135/720=3/16$.
+---
+TITLE: A committee with at least two women
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Warm-up
+Q: From $6$ men and $4$ women, a committee of $5$ is formed. How many committees contain at least $2$ women?
+HINT1: Use the complement.
+HINT2: Subtract committees with $0$ women and with exactly $1$ woman.
+ANSWER: $186$
+SOLUTION: Total $\binom{10}5=252$. Zero women: $\binom65=6$. Exactly one woman: $4\binom64=60$. So $252-6-60=186$.
+---
+TITLE: Two feuding analysts
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Brainteaser
+Q: A team of $5$ is chosen from $10$ people, two of whom (A and B) refuse to work together. How many teams are possible?
+HINT1: Count all teams and subtract the bad ones.
+HINT2: A bad team contains both A and B plus three of the other eight.
+ANSWER: $196$
+SOLUTION: $\binom{10}5-\binom83=252-56=196$. Alternatively: teams with neither ($\binom85=56$) plus exactly one of them ($2\binom84=140$) $=196$.
+---
+TITLE: Lattice paths with a forbidden crossing
+TOPIC: Counting & Combinatorics
+LEVEL: 1
+STYLE: Warm-up
+Q: How many shortest lattice paths go from $(0,0)$ to $(6,6)$ using unit steps right or up? How many of them avoid the point $(3,3)$?
+HINT1: A path is a sequence of $6$ R's and $6$ U's.
+HINT2: Paths through $(3,3)$ split into two independent halves.
+ANSWER: $924$; $524$
+SOLUTION: Total $\binom{12}6=924$. Paths through $(3,3)$: $\binom63\cdot\binom63=400$. Avoiding it: $924-400=524$.
+---
+TITLE: Counting balanced parentheses
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Classic
+Q: How many valid sequences of $6$ pairs of parentheses exist, such as `(()())`?
+HINT1: Valid means the number of closing marks never exceeds the number of opening marks in any prefix.
+HINT2: This is a Catalan number.
+HINT3: Count all sequences with $6$ opens and $6$ closes, then use a reflection argument for the bad ones.
+ANSWER: $C_6=132$
+SOLUTION: All sequences: $\binom{12}6=924$. A bad sequence first dips to $-1$; reflecting the part up to that point shows bad sequences correspond to sequences with $7$ closes and $5$ opens: $\binom{12}5=792$. So $924-792=132=\frac1{7}\binom{12}6$.
+---
+TITLE: The ballot problem
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Classic
+Q: In an election, Alice gets $7$ votes and Bob gets $4$, counted in uniformly random order. What is the probability that Alice is strictly ahead throughout the whole count?
+HINT1: Ballot theorem.
+HINT2: The probability is $(a-b)/(a+b)$.
+ANSWER: $3/11$
+SOLUTION: By the ballot theorem, $P=\frac{a-b}{a+b}=\frac{7-4}{11}=\frac3{11}$. Counting: $\binom{11}4=330$ orders, and exactly $\tfrac{3}{11}\cdot330=90$ keep Alice strictly ahead.
+---
+TITLE: Never behind (ties allowed)
+TOPIC: Counting & Combinatorics
+LEVEL: 4
+STYLE: Quant research
+Q: With $7$ votes for Alice and $4$ for Bob in random order, what is the probability that Alice is never behind (ties allowed) during the count?
+HINT1: Count the bad orders with the reflection principle.
+HINT2: A bad order touches the level where Bob leads by one.
+HINT3: Reflect the part of the path before its first touch; count paths ending at the reflected endpoint.
+ANSWER: $1/2$
+SOLUTION: Think of Alice's votes as up-steps and Bob's as down-steps: $11$ steps ending at $+3$. A bad order touches $-1$. Reflecting the path up to its first touch of $-1$ maps bad paths bijectively to all paths from $0$ to $-5$, i.e. with $3$ up-steps and $8$ down-steps: $\binom{11}3=165$. Total orders $\binom{11}4=330$, so good orders $=330-165=165$ and $P=1/2$. (General formula: $\frac{a-b+1}{a+1}=\frac48$.)
+---
+TITLE: Order flow that never goes short
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Market making
+Q: A strategy sends $5$ buys and $5$ sells in some order, one lot each, and must never be net short at any moment. How many such orderings exist?
+HINT1: Net position is a lattice path that must stay at or above zero.
+HINT2: This is the Catalan structure again.
+ANSWER: $42$
+SOLUTION: Treat a buy as an up-step and a sell as a down-step. Valid orderings are paths from $0$ to $0$ with $10$ steps that never go below $0$: $C_5=\frac1{6}\binom{10}5=\frac{252}6=42$.
+---
+TITLE: Poker: full house
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Classic
+Q: In a $5$-card poker hand, what is the probability of a full house (three of one rank and two of another)?
+HINT1: Count hands: choose the triple rank, then the pair rank.
+HINT2: Then choose suits for each.
+ANSWER: $3744/2598960=6/4165\approx0.00144$
+SOLUTION: Triple rank: $13$ choices, suits $\binom43=4$. Pair rank: $12$ choices, suits $\binom42=6$. Hands: $13\cdot4\cdot12\cdot6=3744$ out of $\binom{52}5=2598960$, i.e. $6/4165\approx0.144\%$.
+---
+TITLE: Poker: two pair
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Classic
+Q: What is the probability that a $5$-card hand is exactly two pair (two cards of one rank, two of another, and a fifth card of a third rank)?
+HINT1: Choose the two pair-ranks as an unordered set.
+HINT2: The fifth card must avoid those two ranks.
+ANSWER: $123552/2598960=198/4165\approx0.0475$
+SOLUTION: Choose the two ranks $\binom{13}2=78$, suits for each pair $\binom42^2=36$, then the kicker: $44$ cards from the other $11$ ranks. Count $=78\cdot36\cdot44=123552$, so $P=\tfrac{123552}{2598960}\approx4.75\%$.
+---
+TITLE: Poker: flush that is not a straight
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Classic
+Q: How many $5$-card hands are flushes (all one suit) but not straight flushes, and what is their probability?
+HINT1: Count hands with all five cards in one suit.
+HINT2: Subtract the $40$ straight flushes (including royal flushes).
+ANSWER: $5108$ hands, $\approx0.001965$
+SOLUTION: Same-suit hands: $4\binom{13}5=4\cdot1287=5148$. There are $10$ straight flushes per suit (ace-low to ace-high), so $40$ overall. Hence $5148-40=5108$ and $P=5108/2598960\approx0.001965$.
+---
+TITLE: Poker: no two cards of the same rank
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Warm-up
+Q: What is the probability that all five cards in a poker hand have different ranks (straights and flushes allowed)?
+HINT1: Choose $5$ distinct ranks.
+HINT2: Each chosen rank can come in any of $4$ suits.
+ANSWER: $2112/4165\approx0.507$
+SOLUTION: Choose the ranks in $\binom{13}5=1287$ ways, each card has $4$ suit options: $4^5=1024$. Hands: $1287\cdot1024=1317888$. Probability $=1317888/2598960=2112/4165\approx0.507$.
+---
+TITLE: Seating with no two neighbours at a bar
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Brainteaser
+Q: Three friends choose seats among $12$ chairs in a row, such that no two sit next to each other. How many choices of seat sets are there, and what is the probability if they pick $3$ distinct seats uniformly at random?
+HINT1: Think of the three occupied chairs as separated by at least one empty chair.
+HINT2: Remove one empty chair between each adjacent pair to reduce to ordinary combinations.
+ANSWER: $\binom{10}3=120$ ways; probability $6/11$
+SOLUTION: Choose $3$ non-adjacent chairs from $12$ in a line: $\binom{12-3+1}{3}=\binom{10}3=120$. Total seat sets $\binom{12}3=220$. So $P=120/220=6/11\approx0.545$.
+---
+TITLE: No two adjacent on a circle
+TOPIC: Counting & Combinatorics
+LEVEL: 5
+STYLE: Quant research
+Q: Three of $12$ chairs placed around a circular table are chosen at random. How many choices have no two chosen chairs adjacent, and what is the probability?
+HINT1: Count with a fixed starting position and correct for overcounting.
+HINT2: Number of ways to pick $k$ non-adjacent seats from a circle of $n$ is $\frac n{n-k}\binom{n-k}k$.
+ANSWER: $112$; $28/55\approx0.509$
+SOLUTION: The circular formula gives $\frac{12}{9}\binom93=\frac{12}{9}\cdot84=112$. Alternatively, linear count with chair $1$ unused: $\binom{11-3+1}{3}=\binom93=84$; with chair $1$ used, chairs $2$ and $12$ are blocked, leaving chairs $3..11$ ($9$ chairs) for two non-adjacent seats: $\binom{8}{2}=28$. Total $84+28=112$. Probability $112/220=28/55$.
+---
+TITLE: Two people at a round table
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Warm-up
+Q: Eight people sit around a round table, where only relative positions matter (rotations equal). In how many arrangements are two particular people, Ann and Ben, adjacent? In how many are they not adjacent?
+HINT1: Glue Ann and Ben into one block.
+HINT2: Total arrangements are $7!$.
+ANSWER: $1440$ adjacent; $3600$ not adjacent
+SOLUTION: Gluing Ann and Ben gives $7$ objects on a circle: $6!$ arrangements, times $2$ internal orders: $1440$. Total circular arrangements $7!=5040$, so non-adjacent $=5040-1440=3600$.
+---
+TITLE: Four couples at a round table
+TOPIC: Counting & Combinatorics
+LEVEL: 5
+STYLE: Brainteaser
+Q: Four married couples sit around a round table (rotations considered the same, reflections different). In how many seatings does no one sit next to their spouse?
+HINT1: Inclusion-exclusion over the set of couples sitting together.
+HINT2: With $k$ couples glued, you have $8-k$ objects on a circle and $2^k$ internal orders.
+HINT3: The term is $(-1)^k\binom4k2^k(7-k)!$.
+ANSWER: $1488$
+SOLUTION: $$\sum_{k=0}^4(-1)^k\binom4k2^k(7-k)!=5040-4\cdot2\cdot720+6\cdot4\cdot120-4\cdot8\cdot24+16\cdot6=5040-5760+2880-768+96=1488.$$
+Brute-force enumeration over all seatings agrees.
+---
+TITLE: Sum of squared binomials
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Brainteaser
+Q: Evaluate $\sum_{k=0}^{10}\binom{10}k^2$ without computing every term.
+HINT1: Use $\binom{10}k=\binom{10}{10-k}$.
+HINT2: Count committees of $10$ from $10$ men and $10$ women.
+ANSWER: $\binom{20}{10}=184756$
+SOLUTION: Choose a committee of $10$ from $10$ men and $10$ women. Pick $k$ men and $10-k$ women: $\binom{10}k\binom{10}{10-k}=\binom{10}k^2$. Summing over $k$ counts all committees: $\binom{20}{10}=184756$.
+---
+TITLE: Hockey stick sum
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Brainteaser
+Q: Compute $\sum_{k=3}^{20}\binom k3$.
+HINT1: Pascal's rule telescopes: $\binom{k}{3}=\binom{k+1}{4}-\binom{k}{4}$.
+HINT2: Or count $4$-subsets of $\{1,\dots,21\}$ by their largest element.
+ANSWER: $\binom{21}4=5985$
+SOLUTION: Classify the $4$-element subsets of $\{1,\dots,21\}$ by their maximum $k+1$: if the maximum is $k+1$ the other three elements come from $\{1,\dots,k\}$, giving $\binom k3$ subsets. Summing over $k=3..20$ gives $\binom{21}4=5985$.
+---
+TITLE: Vandermonde in disguise
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Quant research
+Q: Evaluate $\sum_{k=0}^{5}\binom8k\binom7{5-k}$.
+HINT1: Think of choosing $5$ people from two groups, of sizes $8$ and $7$.
+HINT2: Split on how many come from the first group.
+ANSWER: $\binom{15}5=3003$
+SOLUTION: Choosing $5$ people from $8+7=15$ by splitting on the number $k$ taken from the first group gives $\sum_k\binom8k\binom7{5-k}$. This equals $\binom{15}5=3003$ (Vandermonde's identity).
+---
+TITLE: Assigning ten distinct trades to three books
+TOPIC: Counting & Combinatorics
+LEVEL: 4
+STYLE: Market making
+Q: Ten distinct trades are allocated to three books and every book must receive at least one trade. How many allocations are there?
+HINT1: Count all functions from trades to books.
+HINT2: Subtract allocations that leave a book empty, then correct for double subtraction.
+ANSWER: $55980$
+SOLUTION: By inclusion-exclusion: $3^{10}-3\cdot2^{10}+3\cdot1^{10}=59049-3072+3=55980$.
+---
+TITLE: Divisors of 720
+TOPIC: Counting & Combinatorics
+LEVEL: 1
+STYLE: Warm-up
+Q: How many positive divisors does $720$ have?
+HINT1: Factorise into primes.
+HINT2: Each prime power $p^a$ contributes $a+1$ choices of exponent.
+ANSWER: $30$
+SOLUTION: $720=2^4\cdot3^2\cdot5$, so the number of divisors is $(4+1)(2+1)(1+1)=30$.
+---
+TITLE: Triangles without a polygon side
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Brainteaser
+Q: Three vertices are chosen from a regular $12$-gon. How many of the triangles have no side in common with the polygon?
+HINT1: This is again a "no two adjacent on a circle" problem.
+HINT2: A side of the triangle is a polygon side exactly when two chosen vertices are adjacent.
+ANSWER: $112$
+SOLUTION: We want $3$ vertices of a $12$-cycle with no two adjacent: $\frac n{n-k}\binom{n-k}k=\frac{12}9\binom93=112$. Brute-force enumeration confirms.
+---
+TITLE: Three dice and sum ten
+TOPIC: Counting & Combinatorics
+LEVEL: 1
+STYLE: Warm-up
+Q: Three fair dice are rolled. What is the probability the total is $10$?
+HINT1: Count ordered triples.
+HINT2: Enumerate unordered multisets first, then count their orderings.
+ANSWER: $27/216=1/8$
+SOLUTION: Multisets with sum $10$: $\{1,3,6\}$, $\{1,4,5\}$, $\{2,2,6\}$, $\{2,3,5\}$, $\{2,4,4\}$, $\{3,3,4\}$. Orderings: $6,6,3,6,3,3$, total $27$. So $P=27/216=1/8$.
+---
+TITLE: The birthday threshold
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Classic
+Q: What is the smallest group size for which two people share a birthday with probability above $1/2$ (365 equally likely days)?
+HINT1: Compute the probability that all birthdays differ.
+HINT2: $P(\text{all differ})=\prod_{k=0}^{n-1}\frac{365-k}{365}$.
+ANSWER: $23$
+SOLUTION: For $n=22$ the probability that all birthdays differ is about $0.5243$ (collision probability $0.4757$); for $n=23$ it is $0.4927$, so the collision probability is $0.5073$. The smallest $n$ is $23$.
+---
+TITLE: Binary strings with no two consecutive ones
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Quant research
+Q: How many binary strings of length $12$ contain no two consecutive $1$s? Equivalently, how many ways can signals fire in $12$ ticks with no two in consecutive ticks?
+HINT1: Condition on the last symbol.
+HINT2: $a_n=a_{n-1}+a_{n-2}$.
+ANSWER: $377$
+SOLUTION: Let $a_n$ be the count. If the last symbol is $0$, the first $n-1$ symbols are any valid string; if it is $1$, the previous symbol must be $0$ and the first $n-2$ symbols are free. So $a_n=a_{n-1}+a_{n-2}$ with $a_1=2,a_2=3$, a shifted Fibonacci sequence: $a_{12}=377$.
+---
+TITLE: Interior intersection points of a decagon
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Brainteaser
+Q: All diagonals of a convex decagon are drawn, and no three are concurrent. How many intersection points lie strictly inside?
+HINT1: Which sets of vertices determine an intersection?
+HINT2: Four vertices of a convex polygon define exactly one pair of crossing diagonals.
+ANSWER: $210$
+SOLUTION: Every interior crossing is determined by four vertices (the endpoints of the two crossing diagonals), and every four vertices give exactly one crossing. So the number is $\binom{10}4=210$.
+---
+TITLE: Trailing zeros of 100 factorial
+TOPIC: Counting & Combinatorics
+LEVEL: 1
+STYLE: Warm-up
+Q: With how many zeros does $100!$ end?
+HINT1: Each zero comes from a factor $10=2\cdot5$.
+HINT2: Count factors of $5$.
+ANSWER: $24$
+SOLUTION: Factors of $2$ are plentiful, so count factors of $5$: $\lfloor100/5\rfloor+\lfloor100/25\rfloor=20+4=24$.
+---
+TITLE: A flat bridge hand
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Classic
+Q: A bridge hand has $13$ cards from a $52$-card deck. What is the probability of a $4$-$3$-$3$-$3$ suit distribution?
+HINT1: Choose which suit has four cards.
+HINT2: Then choose cards within each suit.
+ANSWER: $\dfrac{4\binom{13}4\binom{13}3^3}{\binom{52}{13}}\approx0.1054$
+SOLUTION: Choose the long suit in $4$ ways, then $\binom{13}4=715$ cards from it and $\binom{13}3=286$ from each of the other three suits. Favourable hands: $4\cdot715\cdot286^3=66905856160$, out of $\binom{52}{13}=635013559600$. Probability $\approx0.1054$.
+---
+TITLE: Necklaces with six beads
+TOPIC: Counting & Combinatorics
+LEVEL: 5
+STYLE: Brainteaser
+Q: How many distinct necklaces can be made with $6$ beads in $3$ colours, where two necklaces are the same if one is a rotation of the other (flips are different)?
+HINT1: Use Burnside's lemma over the six rotations.
+HINT2: A rotation by $k$ positions has $\gcd(6,k)$ cycles.
+ANSWER: $130$
+SOLUTION: Burnside: average over rotations $k=0..5$ the number $3^{\gcd(6,k)}$ of colourings it fixes: $\frac16(3^6+3^1+3^2+3^3+3^2+3^1)=\frac{729+3+9+27+9+3}{6}=\frac{780}6=130$.
+---
+TITLE: Pigeons and complementary pairs
+TOPIC: Counting & Combinatorics
+LEVEL: 2
+STYLE: Brainteaser
+Q: Five different numbers are chosen from $\{1,2,\dots,8\}$. Prove that two of them sum to $9$. Does choosing only four numbers always work?
+HINT1: Pair up numbers that sum to $9$.
+HINT2: How many pairs are there?
+ANSWER: Yes for five; no for four
+SOLUTION: The pairs $\{1,8\},\{2,7\},\{3,6\},\{4,5\}$ are four pigeonholes. Five chosen numbers must put two into one pair, and those two sum to $9$. With four numbers it can fail, e.g. $\{1,2,3,4\}$ contains no pair summing to $9$.
+---
+TITLE: Subset sums divisible by five
+TOPIC: Counting & Combinatorics
+LEVEL: 5
+STYLE: Quant research
+Q: How many non-empty subsets of $\{1,2,\dots,10\}$ have a sum divisible by $5$?
+HINT1: Residues mod $5$: each class $0,1,2,3,4$ appears exactly twice among the numbers.
+HINT2: Use a roots-of-unity filter on $F(x)=\prod_{k=1}^{10}(1+x^k)$.
+HINT3: For a primitive fifth root of unity $\omega$, $\prod_{r=0}^{4}(1+\omega^r)=2$.
+ANSWER: $207$
+SOLUTION: The number of subsets (including the empty one) with sum divisible by $5$ is $\frac15\sum_{j=0}^4F(\omega^j)$, where $\omega=e^{2\pi i/5}$. The numbers $1..10$ cover each residue twice, so for $j=1,\dots,4$: $F(\omega^j)=\left(\prod_{r=0}^4(1+\omega^{jr})\right)^2=2^2=4$. Hence the count is $\frac15(2^{10}+4\cdot4)=\frac{1040}5=208$. Remove the empty set: $207$. Brute-force enumeration agrees.

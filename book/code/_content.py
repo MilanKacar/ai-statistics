@@ -27,7 +27,7 @@ TOPICS = [
     "Counting & Combinatorics", "Conditional Probability & Bayes", "Expectation & Linearity",
     "Dice, Coins & Cards", "Random Walks & Gambler's Ruin", "Markov Chains",
     "Order Statistics & Uniforms", "Geometric Probability", "Distributions & Tails",
-    "Betting, Kelly & Edge", "Market-Making & EV Games", "Paradoxes & Brainteasers",
+    "Betting, Kelly & Edge", "Market-Making & EV Games", "Game Theory & Strategic Games", "Paradoxes & Brainteasers",
     "Martingales & Stopping", "Variance, Covariance & Correlation", "Statistics & Estimation",
     "Fermi & Mental Math",
 ]

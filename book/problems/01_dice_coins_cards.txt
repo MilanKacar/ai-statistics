@@ -1,0 +1,790 @@
+TITLE: Nine on two dice
+TOPIC: Dice, Coins & Cards
+LEVEL: 1
+STYLE: Warm-up
+Q: Two fair six-sided dice are rolled. What is the probability that the sum is exactly 9?
+HINT1: List the pairs of faces that add to 9.
+HINT2: There are four such ordered pairs.
+HINT3: Divide by the 36 equally likely ordered outcomes.
+ANSWER: 1/9 (about 0.1111)
+SOLUTION: The ordered pairs are $(3,6),(4,5),(5,4),(6,3)$, four of the $36$ equally likely outcomes, so the probability is $4/36=1/9$.
+
+---
+TITLE: At least one head in five flips
+TOPIC: Dice, Coins & Cards
+LEVEL: 1
+STYLE: Warm-up
+Q: A fair coin is flipped 5 times. What is the probability of seeing at least one head?
+HINT1: Counting all the ways to get at least one head is tedious. Is there a single bad case?
+HINT2: The complement is 'no heads at all'.
+HINT3: The complement is all tails, probability $(1/2)^5$.
+ANSWER: 31/32 (about 0.9688)
+SOLUTION: The only way to see no head is five tails, which has probability $(1/2)^5=1/32$. Hence $P(\text{at least one head})=1-1/32=31/32$.
+
+---
+TITLE: Paid by the position of the first head
+TOPIC: Dice, Coins & Cards
+LEVEL: 1
+STYLE: Market making
+Q: A game pays you exactly $k$ dollars if the first head of a fair coin appears on flip number $k$ (so a head on flip 1 pays 1, a tail then a head pays 2, and so on). What is the fair price to play?
+HINT1: Write the expected payoff as a sum over $k$.
+HINT2: The probability that the first head is on flip $k$ is $2^{-k}$.
+HINT3: You need $\sum_{k\ge1} k/2^k$, or note that the number of flips to the first head is geometric.
+ANSWER: 2 dollars
+SOLUTION: The payoff equals the number of flips $N$ to the first head, which is geometric with success probability $1/2$, so $E[N]=1/p=2$. Directly, $\sum_{k\ge1}k2^{-k}=2$.
+
+---
+TITLE: A product that is even
+TOPIC: Dice, Coins & Cards
+LEVEL: 1
+STYLE: Warm-up
+Q: Two fair dice are rolled and the faces are multiplied. What is the probability that the product is even?
+HINT1: When is a product odd?
+HINT2: The product is odd only if both faces are odd.
+HINT3: Each die is odd with probability $1/2$ and the dice are independent.
+ANSWER: 3/4
+SOLUTION: The product is odd iff both faces are odd: probability $(1/2)^2=1/4$. So the product is even with probability $3/4$.
+
+---
+TITLE: Pocket pair
+TOPIC: Dice, Coins & Cards
+LEVEL: 1
+STYLE: Classic
+Q: You are dealt two cards from a well-shuffled 52-card deck. What is the probability they form a pair (same rank)?
+HINT1: Look at your first card, then ask about the second.
+HINT2: Whatever the first card is, 3 of the remaining 51 cards match its rank.
+HINT3: So the answer is the fraction of matching cards among the remaining ones.
+ANSWER: 1/17 (about 0.0588)
+SOLUTION: The first card is arbitrary. Exactly $3$ of the other $51$ cards share its rank, so the probability is $3/51=1/17$.
+
+---
+TITLE: A coin picks the dice
+TOPIC: Dice, Coins & Cards
+LEVEL: 1
+STYLE: Market making
+Q: A fair coin is flipped. On heads you roll one die and are paid its face value in dollars; on tails you roll two dice and are paid their sum. What is the fair price of this game?
+HINT1: Condition on the coin.
+HINT2: Use $E[X]=\tfrac12E[X\mid H]+\tfrac12E[X\mid T]$.
+HINT3: One die averages $3.5$; two dice average $7$.
+ANSWER: 21/4 = 5.25
+SOLUTION: $E=\tfrac12\cdot 3.5+\tfrac12\cdot 7=5.25=21/4$ dollars.
+
+---
+TITLE: Spread of two dice
+TOPIC: Dice, Coins & Cards
+LEVEL: 1
+STYLE: Quant research
+Q: Let $S$ be the sum of two fair dice. Find $\operatorname{Var}(S)$.
+HINT1: The two dice are independent.
+HINT2: Variances of independent variables add.
+HINT3: For one die, $E[X^2]=91/6$ and $E[X]=7/2$.
+ANSWER: 35/6 (about 5.833)
+SOLUTION: For one die, $\operatorname{Var}(X)=91/6-(7/2)^2=35/12$. By independence $\operatorname{Var}(S)=2\cdot 35/12=35/6$.
+
+---
+TITLE: Waiting for heads then tails
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Classic
+Q: A fair coin is flipped repeatedly. What is the expected number of flips until the pattern HT (a head immediately followed by a tail) first appears?
+HINT1: Think of the process in two phases.
+HINT2: First you need a head. Once you have one, you only wait for a tail, and a head keeps you in the same phase.
+HINT3: Phase 1 takes 2 flips on average; phase 2 also takes 2 on average, because only a tail ends it.
+ANSWER: 4
+SOLUTION: Wait for the first head: expected $2$ flips. After that, each flip is a tail (done) with probability $1/2$, and a head just leaves us in the same state. So the second phase also takes $2$ flips on average. Total $2+2=4$.
+
+---
+TITLE: HH or TH, who is first
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Game theory
+Q: Alice wins if the consecutive pattern HH shows up in a sequence of fair coin flips before the pattern TH, and Bob wins if TH shows up first. What is the probability that Alice wins?
+HINT1: When can TH fail to appear before HH?
+HINT2: Whenever a tail is followed (later) by a head, TH has appeared. How must the sequence start for Alice to win?
+HINT3: Alice needs the very first two flips to be HH.
+ANSWER: 1/4
+SOLUTION: If the first flip is T, then the first head to arrive completes TH (a tail directly precedes it), so Bob wins. If the first flip is H, then the next flip is H (Alice wins) or T (and then the sequence goes on, but a T has appeared, so Bob will win at the next head). So Alice wins only when the sequence starts HH: probability $1/4$.
+
+---
+TITLE: Runs in ten flips
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Quant research
+Q: A fair coin is flipped 10 times. A run is a maximal block of identical consecutive results (for example HHTHT has 4 runs). What is the expected number of runs?
+HINT1: Count the places where the result changes.
+HINT2: Number of runs $=1+$ (number of adjacent pairs that differ).
+HINT3: Use linearity of expectation over the 9 adjacent pairs, each differing with probability $1/2$.
+ANSWER: 11/2 = 5.5
+SOLUTION: Runs $=1+\sum_{i=1}^{9}\mathbf 1[X_i\ne X_{i+1}]$. Each indicator has expectation $1/2$, so $E=1+9/2=11/2$.
+
+---
+TITLE: Best of two dice
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Market making
+Q: You roll two fair dice and are paid the larger of the two faces. What is the fair value?
+HINT1: Compute the distribution of the maximum.
+HINT2: $P(\max\le k)=(k/6)^2$.
+HINT3: Use $E[M]=\sum_{k\ge1}P(M\ge k)$ with $P(M\ge k)=1-((k-1)/6)^2$.
+ANSWER: 161/36 (about 4.472)
+SOLUTION: $P(M\ge k)=1-\left(\frac{k-1}{6}\right)^2$ for $k=1..6$, giving $1+\frac{35}{36}+\frac{32}{36}+\frac{27}{36}+\frac{20}{36}+\frac{11}{36}=\frac{161}{36}$.
+
+---
+TITLE: First six wins
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Game theory
+Q: Two players alternate rolling one fair die, starting with player 1. The first to roll a six wins. What is the probability that player 1 wins?
+HINT1: Condition on what happens in the first round.
+HINT2: Let $p$ be player 1's winning chance. If both miss, the game restarts.
+HINT3: $p=\tfrac16+\tfrac56\cdot\tfrac56\cdot p$.
+ANSWER: 6/11 (about 0.5455)
+SOLUTION: Player 1 wins immediately with probability $1/6$; if both miss (probability $25/36$) the game restarts. So $p=\frac16+\frac{25}{36}p$, giving $p=\frac{1/6}{11/36}=\frac{6}{11}$.
+
+---
+TITLE: Six before seven
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Classic
+Q: Two fair dice are rolled over and over. What is the probability that a sum of 6 appears before a sum of 7?
+HINT1: Rolls with any other sum do not matter.
+HINT2: Only the first roll that is a 6 or a 7 counts.
+HINT3: Compare the probabilities of 6 and 7 on a single roll: $5/36$ versus $6/36$.
+ANSWER: 5/11 (about 0.4545)
+SOLUTION: Ignoring irrelevant rolls, the first decisive roll is a 6 with probability $\frac{5/36}{5/36+6/36}=\frac5{11}$.
+
+---
+TITLE: De Mere's two bets
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Classic
+Q: Which is more likely: at least one six in 4 rolls of a single die, or at least one double-six in 24 rolls of a pair of dice? Give both probabilities.
+HINT1: Use the complement for each event.
+HINT2: $P(\text{no six in 4 rolls})=(5/6)^4$.
+HINT3: For the pair, a roll is not a double-six with probability $35/36$.
+ANSWER: First: 671/1296 (about 0.5177); second: about 0.4914. The single die bet is more likely.
+SOLUTION: First: $1-(5/6)^4=1-625/1296=671/1296\approx0.5177$. Second: $1-(35/36)^{24}\approx0.4914$. So the single-die event is slightly more likely than one half and the other slightly less.
+
+---
+TITLE: Collecting all six faces
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Classic
+Q: How many rolls of a fair die are needed on average to see every face at least once?
+HINT1: Split the process into stages according to how many distinct faces you have.
+HINT2: With $k$ faces collected, the wait for a new one is geometric with success probability $(6-k)/6$.
+HINT3: Add $6/6+6/5+6/4+6/3+6/2+6/1$.
+ANSWER: 147/10 = 14.7
+SOLUTION: With $k$ distinct faces already seen, a new face appears with probability $(6-k)/6$, expected wait $6/(6-k)$. Total: $6\,(1+\tfrac12+\tfrac13+\tfrac14+\tfrac15+\tfrac16)=6\cdot\tfrac{49}{20}=\tfrac{147}{10}$.
+
+---
+TITLE: Pays the gap
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Market making
+Q: You roll two fair dice and are paid the absolute difference of the faces. What should you pay to play, and what is the chance you get paid nothing?
+HINT1: Count outcomes by the gap $d=|a-b|$.
+HINT2: There are $2(6-d)$ ordered outcomes with gap $d\ge1$, and 6 with gap 0.
+HINT3: Sum $d\cdot 2(6-d)$ over $d=1..5$ and divide by 36.
+ANSWER: Fair price 35/18 (about 1.944); chance of zero is 1/6
+SOLUTION: Number of ordered outcomes with gap $d\ge1$ is $2(6-d)$. So $E=\frac1{36}\sum_{d=1}^5 2d(6-d)=\frac{10+16+18+16+10}{36}=\frac{70}{36}=\frac{35}{18}$. A gap of 0 happens on the 6 doubles: $1/6$.
+
+---
+TITLE: One chance to re-roll
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Market making
+Q: You roll a fair die and may either keep the result as your payoff in dollars, or re-roll once and must keep the new result. What is the value of the game with optimal play?
+HINT1: Compare the first roll with the average value of re-rolling.
+HINT2: Re-rolling is worth $3.5$.
+HINT3: Keep 4, 5, 6; re-roll 1, 2, 3.
+ANSWER: 17/4 = 4.25
+SOLUTION: Re-roll exactly when the first result is below $3.5$. Value $=\tfrac12\cdot 3.5+\tfrac16(4+5+6)=1.75+2.5=4.25$.
+
+---
+TITLE: Three flips each
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Game theory
+Q: Alice and Bob each flip a fair coin 3 times. What is the probability Alice gets strictly more heads than Bob?
+HINT1: Compare the chance of a tie with the chance of each side winning.
+HINT2: By symmetry Alice and Bob win equally often.
+HINT3: $P(\text{tie})=\sum_k\binom3k^2/64=20/64$.
+ANSWER: 11/32 (about 0.3438)
+SOLUTION: $P(\text{tie})=\frac{1+9+9+1}{64}=\frac{5}{16}$. The remaining probability splits evenly, so Alice wins with probability $\frac12\left(1-\frac5{16}\right)=\frac{11}{32}$.
+
+---
+TITLE: Is the coin two-headed?
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Quant research
+Q: A drawer holds 100 coins: 99 fair ones and one with heads on both sides. You pick a coin at random and flip it 4 times, getting 4 heads. What is the probability that it is the two-headed coin?
+HINT1: Use Bayes' rule.
+HINT2: Compare likelihoods: $1$ for the trick coin and $1/16$ for a fair one.
+HINT3: Posterior odds equal prior odds $1:99$ times likelihood ratio $16:1$.
+ANSWER: 16/115 (about 0.139)
+SOLUTION: $P=\frac{\frac1{100}\cdot1}{\frac1{100}\cdot1+\frac{99}{100}\cdot\frac1{16}}=\frac{16}{16+99}=\frac{16}{115}$.
+
+---
+TITLE: A capped St. Petersburg game
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Market making
+Q: A fair coin is flipped until the first tail. If it appears on flip $k$ you are paid $2^{k-1}$ dollars, but the payment is capped at $2^{9}=512$ dollars (flips beyond 10 also pay 512). What is the fair price?
+HINT1: The uncapped game has infinite expectation. Where does the cap start to matter?
+HINT2: Cap applies when $k-1\ge 9$, i.e. $k\ge10$.
+HINT3: For $k\le 9$ each term contributes $2^{k-1}/2^k=1/2$.
+ANSWER: 11/2 = 5.5 dollars
+SOLUTION: For $k=1..9$ the term is $2^{k-1}\cdot2^{-k}=\tfrac12$, total $4.5$. For $k\ge10$ (probability $2^{-9}$) the payoff is $512$, contributing $512\cdot2^{-9}=1$. Total $4.5+1=5.5$.
+
+---
+TITLE: Where is the first ace
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Classic
+Q: A shuffled 52-card deck is turned over one card at a time. What is the expected position of the first ace?
+HINT1: Think of the 4 aces as dividers cutting the other 48 cards into 5 groups.
+HINT2: By symmetry each of the 5 groups has the same expected size.
+HINT3: Each non-ace card lies before all four aces with probability $1/5$.
+ANSWER: 53/5 = 10.6
+SOLUTION: Each of the 48 non-aces is ahead of all 4 aces with probability $1/5$, so the expected number of cards before the first ace is $48/5$. The first ace is therefore at position $48/5+1=53/5$.
+
+---
+TITLE: Cards in the right place
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Brainteaser
+Q: Two identical 52-card decks are shuffled independently and turned over together, position by position. On average, how many positions show the same card in both decks?
+HINT1: Define an indicator for each position.
+HINT2: For position $i$, the second deck matches the first with probability $1/52$.
+HINT3: Linearity of expectation: $52\cdot\frac1{52}$.
+ANSWER: 1
+SOLUTION: Let $I_i=1$ if the two decks agree at position $i$. Given the first deck's card, the second deck has that card there with probability $1/52$. Linearity gives $E=52\cdot\frac1{52}=1$, regardless of the dependence between positions.
+
+---
+TITLE: Three dice, big sum
+TOPIC: Dice, Coins & Cards
+LEVEL: 2
+STYLE: Warm-up
+Q: Three fair dice are rolled. What is the probability that the sum is at least 15?
+HINT1: Count the combinations with sums 15, 16, 17, 18 separately.
+HINT2: Ways: sum 18 has 1, sum 17 has 3, sum 16 has 6.
+HINT3: Sum 15 has 10 ordered outcomes. Total 20 out of 216.
+ANSWER: 5/54 (about 0.0926)
+SOLUTION: Ordered outcomes by sum: $18\to1$, $17\to3$, $16\to6$, $15\to10$. Total $20/216=5/54$. (Equivalently, subtract each die from 7 and count sums at most 6.)
+
+---
+TITLE: Two heads in a row
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Classic
+Q: A fair coin is flipped until two consecutive heads appear. What is the expected number of flips?
+HINT1: Set up states by the length of the current run of heads.
+HINT2: Let $E_0$ be the expectation from scratch and $E_1$ the expectation after a single head. Write two equations.
+HINT3: $E_0=1+\tfrac12E_1+\tfrac12E_0$ and $E_1=1+\tfrac12\cdot0+\tfrac12E_0$.
+ANSWER: 6
+SOLUTION: $E_1=1+\tfrac12E_0$ and $E_0=1+\tfrac12E_1+\tfrac12E_0$. Substituting, $\tfrac12E_0=1+\tfrac12+\tfrac14E_0$, so $\tfrac14E_0=\tfrac32$ and $E_0=6$.
+
+---
+TITLE: Waiting for HTH
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Classic
+Q: How many flips of a fair coin does it take on average to see the pattern HTH for the first time?
+HINT1: Compare with HT, which takes 4 flips. HTH overlaps with itself.
+HINT2: Use states: nothing, H, HT. Mind what a failed attempt leaves behind.
+HINT3: Overlap rule: the expected wait is $\sum 2^{k}$ over every $k$ such that the first $k$ flips of the pattern equal its last $k$ flips.
+ANSWER: 10
+SOLUTION: States $0$ (no progress), $H$, $HT$ with expectations $a,b,c$. $a=1+\tfrac12a+\tfrac12b$, $b=1+\tfrac12b+\tfrac12c$, $c=1+\tfrac12\cdot0+\tfrac12a$ (a tail after HT falls back to the start). So $a=2+b$, $b=2+c$, $c=1+a/2$, giving $a=4+1+a/2$ and $a=10$. The overlap rule agrees: $2^3+2^1=10$.
+
+---
+TITLE: HHT against HTH
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Game theory
+Q: A fair coin is flipped repeatedly. Alice wins if HHT appears first as a consecutive pattern, Bob wins if HTH appears first. What is the probability that Alice wins?
+HINT1: Condition on how the sequence starts. Tails at the beginning change nothing.
+HINT2: After the first H, look at the next flip. HH then keeps waiting for a T; HT must continue.
+HINT3: In state HH, Alice wins for sure (a T arrives eventually, and extra H's keep you in HH).
+ANSWER: 2/3
+SOLUTION: Ignore leading tails. Start at H. If next is H (prob $1/2$) we are in HH; Alice wins for sure, since only a T can come next and it completes HHT. If next is T (state HT) then H gives Bob HTH with probability $1/2$; otherwise T sends us to the start. Let $x$ be Alice's win chance from the start, equal to chance from state H. Then $x=\tfrac12\cdot1+\tfrac12\left(\tfrac12\cdot0+\tfrac12x\right)$ and $x=\tfrac12+\tfrac14x$, so $x=\tfrac23$.
+
+---
+TITLE: Three heads somewhere
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Counting
+Q: A fair coin is flipped 6 times. What is the probability that three heads in a row appear somewhere?
+HINT1: Count sequences that avoid HHH and subtract.
+HINT2: Let $a_n$ be the number of length-$n$ strings without HHH. Condition on how the string ends.
+HINT3: $a_n=a_{n-1}+a_{n-2}+a_{n-3}$ with $a_1=2,a_2=4,a_3=7$.
+ANSWER: 5/16 (0.3125)
+SOLUTION: Strings avoiding HHH satisfy $a_n=a_{n-1}+a_{n-2}+a_{n-3}$ (classify by the trailing run of heads, of length 0, 1 or 2, then remove it together with the tail before it). Then $a_1=2,a_2=4,a_3=7,a_4=13,a_5=24,a_6=44$. So $P=1-44/64=20/64=5/16$.
+
+---
+TITLE: Same flips in a row, biased coin
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Quant research
+Q: A coin lands heads with probability $2/3$. What is the expected number of flips until two heads in a row first appear?
+HINT1: Write the same two-state equations as for a fair coin, with $p=2/3$.
+HINT2: $E_1=1+(1-p)E_0$ and $E_0=1+pE_1+(1-p)E_0$.
+HINT3: General result: $E=\frac{1+p}{p^2}$.
+ANSWER: 15/4 = 3.75
+SOLUTION: With $q=1-p$: $E_1=1+qE_0$ and $E_0=1+pE_1+qE_0$. Then $E_0(1-q-pq)=1+p$, and $1-q-pq=p-pq=p^2$. So $E_0=\frac{1+p}{p^2}$; for $p=2/3$ this is $\frac{5/3}{4/9}=\frac{15}4$.
+
+---
+TITLE: Fair bits from a biased coin
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Quant research
+Q: You have a coin with unknown bias $p$ (heads probability $0.3$ in this instance, but your procedure must not use that). Flip it twice: if the results are HT output 1, if TH output 0, and if they are equal, discard and repeat. What is the expected number of flips needed per output bit when $p=0.3$, and why is the output fair?
+HINT1: Compare $P(HT)$ and $P(TH)$.
+HINT2: Both equal $p(1-p)$, so conditional on stopping the outputs are equally likely.
+HINT3: The number of pairs until success is geometric with success probability $2p(1-p)$.
+ANSWER: 100/21 (about 4.76) flips
+SOLUTION: $P(HT)=P(TH)=p(1-p)$, so given a pair is kept, the bit is fair. A pair is kept with probability $2p(1-p)=0.42$, so we need $1/0.42=50/21$ pairs on average, i.e. $100/21\approx4.76$ flips.
+
+---
+TITLE: A one-in-three event from a fair coin
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Brainteaser
+Q: With a fair coin only, design a procedure that outputs one of three outcomes A, B, C each with probability exactly 1/3. What is the expected number of flips of your best simple scheme (flip in pairs, discard one unused pair outcome)?
+HINT1: Two flips give 4 equally likely outcomes. Three of them can be labelled.
+HINT2: Label HH, HT, TH as A, B, C and retry on TT.
+HINT3: The number of rounds is geometric with success probability $3/4$.
+ANSWER: 8/3 (about 2.67) flips
+SOLUTION: Each round uses 2 flips and succeeds with probability $3/4$. Expected rounds $=4/3$, so expected flips $=8/3$. Each of A, B, C is equally likely by symmetry.
+
+---
+TITLE: Even number of heads
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Quant research
+Q: A coin lands heads with probability $0.6$. It is flipped 5 times. What is the probability that the number of heads is even?
+HINT1: Consider $(q+p)^5$ and $(q-p)^5$.
+HINT2: Adding them keeps the even-numbered terms.
+HINT3: $P(\text{even})=\frac{(q+p)^5+(q-p)^5}{2}$.
+ANSWER: 1562/3125 (about 0.4998)
+SOLUTION: With $q=0.4,p=0.6$: $\frac{(q+p)^5+(q-p)^5}2=\frac{1+(-0.2)^5}{2}=\frac{1-1/3125}{2}=\frac{1562}{3125}$.
+
+---
+TITLE: One extra flip
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Brainteaser
+Q: Alice flips a fair coin 11 times and Bob flips a fair coin 10 times. What is the probability that Alice gets strictly more heads?
+HINT1: Look at Alice's first 10 flips versus Bob's 10 flips.
+HINT2: After 10 flips each, Alice leads, ties or trails; leading and trailing are equally likely.
+HINT3: Alice wins if she already leads, or if tied and her 11th flip is a head.
+ANSWER: 1/2
+SOLUTION: After 10 flips each, let $L$ be the probability that Alice leads; by symmetry Bob leads with the same probability, and with tie probability $T$ we have $2L+T=1$. Alice wins if she leads already (an extra flip cannot hurt) or if tied and her last flip is heads; trailing by 1 only reaches a tie. So $P=L+T/2=\tfrac12(2L+T)=\tfrac12$.
+
+---
+TITLE: A coin of unknown bias
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Quant research
+Q: The heads probability $\theta$ of a coin is drawn uniformly from $[0,1]$ and then fixed. You flip it 4 times and see 4 heads. What is the probability that the next flip is also heads?
+HINT1: The flips are independent only given $\theta$.
+HINT2: Compute $P(5\text{ heads})/P(4\text{ heads})$ using $\int_0^1\theta^k d\theta$.
+HINT3: $\int\theta^5 d\theta=1/6$ and $\int\theta^4 d\theta=1/5$.
+ANSWER: 5/6 (about 0.833)
+SOLUTION: $P(\text{HHHHH})=\int_0^1\theta^5d\theta=\tfrac16$ and $P(\text{HHHH})=\tfrac15$. The conditional probability is $\frac{1/6}{1/5}=\frac56$ (Laplace's rule of succession $\frac{n+1}{n+2}$).
+
+---
+TITLE: Smallest of three dice
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Market making
+Q: You roll three fair dice and are paid the smallest face in dollars. What is the fair price?
+HINT1: Use the tail-sum formula $E[M]=\sum_{k\ge1}P(M\ge k)$.
+HINT2: $M\ge k$ means all three dice are at least $k$.
+HINT3: $P(M\ge k)=((7-k)/6)^3$.
+ANSWER: 49/24 (about 2.042)
+SOLUTION: $E=\sum_{k=1}^6\left(\frac{7-k}6\right)^3=\frac{6^3+5^3+4^3+3^3+2^3+1}{216}=\frac{441}{216}=\frac{49}{24}$.
+
+---
+TITLE: A six before any odd number
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Quant research
+Q: A die is rolled repeatedly. Let $N$ be the number of rolls until the first 6. Given that no odd number appeared before that first 6, what is the expected value of $N$?
+HINT1: The event only restricts the rolls before the first 6, each to be 2 or 4.
+HINT2: Compute $P(N=k\text{ and event})=(1/3)^{k-1}(1/6)$.
+HINT3: Divide by $P(\text{event})=1/4$. The conditional distribution of $N$ is geometric.
+ANSWER: 3/2
+SOLUTION: $P(N=k,\text{event})=(2/6)^{k-1}\cdot\frac16$, summing to $\frac{1/6}{2/3}=\frac14$. So $P(N=k\mid\text{event})=(1/3)^{k-1}(2/3)$, a geometric law with success probability $2/3$ and mean $3/2$.
+
+---
+TITLE: Two sixes in a row
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Classic
+Q: A fair die is rolled repeatedly. What is the expected number of rolls until two consecutive sixes appear?
+HINT1: Define states by the number of trailing sixes.
+HINT2: $E_0=1+\tfrac16E_1+\tfrac56E_0$ and $E_1=1+\tfrac56E_0$.
+HINT3: Substitute $E_1$ into the first equation and solve for $E_0$.
+ANSWER: 42
+SOLUTION: Let $E_1=1+\frac56E_0$ and $E_0=1+\frac16E_1+\frac56E_0$. Then $\frac16E_0=1+\frac16E_1=1+\frac16+\frac5{36}E_0$, so $\frac1{36}E_0=\frac76$ and $E_0=42$. (Overlap rule: $6+36=42$.)
+
+---
+TITLE: Three players, one die
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Game theory
+Q: Three players take turns rolling a fair die in the order A, B, C, A, B, C, and so on. The first to roll a six wins. What is the probability that the first player (A) wins, and what are the probabilities for B and C?
+HINT1: Look at one full cycle of three rolls.
+HINT2: The game ends in a given cycle with probability $1-(5/6)^3$.
+HINT3: Within a cycle, A wins on roll 1, B on roll 2, C on roll 3. A's chance is a geometric series with ratio $(5/6)^3$.
+ANSWER: A: 36/91, B: 30/91, C: 25/91
+SOLUTION: A wins with $\frac16\sum_{j\ge0}(5/6)^{3j}=\frac{1/6}{1-125/216}=\frac{36}{91}$. B must have A miss first, so $\frac56$ times that: $\frac{30}{91}$; C gets $\left(\frac56\right)^2\cdot\frac{36}{91}=\frac{25}{91}$. Sum is 1.
+
+---
+TITLE: Chuck-a-luck
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Market making
+Q: A casino game: you stake 1 dollar on a number from 1 to 6, then three dice are rolled. If your number shows $k\ge1$ times you receive your stake back plus $k$ dollars; if it shows 0 times you lose the stake. What is your expected net gain per game?
+HINT1: The number of matching dice is binomial$(3,1/6)$.
+HINT2: $P(0)=125/216$, $P(1)=75/216$, $P(2)=15/216$, $P(3)=1/216$.
+HINT3: Net gain is $-1$ when $k=0$, and $+k$ otherwise.
+ANSWER: -17/216 (about -0.0787 dollars)
+SOLUTION: $E=-1\cdot\frac{125}{216}+1\cdot\frac{75}{216}+2\cdot\frac{15}{216}+3\cdot\frac1{216}=\frac{-125+75+30+3}{216}=-\frac{17}{216}$. The house edge is about $7.9$ percent.
+
+---
+TITLE: Learning that a six appeared
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Market making
+Q: Two fair dice are rolled. A friend (who sees them) tells you only that at least one die shows a six. What is the fair value of a contract paying the sum of the two dice?
+HINT1: List the equally likely outcomes consistent with the information.
+HINT2: There are 11 of them: $(6,6)$ and ten outcomes with exactly one six.
+HINT3: The ten one-six outcomes have the other die uniform on 1 to 5.
+ANSWER: 102/11 (about 9.27)
+SOLUTION: Given the information, each of the 11 outcomes is equally likely. $(6,6)$ pays 12. The other 10 pay $6+k$ with $k\in\{1..5\}$ twice each, average $9$. So $E=\frac{12+10\cdot9}{11}=\frac{102}{11}$.
+
+---
+TITLE: Aces before kings
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Counting
+Q: A shuffled deck of 52 cards is dealt out. What is the probability that all four aces appear before the first king?
+HINT1: Only the relative order of the 8 aces and kings matters.
+HINT2: All $\binom84$ choices of which 4 of the 8 positions hold aces are equally likely.
+HINT3: Exactly one choice puts the aces in the first four positions.
+ANSWER: 1/70 (about 0.0143)
+SOLUTION: Look only at the relative order of the 8 cards that are aces or kings. The aces occupy a uniformly random 4-subset of the 8 slots; we need the subset $\{1,2,3,4\}$, so the probability is $1/\binom84=1/70$.
+
+---
+TITLE: Seven hats
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Counting
+Q: Seven people check their hats and receive them back in a uniformly random order. What is the probability that nobody gets their own hat?
+HINT1: Use inclusion-exclusion over the set of people who do get their own hat.
+HINT2: $D_n=n!\sum_{k=0}^n(-1)^k/k!$.
+HINT3: $D_7=5040(1-1+\frac12-\frac16+\frac1{24}-\frac1{120}+\frac1{720}-\frac1{5040})$.
+ANSWER: 103/280 (about 0.3679)
+SOLUTION: The number of derangements is $D_7=7!\sum_{k=0}^{7}\frac{(-1)^k}{k!}=1854$. The probability is $1854/5040=103/280\approx0.3679$, already close to $1/e$.
+
+---
+TITLE: Reds before the first black
+TOPIC: Dice, Coins & Cards
+LEVEL: 3
+STYLE: Expectation
+Q: A standard deck is shuffled and dealt face up one card at a time. What is the expected number of red cards dealt before the first black card?
+HINT1: Use an indicator for each red card.
+HINT2: A given red card is dealt before the first black exactly when it precedes all 26 black cards.
+HINT3: Among a given red card and the 26 black ones, each is equally likely to be first.
+ANSWER: 26/27 (about 0.963)
+SOLUTION: For each red card, the probability that it comes before all 26 black cards is $1/27$ (it must be first among those 27). By linearity, $E=26\cdot\frac1{27}=\frac{26}{27}$.
+
+---
+TITLE: No back-to-back heads
+TOPIC: Counting & Combinatorics
+LEVEL: 3
+STYLE: Counting
+Q: A fair coin is flipped 10 times. What is the probability that no two heads are adjacent?
+HINT1: Count the valid strings instead of computing probabilities directly.
+HINT2: Let $a_n$ count length-$n$ strings with no HH. Condition on the last flip.
+HINT3: $a_n=a_{n-1}+a_{n-2}$, a Fibonacci recurrence with $a_1=2,a_2=3$.
+ANSWER: 9/64 (about 0.1406)
+SOLUTION: A valid string ends in T (preceded by any valid string of length $n-1$) or in TH (preceded by a valid string of length $n-2$), so $a_n=a_{n-1}+a_{n-2}$. So $a_1=2,a_2=3,a_3=5,\dots,a_{10}=144$. Probability $144/1024=9/64$.
+
+---
+TITLE: Beating HHH
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Game theory
+Q: Your opponent picks the coin pattern HHH. You then pick any other 3-flip pattern. A fair coin is flipped until one of the two patterns appears, and whoever's pattern appeared first wins. What is your best pattern and your winning probability?
+HINT1: Think about how HHH can possibly win.
+HINT2: Where must the run of three heads start if no tail came before it?
+HINT3: If a tail comes before the run, THH is already completed by the time the run reaches three heads.
+ANSWER: Pick THH; you win with probability 7/8
+SOLUTION: HHH can come first only if the first three flips are HHH (probability $1/8$). Otherwise the first appearance of HHH is preceded by a tail, so THH was completed one flip earlier. Hence THH wins with probability $1-1/8=7/8$, which an exact Markov computation confirms.
+
+---
+TITLE: Craps pass line
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Market making
+Q: In craps, the shooter rolls two dice. A first-roll total of 7 or 11 wins; 2, 3 or 12 loses; any other total becomes the 'point'. Then the dice are rolled until either the point reappears (shooter wins) or a 7 appears (shooter loses). What is the shooter's overall winning probability?
+HINT1: Treat the point phase as a race between the point and 7.
+HINT2: For point $n$ with $a_n$ ways out of 36, the shooter wins with probability $a_n/(a_n+6)$.
+HINT3: Weights of $a_n$: points 4,10 have 3 ways, 5,9 have 4 ways, 6,8 have 5 ways.
+ANSWER: 244/495 (about 0.4929)
+SOLUTION: Immediate win: $\frac{6+2}{36}=\frac29$. A point with $a$ ways wins with probability $\frac a{a+6}$, so the point phase contributes $\frac{2}{36}\left(\frac99+\frac{16}{10}+\frac{25}{11}\right)=\frac{134}{495}$ (the factor 2 pairs 4 with 10, 5 with 9, 6 with 8). Total $\frac{110+134}{495}=\frac{244}{495}$, a house edge of about 1.41 percent.
+
+---
+TITLE: Dice that beat each other in a circle
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Paradox
+Q: Three six-sided dice have faces A: 2,2,4,4,9,9; B: 1,1,6,6,8,8; C: 3,3,5,5,7,7. For each pair of dice, find the probability that one rolls higher than the other. What do you conclude?
+HINT1: Compare two dice by enumerating the 36 face pairs (or 9 equivalent pairs because each value appears twice).
+HINT2: For A versus B, A wins when (2 vs 1), (4 vs 1), (9 vs 1, 6 and 8): that is 5 winning pairs out of 9.
+HINT3: Do the same for B vs C and C vs A.
+ANSWER: A beats B, B beats C and C beats A, each with probability 5/9
+SOLUTION: Because each face is doubled, use the 9 distinct pairs. A beats B: $(2,1),(4,1),(9,1),(9,6),(9,8)$ so $5/9$. B beats C: $(6,3),(6,5),(8,3),(8,5),(8,7)$: $5/9$. C beats A: $(3,2),(5,2),(5,4),(7,2),(7,4)$: $5/9$. So 'beats' is not transitive: it is a cycle.
+
+---
+TITLE: Five looks at a die
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Market making
+Q: You may roll a fair die up to five times. After each roll you either stop and collect the face value in dollars, or continue (the last roll must be kept). What is the value of the game with optimal play?
+HINT1: Work backward: with one roll left the value is 3.5.
+HINT2: Let $v_n$ be the value with $n$ rolls left: $v_n=E[\max(X,v_{n-1})]$.
+HINT3: $v_1=7/2$, $v_2=17/4$, $v_3=14/3$, $v_4=89/18$.
+ANSWER: 277/54 (about 5.130)
+SOLUTION: With $n$ rolls left you stop exactly when the face beats $v_{n-1}$. $v_1=\frac72$. $v_2=\frac{3\cdot\frac72+4+5+6}{6}=\frac{17}4$. $v_3$: stop on 5, 6 (since $4<\frac{17}4$): $\frac{4\cdot\frac{17}4+11}{6}=\frac{14}3$. $v_4=\frac{4\cdot\frac{14}3+11}{6}=\frac{89}{18}$. $v_5=\frac{4\cdot\frac{89}{18}+11}{6}=\frac{277}{54}$.
+
+---
+TITLE: Press your luck with one die
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Market making
+Q: In a turn you roll one die repeatedly and add up the faces. If you roll a 1, the turn ends and you score 0. Otherwise you may stop at any time and score the running total. You use the rule 'stop as soon as the total is at least 20'. What is the expected score per turn (to two decimals), and is a threshold of 20 the best one?
+HINT1: Think of the process in terms of the running total. A roll of 1 is a bust.
+HINT2: Let $f(t)$ be the expected score from total $t$ under the threshold rule: $f(t)=t$ for $t\ge20$, else $f(t)=\frac16\sum_{k=2}^6f(t+k)$.
+HINT3: Compute $f(0)$ by backward recursion; then ask when one more roll improves the expected score: compare $t$ with the expected total after a roll.
+ANSWER: About 8.14; yes, 20 is the best threshold
+SOLUTION: At total $t$ one more roll gives $\frac16\cdot0+\frac16(2+3+4+5+6)+\frac56t$ in expectation, a change of $\frac{20-t}6$. This is positive iff $t<20$ and zero at $t=20$, so the rule 'stop at 20 or more' is the optimal one. Backward recursion from the threshold gives $f(0)\approx8.14$; for comparison thresholds 15 and 25 give about 7.85 and 8.00.
+
+---
+TITLE: Will the total hit 20 exactly?
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Quant research
+Q: A die is rolled repeatedly and the running total is tracked. What is the probability that the total equals exactly 20 at some point? Compare with the long-run answer $2/7$.
+HINT1: Let $p_n$ be the probability that the total ever equals $n$. Condition on the last roll.
+HINT2: $p_n=\frac16(p_{n-1}+\dots+p_{n-6})$ with $p_0=1$ and $p_{n}=0$ for $n<0$.
+HINT3: Renewal theory: $p_n\to1/E[X]=2/7$ because the mean roll is $7/2$.
+ANSWER: About 0.2856 (very close to 2/7 = 0.2857)
+SOLUTION: The recursion $p_n=\frac16\sum_{k=1}^6p_{n-k}$ with $p_0=1$ gives $p_{20}\approx0.28562$. The limit is $1/E[X]=2/7\approx0.285714$, and the convergence is geometrically fast.
+
+---
+TITLE: A lopsided matching game
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Game theory
+Q: Two players each secretly choose H or T. If both choose H, Player A receives 3 from Player B. If both choose T, A receives 1 from B. If they differ, A pays B 2. How should each player randomize and what is the value of the game to A?
+HINT1: There is no saddle point: check each player's best reply to each pure strategy.
+HINT2: At the optimum A must make B indifferent between H and T.
+HINT3: If A plays H with probability $p$: B choosing H gives A $5p-2$; B choosing T gives A $1-3p$.
+ANSWER: Both play H with probability 3/8; value to A is -1/8
+SOLUTION: Let A play H with probability $p$. Against B's H, A gets $3p-2(1-p)=5p-2$; against B's T, A gets $-2p+(1-p)=1-3p$. Equalising gives $p=3/8$ and value $5\cdot\frac38-2=-\frac18$. By the same algebra B plays H with probability $3/8$. The game favours B.
+
+---
+TITLE: A dice duel with a re-roll
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Game theory
+Q: Player 1 rolls a die and shows the result $y$. Player 2 then rolls a die and may either keep the roll $x$ or re-roll once (keeping the second result). Player 2 wins if the final number is strictly greater than $y$. What is Player 2's winning probability with optimal play?
+HINT1: Fix $y$ and decide when re-rolling helps.
+HINT2: Keeping $x$ wins iff $x>y$ and re-rolling wins with probability $(6-y)/6$.
+HINT3: Re-roll exactly when $x\le y$; the win probability for a given $y$ is $\frac{6-y}6+\frac y6\cdot\frac{6-y}6$.
+ANSWER: 125/216 (about 0.5787)
+SOLUTION: For a given $y$: if $x>y$ (probability $(6-y)/6$) keep and win; otherwise re-roll and win with probability $(6-y)/6$. So $P(y)=\frac{6-y}6\left(1+\frac y6\right)$. Averaging over $y=1..6$: $\frac16\sum_y\frac{(6-y)(6+y)}{36}=\frac{1}{216}\sum_{y=1}^6(36-y^2)=\frac{216-91}{216}=\frac{125}{216}$.
+
+---
+TITLE: Five heads in a row
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Classic
+Q: A fair coin is flipped until five heads in a row appear. What is the expected number of flips?
+HINT1: Build up from shorter runs: suppose you already have an expected waiting time $E_{n-1}$ for $n-1$ heads in a row.
+HINT2: After reaching $n-1$ heads in a row, one more flip finishes with probability $1/2$ and otherwise you restart from scratch.
+HINT3: $E_n=E_{n-1}+1+\tfrac12E_n$.
+ANSWER: 62
+SOLUTION: Let $E_n$ be the expectation for $n$ in a row. To finish $n$ heads we first need $n-1$ in a row ($E_{n-1}$ flips), then one more flip: success with probability $\tfrac12$, otherwise we are back at the start. So $E_n=E_{n-1}+1+\tfrac12E_n$, i.e. $E_n=2E_{n-1}+2$. With $E_1=2$: $E_2=6,E_3=14,E_4=30,E_5=62$ (in general $2^{n+1}-2$).
+
+---
+TITLE: Two pair
+TOPIC: Counting & Combinatorics
+LEVEL: 4
+STYLE: Counting
+Q: A 5-card poker hand is dealt from a 52-card deck. What is the probability of exactly two pair (two cards of one rank, two of another rank, and a fifth card of a third rank)?
+HINT1: Choose the two ranks that form pairs, then the suits, then the kicker.
+HINT2: Pair ranks: $\binom{13}2$; suits for each pair: $\binom42^2$.
+HINT3: The kicker has to avoid both pair ranks: $52-8=44$ choices.
+ANSWER: 198/4165 (about 0.0475)
+SOLUTION: Count hands: $\binom{13}2\binom42^2\cdot44=78\cdot36\cdot44=123552$. Total hands $\binom{52}5=2598960$. The probability is $123552/2598960=198/4165\approx0.0475$.
+
+---
+TITLE: Two aces: which information?
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Brainteaser
+Q: You are dealt two cards. Find the probability that both are aces (a) given that at least one is an ace, and (b) given that one of them is the ace of spades. Explain why the answers differ.
+HINT1: List which 2-card hands are consistent with each piece of information.
+HINT2: (a) The hands with at least one ace: $\binom{52}2-\binom{48}2=198$.
+HINT3: (b) The hands containing the ace of spades: 51.
+ANSWER: (a) 1/33 (about 0.0303); (b) 1/17 (about 0.0588)
+SOLUTION: (a) Hands with at least one ace: $1326-1128=198$; hands with two aces: $\binom42=6$. So $6/198=1/33$. (b) Hands containing the ace of spades: 51; of these, 3 have another ace, so $3/51=1/17$. The two conditions select different sets of hands: the second names a specific card, so far fewer one-ace hands are consistent with it.
+
+---
+TITLE: Betting on a red card
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Paradox
+Q: A shuffled deck is revealed one card at a time. At any moment before the last card you may say 'stop', after which you win if the next card is red. You are allowed to use everything you have seen. Show that no stopping rule beats probability one half, and find the win probability of the rule 'stop when the remaining cards are majority red'.
+HINT1: Compute the probability that the next card is red given the history.
+HINT2: Let $R_k$ be the fraction of red cards among the remaining cards after $k$ cards. Is $R_k$ a fair game?
+HINT3: $R_k$ is a martingale, so $E[R_\tau]=R_0=1/2$ for any stopping rule $\tau$ (optional stopping).
+ANSWER: 1/2 for every strategy
+SOLUTION: Let $R_k$ be the proportion of red cards among the cards not yet seen after $k$ cards. By symmetry $E[R_{k+1}\mid\text{history}]=R_k$, so $R_k$ is a bounded martingale. Winning on a stopping time $\tau$ has probability $E[R_\tau]=R_0=\frac12$, whatever the rule. The majority-red rule bets when the odds look favourable, but when they never do it is forced to bet on the last card, and the two effects exactly cancel (a simulation of $2\times10^5$ decks gives $0.50$).
+
+---
+TITLE: Records in a shuffled list
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Expectation
+Q: Ten distinct numbers are presented in uniformly random order. Call a number a record if it is larger than all numbers before it (the first number is always a record). What is the expected number of records?
+HINT1: Use an indicator for each position.
+HINT2: Position $k$ is a record exactly when the largest of the first $k$ numbers sits in position $k$.
+HINT3: That has probability $1/k$, by symmetry.
+ANSWER: 7381/2520 (about 2.929)
+SOLUTION: Position $k$ holds the maximum of the first $k$ entries with probability $1/k$. Linearity gives $E=\sum_{k=1}^{10}\frac1k=H_{10}=\frac{7381}{2520}\approx2.929$.
+
+---
+TITLE: No two aces side by side
+TOPIC: Counting & Combinatorics
+LEVEL: 4
+STYLE: Counting
+Q: A well-shuffled 52-card deck is laid out in a row. What is the probability that no two aces are adjacent?
+HINT1: Only the positions of the four aces matter; all 4-subsets of positions are equally likely.
+HINT2: Count 4-subsets of $\{1..52\}$ with no two consecutive elements.
+HINT3: Shift: choosing $a_1<a_2<a_3<a_4$ with gaps at least 2 is the same as choosing 4 numbers from $\{1,\dots,49\}$.
+ANSWER: 211876/270725 (about 0.7826)
+SOLUTION: The set of ace positions is a uniform 4-subset of $\{1,\dots,52\}$. Subsets with no two adjacent elements correspond bijectively (subtract $0,1,2,3$ from the sorted elements) to 4-subsets of $\{1..49\}$, so the probability is $\binom{49}4/\binom{52}4=211876/270725\approx0.7826$.
+
+---
+TITLE: Distinct faces among ten dice
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Expectation
+Q: Ten fair dice are rolled. What is the expected number of different faces that show up?
+HINT1: Count faces rather than dice: use an indicator for each of the 6 faces.
+HINT2: Face $j$ is absent with probability $(5/6)^{10}$.
+HINT3: $E=6\cdot(1-(5/6)^{10})$.
+ANSWER: 50700551/10077696 (about 5.0310)
+SOLUTION: Let $I_j=1$ if face $j$ appears at least once; $P(I_j=1)=1-(5/6)^{10}$. By linearity $E=6\left(1-(5/6)^{10}\right)\approx5.0309$.
+
+---
+TITLE: Rolls to reach 10
+TOPIC: Dice, Coins & Cards
+LEVEL: 4
+STYLE: Quant research
+Q: A die is rolled repeatedly and the faces are added. What is the expected number of rolls until the running total is at least 10? Give a decimal answer.
+HINT1: Define $e(s)$ as the expected additional rolls starting from total $s$, with $e(s)=0$ for $s\ge10$.
+HINT2: $e(s)=1+\frac16\sum_{k=1}^6e(s+k)$.
+HINT3: Compute $e(9),e(8),\dots,e(0)$ backward. Since $e(s)$ depends only on larger totals, it is a finite computation.
+ANSWER: About 3.3237
+SOLUTION: With $e(s)=1+\frac16\sum_{k=1}^6e(s+k)$ and $e(s)=0$ for $s\ge10$: $e(9)=1$, $e(8)=1+\frac16e(9)=\frac76$, $e(7)=1+\frac16(e(8)+e(9))=\frac{49}{36}$, and so on down to $e(0)\approx3.3237$ (exact fraction $33495175/10077696$). The renewal estimate $10/3.5\approx2.86$ is too small because of overshoot.
+
+---
+TITLE: Guess the colour
+TOPIC: Dice, Coins & Cards
+LEVEL: 5
+STYLE: Quant research
+Q: A shuffled deck (26 red, 26 black) is turned over one card at a time. Before each card you guess its colour, and you are told the true colour afterwards. With optimal play, what is the expected number of correct guesses (give a decimal, and explain how you computed it)?
+HINT1: Your guess does not affect the future cards, so you simply maximise the chance of each single guess.
+HINT2: Guess the colour that is currently in the majority among the remaining cards.
+HINT3: Let $f(r,b)$ be the expected number of correct guesses with $r$ red and $b$ black left. Then $f(r,b)=\frac{\max(r,b)}{r+b}+\frac r{r+b}f(r-1,b)+\frac b{r+b}f(r,b-1)$.
+ANSWER: About 30.04 (versus 26 with no information)
+SOLUTION: Guesses never change which cards remain, so the optimal rule is to guess the majority colour at each step. The recursion $f(r,b)=\frac{\max(r,b)}{r+b}+\frac r{r+b}f(r-1,b)+\frac b{r+b}f(r,b-1)$ with $f(0,0)=0$ is evaluated by dynamic programming over $27\times27$ states, giving $f(26,26)\approx30.0407$. A simulation of $10^5$ shuffles gives $30.04$. The gain over the naive 26 is about $4$ cards, of order $\sqrt{n}$.
+
+---
+TITLE: HHTHH
+TOPIC: Dice, Coins & Cards
+LEVEL: 5
+STYLE: Classic
+Q: A fair coin is flipped until the pattern HHTHH appears for the first time. What is the expected number of flips?
+HINT1: Use the overlap (autocorrelation) rule: for each $k$ such that the first $k$ symbols of the pattern equal its last $k$ symbols, add $2^k$.
+HINT2: Check $k=1$: H and H. $k=2$: HH and HH. $k=3$: HHT versus THH. $k=4$: HHTH versus HTHH. $k=5$: the whole pattern.
+HINT3: The overlapping lengths are 1, 2 and 5.
+ANSWER: 38
+SOLUTION: The pattern's prefixes of length $1,2,5$ coincide with suffixes (H, HH, and the whole word); lengths 3 and 4 do not. The expected waiting time is $2^5+2^2+2^1=32+4+2=38$. The result follows from a martingale argument (gamblers betting on each flip) or from solving the 5-state linear system, which I confirmed by exact computation.
+
+---
+TITLE: Both HH and TT
+TOPIC: Dice, Coins & Cards
+LEVEL: 5
+STYLE: Quant research
+Q: A fair coin is flipped until both patterns HH and TT have appeared (not necessarily consecutively). What is the expected number of flips?
+HINT1: Split the process at the first moment one of the two double patterns appears.
+HINT2: The wait until the first double (HH or TT) is simple: after any flip, the next flip repeats it with probability $1/2$.
+HINT3: After the first double, say HH, the last flip is a head, which gives no progress toward TT. How long does TT then take?
+ANSWER: 9
+SOLUTION: Until the first double: one flip, then each further flip repeats the previous one with probability $1/2$, so $1+2=3$ flips. At that point (say after HH) the last flip is H, which is of no use for TT, so we need the expected waiting time for TT from scratch, which is $2^2+2=6$. Total $3+6=9$ (confirmed by an exact linear system and simulation).
+
+---
+TITLE: A face three times
+TOPIC: Dice, Coins & Cards
+LEVEL: 5
+STYLE: Classic
+Q: A fair die is rolled repeatedly until some face has appeared three times. What is the expected number of rolls (exact fraction and decimal)?
+HINT1: The game ends by roll 13 at the latest (pigeonhole).
+HINT2: Track the state as (number of faces seen exactly once, number seen exactly twice).
+HINT3: From state $(a,b)$ with $c=6-a-b$ unseen faces: a roll hits a twice-seen face with probability $b/6$ (end), a once-seen face with probability $a/6$, an unseen face with probability $c/6$.
+ANSWER: 4084571/559872 (about 7.2955)
+SOLUTION: Let $E(a,b)$ be the expected additional rolls. Then $E(a,b)=1+\frac a6E(a-1,b+1)+\frac{6-a-b}6E(a+1,b)$ (a roll on a twice-seen face ends the game, contributing nothing further). Evaluating this finite recursion from $(0,0)$ gives $\frac{4084571}{559872}\approx7.2955$; a simulation agrees (7.30).
+
+---
+TITLE: Back to a multiple of six
+TOPIC: Dice, Coins & Cards
+LEVEL: 5
+STYLE: Brainteaser
+Q: A die is rolled repeatedly and the running total is tracked. What is the expected number of rolls until the running total is first a multiple of 6?
+HINT1: Look at the running total modulo 6 as a Markov chain on 6 states.
+HINT2: From any residue, one roll lands on each of the 6 residues with probability $1/6$.
+HINT3: A chain with a doubly stochastic transition matrix has a uniform stationary distribution, and the expected return time to a state is the reciprocal of its stationary probability.
+ANSWER: 6
+SOLUTION: The total modulo 6 is a Markov chain on $\{0,\dots,5\}$. Each roll adds one of $1,\dots,6$, which covers every residue exactly once, so from every state each of the 6 residues is reached with probability exactly $1/6$. The transition matrix is doubly stochastic, hence the stationary distribution is uniform, $\pi_0=1/6$, and the expected return time to state 0 is $1/\pi_0=6$. Starting from total 0, the first return is the first time the total is a multiple of 6.
+
+---
+TITLE: Snake eyes and boxcars
+TOPIC: Dice, Coins & Cards
+LEVEL: 5
+STYLE: Quant research
+Q: Two fair dice are rolled repeatedly. What is the expected number of rolls until both a total of 2 (snake eyes) and a total of 12 (boxcars) have appeared at least once?
+HINT1: Split the time into the wait for the first of the two special totals, and the wait for the remaining one.
+HINT2: Each roll is a 2 or a 12 with probability $2/36=1/18$.
+HINT3: After one special total appears, the other has probability $1/36$ per roll.
+ANSWER: 54
+SOLUTION: The first special total (2 or 12) arrives after a geometric number of rolls with success probability $2/36$: mean $18$. Whichever one it is, the other is then needed, with probability $1/36$ per roll: mean $36$. By memorylessness the waits add: $18+36=54$ (confirmed by simulation).
+
+---
+TITLE: Quit while ahead
+TOPIC: Dice, Coins & Cards
+LEVEL: 5
+STYLE: Martingales
+Q: A deck has 10 red and 10 black cards, shuffled. You reveal cards one at a time; each red card earns you 1 dollar and each black card costs you 1 dollar. You may stop at any time (including before the first card) and keep your net total. What is the expected profit with optimal play (decimal answer)?
+HINT1: Without a stopping option the expected total is exactly 0, so the option has positive value.
+HINT2: Let $V(r,b)$ be the optimal value with $r$ red and $b$ black cards left. Then $V(0,b)=V(r,0)$ and the stopping option gives a floor of 0.
+HINT3: $V(r,b)=\max\left(0,\frac r{r+b}(1+V(r-1,b))+\frac b{r+b}(-1+V(r,b-1))\right)$.
+ANSWER: 26995/16796 (about 1.607 dollars)
+SOLUTION: Let $V(r,b)$ be the optimal expected further profit with $r$ red and $b$ black cards left. Stopping yields 0 and continuing yields $\frac r{r+b}(1+V(r-1,b))+\frac b{r+b}(-1+V(r,b-1))$, so $V$ is the larger of the two, with $V(0,0)=0$. Dynamic programming over the $11\times11$ grid gives $V(10,10)=\frac{26995}{16796}\approx1.607$. You continue exactly while the continuation value is positive; a simulation of this policy gives $1.61$.

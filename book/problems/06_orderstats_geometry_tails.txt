@@ -1,0 +1,874 @@
+TITLE: Max of two uniform draws
+TOPIC: Order Statistics & Uniforms
+LEVEL: 1
+STYLE: Warm-up
+Q: Two independent numbers $X,Y$ are drawn uniformly from $[0,1]$. What is $E[\max(X,Y)]$?
+HINT1: First find $P(\max(X,Y)\le t)$ for a fixed $t$.
+HINT2: The maximum is at most $t$ exactly when both numbers are at most $t$, so the CDF is a product.
+HINT3: The CDF is $t^2$, so the density is $2t$. Integrate $t\cdot 2t$ over $[0,1]$.
+ANSWER: $2/3$
+SOLUTION: For $t\in[0,1]$, $P(\max\le t)=P(X\le t)P(Y\le t)=t^2$.
+The density of the maximum is $2t$.
+Therefore $E[\max]=\int_0^1 t\cdot 2t\,dt=\tfrac{2}{3}$.
+Check: $\max+\min=X+Y$ has mean $1$, and $E[\min]=1/3$, so $E[\max]=2/3$.
+---
+TITLE: Largest of five on a scaled interval
+TOPIC: Order Statistics & Uniforms
+LEVEL: 1
+STYLE: Warm-up
+Q: Five independent prices are each uniform on $[0,10]$. What is the expected value of the largest one?
+HINT1: Rescale to $[0,1]$ first, then scale back.
+HINT2: For $n$ iid $U(0,1)$ variables the maximum has CDF $t^n$.
+HINT3: The mean of the maximum of $n$ uniforms is $n/(n+1)$.
+ANSWER: $25/3\approx 8.333$
+SOLUTION: Write each price as $10U_i$ with $U_i\sim U(0,1)$.
+The maximum of $n=5$ uniforms has CDF $t^5$ and density $5t^4$.
+So $E[\max U_i]=\int_0^1 5t^5\,dt=\tfrac{5}{6}$.
+Scaling by 10 gives $E[\max]=\tfrac{50}{6}=\tfrac{25}{3}\approx 8.333$.
+---
+TITLE: Two uniforms with a large sum
+TOPIC: Order Statistics & Uniforms
+LEVEL: 1
+STYLE: Warm-up
+Q: $X$ and $Y$ are independent and uniform on $[0,1]$. Find $P(X+Y>1.5)$.
+HINT1: Draw the unit square and shade the event.
+HINT2: The event is the region above the line $x+y=1.5$ inside the square.
+HINT3: That region is a right triangle with legs of length $0.5$.
+ANSWER: $1/8=0.125$
+SOLUTION: The pair $(X,Y)$ is uniform on the unit square, so probability equals area.
+The line $x+y=1.5$ meets the square at $(0.5,1)$ and $(1,0.5)$.
+The region above it is a right triangle with legs $0.5$ and $0.5$.
+Its area is $\tfrac12\cdot 0.5\cdot 0.5=\tfrac18$.
+---
+TITLE: Median of three has a tail
+TOPIC: Order Statistics & Uniforms
+LEVEL: 2
+STYLE: Classic
+Q: Three independent uniform$(0,1)$ numbers are drawn and you look at the middle one (the median). What is the probability that the median exceeds $0.7$?
+HINT1: The median exceeds $0.7$ when at least two of the three numbers exceed $0.7$.
+HINT2: Count the number of draws above $0.7$: it is binomial with $n=3$, $p=0.3$.
+HINT3: Add $P(\text{exactly }2)$ and $P(\text{exactly }3)$.
+ANSWER: $0.216$
+SOLUTION: Let $K$ be the number of draws above $0.7$, so $K\sim\text{Bin}(3,0.3)$.
+The median is above $0.7$ iff $K\ge 2$.
+$P(K=2)=3(0.3)^2(0.7)=0.189$ and $P(K=3)=0.027$.
+Total $=0.216$.
+Equivalently the median has CDF $3x^2-2x^3$, giving $1-(1.47-0.686)=0.216$.
+---
+TITLE: Expected range of four uniforms
+TOPIC: Order Statistics & Uniforms
+LEVEL: 2
+STYLE: Classic
+Q: Four independent uniform$(0,1)$ draws are made. What is the expected value of (largest minus smallest)?
+HINT1: Use linearity: $E[\text{range}]=E[\max]-E[\min]$.
+HINT2: For $n$ uniforms, $E[X_{(k)}]=k/(n+1)$.
+HINT3: With $n=4$: $E[\max]=4/5$ and $E[\min]=1/5$.
+ANSWER: $3/5$
+SOLUTION: The $k$-th order statistic of $n$ iid uniforms is Beta$(k,n-k+1)$ with mean $k/(n+1)$.
+For $n=4$: $E[X_{(4)}]=\tfrac45$ and $E[X_{(1)}]=\tfrac15$.
+So $E[\text{range}]=\tfrac{4-1}{5}=\tfrac35$.
+In general the expected range is $(n-1)/(n+1)$.
+---
+TITLE: Second-price auction revenue
+TOPIC: Order Statistics & Uniforms
+LEVEL: 2
+STYLE: Market making
+Q: Five bidders each have a private value drawn independently from uniform$(0,1)$ and bid their true value in a sealed-bid second-price auction (the winner pays the second-highest bid). What is the expected revenue of the seller?
+HINT1: The revenue is a specific order statistic of the five values.
+HINT2: It is the second largest, i.e. the 4th smallest of $n=5$.
+HINT3: Use $E[X_{(k)}]=k/(n+1)$ with $k=4$, $n=5$.
+ANSWER: $2/3$
+SOLUTION: The price paid is the second-highest value, $X_{(4)}$ among 5 draws.
+$X_{(k)}\sim\text{Beta}(k,n-k+1)$ with mean $\tfrac{k}{n+1}$.
+So $E[\text{revenue}]=\tfrac46=\tfrac23$.
+Compare with the first-price auction at equilibrium (bid $\tfrac{n-1}{n}v$): revenue is also $\tfrac23$, an instance of revenue equivalence.
+---
+TITLE: Ratio of two uniforms
+TOPIC: Order Statistics & Uniforms
+LEVEL: 2
+STYLE: Quant research
+Q: $X,Y$ are independent uniform$(0,1)$. Find $P(X/Y>3)$.
+HINT1: Rewrite the event as $X>3Y$.
+HINT2: Draw the unit square; the line $x=3y$ cuts it.
+HINT3: The region $x>3y$ is a triangle with vertices $(0,0)$, $(1,0)$, $(1,1/3)$.
+ANSWER: $1/6\approx 0.1667$
+SOLUTION: Since $Y>0$ almost surely, $X/Y>3\iff X>3Y\iff Y<X/3$.
+Integrate over $x$: $P=\int_0^1 \tfrac{x}{3}\,dx=\tfrac16$.
+Geometrically the region is a triangle with base $1$ and height $1/3$, area $1/6$.
+---
+TITLE: Product of two uniforms below a threshold
+TOPIC: Order Statistics & Uniforms
+LEVEL: 4
+STYLE: Quant research
+Q: $X,Y$ are independent uniform$(0,1)$. Compute $P(XY<1/4)$.
+HINT1: Condition on $X$: for each $x$, which $y$ satisfy $xy<1/4$?
+HINT2: If $x\le 1/4$ every $y$ works; otherwise $y<1/(4x)$.
+HINT3: Split the integral at $x=1/4$ and integrate $1/(4x)$ on $[1/4,1]$.
+ANSWER: $\tfrac14\left(1+\ln 4\right)\approx 0.5966$
+SOLUTION: $P=\int_0^{1/4}1\,dx+\int_{1/4}^1\frac{1}{4x}\,dx=\tfrac14+\tfrac14\ln 4$.
+In general $P(XY<c)=c(1-\ln c)$.
+Numerically $0.25(1+1.3863)=0.5966$.
+Equivalently $-\ln(XY)$ is a Gamma$(2,1)$ variable, and $P(\text{Gamma}(2,1)>\ln 4)=(1+\ln 4)/4$.
+---
+TITLE: Maximum of an exponential and a faster exponential
+TOPIC: Order Statistics & Uniforms
+LEVEL: 2
+STYLE: Classic
+Q: Two independent components have exponential lifetimes with rates $1$ and $2$ (means $1$ and $1/2$). A system works until both have failed. Find the expected system lifetime.
+HINT1: Use $\max(A,B)=A+B-\min(A,B)$.
+HINT2: The minimum of independent exponentials is exponential with the sum of the rates.
+HINT3: $E[\max]=\tfrac11+\tfrac12-\tfrac{1}{1+2}$.
+ANSWER: $7/6\approx1.1667$
+SOLUTION: $\max(A,B)+\min(A,B)=A+B$.
+$E[A]=1$, $E[B]=\tfrac12$, and $\min(A,B)\sim\text{Exp}(3)$ with mean $\tfrac13$.
+So $E[\max]=1+\tfrac12-\tfrac13=\tfrac76$.
+---
+TITLE: Exponential race with three runners
+TOPIC: Order Statistics & Uniforms
+LEVEL: 2
+STYLE: Brainteaser
+Q: Three independent exponential clocks have rates $1$, $2$ and $3$. (a) What is the probability that the rate-$3$ clock rings first? (b) What is the expected time until the first ring?
+HINT1: The first ring is the minimum of the clocks.
+HINT2: The minimum of independent exponentials is exponential with the sum of the rates.
+HINT3: Given the minimum occurs, the clock $i$ is responsible with probability $\lambda_i/\sum\lambda_j$.
+ANSWER: (a) $1/2$; (b) $1/6$
+SOLUTION: $\min\sim\text{Exp}(1+2+3)=\text{Exp}(6)$, so the expected first ring is $\tfrac16$.
+Clock $i$ wins with probability $\lambda_i/\Lambda$; for the rate-3 clock this is $3/6=\tfrac12$.
+Moreover the identity of the winner is independent of the time of the first ring.
+---
+TITLE: Slowest of ten exponentials
+TOPIC: Order Statistics & Uniforms
+LEVEL: 2
+STYLE: Quant research
+Q: Ten independent jobs have Exp(rate $2$) durations (mean $0.5$). What is the expected time until all ten are done (the expected maximum)?
+HINT1: Think of the order in which jobs finish, one at a time.
+HINT2: With $k$ jobs still running, the next completion takes Exp($2k$) time by memorylessness.
+HINT3: Sum $\tfrac{1}{2k}$ for $k=1,\dots,10$.
+ANSWER: $\tfrac{H_{10}}{2}\approx 1.4645$
+SOLUTION: When $k$ jobs remain, the time to the next completion is the minimum of $k$ Exp(2) clocks, i.e. Exp($2k$), with mean $\tfrac{1}{2k}$.
+By memorylessness the remaining jobs restart afresh, so
+$E[\max]=\sum_{k=1}^{10}\frac{1}{2k}=\tfrac12 H_{10}=\tfrac12(2.92897)=1.4645$.
+---
+TITLE: The second teller
+TOPIC: Order Statistics & Uniforms
+LEVEL: 3
+STYLE: Brainteaser
+Q: A bank has two tellers, both busy, each serving a customer. Every service time (including the remaining time of those in progress) is exponential with mean $1$ minute. You arrive and wait until the first teller frees up, then are served by that teller. (a) Find the expected total time until you leave. (b) What is the probability that you leave after the other customer?
+HINT1: Memorylessness means the remaining service times of the two customers are fresh Exp(1) variables.
+HINT2: The wait until the first departure is the minimum of two Exp(1) clocks.
+HINT3: At that moment you start service and the other customer again has an Exp(1) remainder, so it is a fair race.
+ANSWER: (a) $3/2$ minutes; (b) $1/2$
+SOLUTION: The wait is $\min(A,B)\sim\text{Exp}(2)$, mean $\tfrac12$.
+Then your own service is Exp(1), mean $1$. Total expected time is $\tfrac32$.
+At the moment you start, the other customer's remaining time is Exp(1) by memorylessness, independent of your Exp(1) service.
+Two iid continuous variables: each is larger with probability $\tfrac12$.
+---
+TITLE: The gap that covers a given time
+TOPIC: Order Statistics & Uniforms
+LEVEL: 5
+STYLE: Quant research
+Q: Three points are dropped independently and uniformly on $[0,1]$, splitting it into four gaps. What is the expected length of the gap that contains the point $1/2$? (Compare with the average gap $1/4$.)
+HINT1: Write the covering gap as (distance from $1/2$ to the next point on the right) plus (distance to the next point on the left), with the boundaries $0,1$ acting as points.
+HINT2: Use $E[D]=\int P(D>u)\,du$ for the right distance $D_R$.
+HINT3: $P(D_R>u)=(1-u)^3$ for $0\le u\le \tfrac12$ (no point in an interval of length $u$), and the left distance is symmetric.
+ANSWER: $15/32=0.46875$
+SOLUTION: Let $D_R$ be the distance from $1/2$ to the right neighbour (or boundary $1$).
+$D_R>u$ iff none of the 3 points lies in $(1/2,1/2+u)$, which has probability $(1-u)^3$ for $u\le \tfrac12$.
+$E[D_R]=\int_0^{1/2}(1-u)^3\,du=\tfrac14\left(1-\tfrac1{16}\right)=\tfrac{15}{64}$.
+By symmetry the left distance has the same mean.
+Total $=\tfrac{15}{32}\approx0.469$, nearly twice the average gap: the **inspection paradox** (long gaps are more likely to cover a given point).
+---
+TITLE: Largest piece of a twice-broken stick
+TOPIC: Order Statistics & Uniforms
+LEVEL: 3
+STYLE: Classic
+Q: A unit stick is broken at two independent uniform points into three pieces. What is the probability that some piece is longer than $1/2$?
+HINT1: Consider the events "piece $i$ is longer than $1/2$" separately.
+HINT2: At most one piece can be longer than $1/2$, so the events are disjoint.
+HINT3: By symmetry compute $P(\text{first piece}>1/2)$ and multiply by 3.
+ANSWER: $3/4$
+SOLUTION: Let the pieces be $L_1,L_2,L_3$ with $L_1+L_2+L_3=1$; the vector is uniform on the simplex.
+$P(L_1>\tfrac12)=(1-\tfrac12)^2=\tfrac14$ (the first piece exceeds $a$ iff both cut points exceed $a$).
+Events for different pieces are disjoint, so the total is $3\cdot\tfrac14=\tfrac34$.
+Thus a triangle can be formed with probability $\tfrac14$.
+---
+TITLE: Expected longest piece
+TOPIC: Order Statistics & Uniforms
+LEVEL: 4
+STYLE: Classic
+Q: A unit stick is broken at two independent uniform points. What is the expected length of the longest piece?
+HINT1: For $n$ pieces from $n-1$ cuts, $P(L_{\text{specific set of }j\text{ pieces}}>a)=(1-ja)_+^{n-1}$.
+HINT2: Use inclusion-exclusion to get $P(\text{longest}>a)$ and integrate over $a$.
+HINT3: The answer has the form $\tfrac1n\sum_{k=1}^n\tfrac1k$ (the spacing representation).
+ANSWER: $11/18\approx0.6111$
+SOLUTION: The ordered pieces satisfy $E[L_{(k)}]=\tfrac1n\sum_{j=n-k+1}^{n}\tfrac1j$ (Renyi-type representation of spacings).
+For $n=3$ the longest piece has mean $\tfrac13\left(1+\tfrac12+\tfrac13\right)=\tfrac{11}{18}$.
+Check: the middle has mean $\tfrac13(\tfrac12+\tfrac13)=\tfrac5{18}$, the shortest $\tfrac19$, and $\tfrac{11}{18}+\tfrac5{18}+\tfrac2{18}=1$.
+---
+TITLE: Median of five lands near the middle
+TOPIC: Order Statistics & Uniforms
+LEVEL: 3
+STYLE: Quant research
+Q: Five iid uniform$(0,1)$ numbers are drawn. What is the probability that their median lies in $[0.4,0.6]$?
+HINT1: The median $X_{(3)}$ is at most $t$ iff at least three draws are at most $t$.
+HINT2: Compute $F(t)=\sum_{k=3}^5\binom5k t^k(1-t)^{5-k}$.
+HINT3: Answer $=F(0.6)-F(0.4)$, and $F(0.4)=1-F(0.6)$ by symmetry.
+ANSWER: $0.36512$
+SOLUTION: $F(0.6)=10(0.6)^3(0.4)^2+5(0.6)^4(0.4)+(0.6)^5=0.3456+0.2592+0.07776=0.68256$.
+By symmetry $F(0.4)=1-0.68256=0.31744$.
+The probability is $0.68256-0.31744=0.36512$.
+Compare: a single uniform would land in that window with probability $0.2$.
+---
+TITLE: Range of three uniforms
+TOPIC: Order Statistics & Uniforms
+LEVEL: 3
+STYLE: Classic
+Q: Three iid uniform$(0,1)$ numbers are drawn. What is the probability that the largest and smallest differ by more than $1/2$?
+HINT1: Compute the complement: all three fit inside a window of length $1/2$.
+HINT2: Condition on which number is the minimum: the other two must lie within $1/2$ above it.
+HINT3: $P(\text{range}\le r)=nr^{n-1}-(n-1)r^n$.
+ANSWER: $1/2$
+SOLUTION: For $n$ iid uniforms, $P(\text{range}\le r)=nr^{n-1}-(n-1)r^n$.
+With $n=3$, $r=\tfrac12$: $3\cdot\tfrac14-2\cdot\tfrac18=\tfrac12$.
+So $P(\text{range}>\tfrac12)=\tfrac12$.
+Derivation sketch: with minimum at $m\le 1-r$, the other two lie in $(m,m+r)$ with probability $r^2$ each; plus boundary cases when $m>1-r$.
+---
+TITLE: Conditioning on the maximum
+TOPIC: Order Statistics & Uniforms
+LEVEL: 3
+STYLE: Quant research
+Q: Three iid uniform$(0,1)$ numbers have maximum equal to $0.9$. What is the expected value of the smallest of the three?
+HINT1: Given the maximum, the other two are iid and uniform on a shorter interval.
+HINT2: They are uniform on $(0,0.9)$.
+HINT3: The minimum of two iid uniforms on $(0,m)$ has mean $m/3$.
+ANSWER: $0.3$
+SOLUTION: Conditional on $\max=0.9$, the other two draws are iid uniform on $(0,0.9)$.
+The minimum of two iid $U(0,m)$ has mean $m/3$.
+So the answer is $0.9/3=0.3$.
+---
+TITLE: Time of the second light-bulb failure
+TOPIC: Order Statistics & Uniforms
+LEVEL: 3
+STYLE: Brainteaser
+Q: Three independent light bulbs have exponential lifetimes with mean $100$ hours. What is the expected time at which the second bulb fails?
+HINT1: Watch the failures one by one.
+HINT2: Time to the first failure is the minimum of three rate-$\tfrac1{100}$ clocks.
+HINT3: After the first failure two bulbs remain, each fresh by memorylessness.
+ANSWER: $250/3\approx83.33$ hours
+SOLUTION: First failure: Exp$(3/100)$, mean $\tfrac{100}{3}$.
+Then two bulbs remain: Exp$(2/100)$, mean $50$.
+Total expected time to the second failure: $\tfrac{100}3+50=\tfrac{250}{3}\approx83.33$ hours.
+---
+TITLE: No piece longer than 0.4
+TOPIC: Order Statistics & Uniforms
+LEVEL: 4
+STYLE: Quant research
+Q: A unit stick is cut at three independent uniform points into four pieces. What is the probability that every piece has length at most $0.4$?
+HINT1: Compute the complement with inclusion-exclusion over which pieces are too long.
+HINT2: The probability that $j$ chosen pieces all exceed $a$ is $(1-ja)_+^3$.
+HINT3: $P(\max\le a)=\sum_{j}(-1)^j\binom4j(1-ja)_+^3$; terms with $ja\ge1$ vanish.
+ANSWER: $0.184$
+SOLUTION: For 4 pieces from 3 cuts, $P(\text{pieces }i_1,\dots,i_j\text{ all}>a)=(1-ja)_+^3$.
+$P(\max\le 0.4)=1-4(0.6)^3+6(0.2)^3-4(0)^3=1-0.864+0.048=0.184$.
+The term for $j=3$ vanishes since $1-1.2<0$.
+---
+TITLE: How many uniforms to pass 2
+TOPIC: Order Statistics & Uniforms
+LEVEL: 5
+STYLE: Quant research
+Q: Draw iid uniform$(0,1)$ numbers one at a time and add them up. Let $N$ be the first count at which the running sum exceeds $2$. Find $E[N]$.
+HINT1: Use $E[N]=\sum_{n\ge0}P(N>n)=\sum_{n\ge0}P(S_n\le 2)$.
+HINT2: Define $m(x)=E[N_x]$ for threshold $x\le 1$ and compute it first: $m(x)=e^x$.
+HINT3: For $1<x\le2$ condition on the first draw: $m(x)=1+\int_0^1 m(x-u)\,du$, giving $m(x)=e^x-(x-1)e^{x-1}$.
+ANSWER: $e^2-e\approx4.671$
+SOLUTION: For $x\le1$: $m(x)=1+\int_0^x m(x-u)\,du=1+\int_0^x m(v)dv$, so $m'=m$, $m(0)=1$ and $m(x)=e^x$ (for $x=1$ this is the classic result $e$).
+For $1<x\le2$: $m(x)=1+\int_0^{1}m(x-u)\,du=1+\int_{x-1}^{x}m(v)\,dv$, so $m'(x)=m(x)-m(x-1)=m(x)-e^{x-1}$.
+Solving: $m(x)=e^x-(x-1)e^{x-1}$ (check $m(1)=e$ and the ODE).
+At $x=2$: $m(2)=e^2-e\approx 7.389-2.718=4.671$.
+---
+TITLE: Runs of decreasing draws
+TOPIC: Order Statistics & Uniforms
+LEVEL: 4
+STYLE: Classic
+Q: Draw iid uniform$(0,1)$ numbers $U_1,U_2,\dots$ until the first time a draw is larger than its predecessor. Let $N$ be the index of that draw. Find $E[N]$.
+HINT1: $N>n$ means the first $n$ draws are in decreasing order.
+HINT2: Among $n$ iid continuous draws, each of the $n!$ orderings is equally likely.
+HINT3: $E[N]=\sum_{n\ge0}P(N>n)$ with $P(N>n)=1/n!$ for $n\ge1$.
+ANSWER: $e\approx2.718$
+SOLUTION: $N>n$ iff $U_1>U_2>\dots>U_n$, which has probability $\tfrac1{n!}$ for $n\ge1$; and $P(N>0)=1$.
+$E[N]=\sum_{n\ge0}P(N>n)=1+\sum_{n\ge1}\tfrac1{n!}=\sum_{n\ge0}\tfrac1{n!}=e$.
+---
+TITLE: Broken stick makes a triangle
+TOPIC: Geometric Probability
+LEVEL: 2
+STYLE: Classic
+Q: A stick of length $1$ is broken at two independent uniform points. What is the probability that the three pieces can form a triangle?
+HINT1: A triangle exists iff every piece is shorter than the sum of the other two.
+HINT2: That is the same as every piece being shorter than $1/2$.
+HINT3: The probability that some piece exceeds $1/2$ is $3\cdot(1/2)^2$.
+ANSWER: $1/4$
+SOLUTION: Pieces $a,b,c$ with $a+b+c=1$ form a triangle iff each is less than $\tfrac12$.
+$P(a>\tfrac12)=\tfrac14$ (both cuts must lie in the same half-length region, i.e. both beyond $\tfrac12$).
+The three events "piece $>\tfrac12$" are disjoint, so $P(\text{no triangle})=\tfrac34$.
+Hence $P(\text{triangle})=\tfrac14$.
+---
+TITLE: Break once, then break the longer piece
+TOPIC: Geometric Probability
+LEVEL: 4
+STYLE: Classic
+Q: A unit stick is broken at a uniform point. The longer piece is then broken at a uniform point (within that piece). What is the probability that the three resulting pieces form a triangle?
+HINT1: By symmetry assume the first break $x$ lies in $(0,1/2)$, so the long piece has length $1-x$.
+HINT2: Pieces are $x$, $y$, $1-x-y$ where $y$ is uniform on $(0,1-x)$. Impose that each is less than $1/2$.
+HINT3: The constraint reduces to $1/2-x<y<1/2$, an interval of length $x$.
+ANSWER: $2\ln2-1\approx0.3863$
+SOLUTION: Take $x<\tfrac12$ (density $2$ on $(0,\tfrac12)$). Then $x<\tfrac12$ automatically.
+Need $y<\tfrac12$ and $1-x-y<\tfrac12$, i.e. $\tfrac12-x<y<\tfrac12$: length $x$ out of $1-x$.
+So $P=2\int_0^{1/2}\frac{x}{1-x}\,dx=2\left[-x-\ln(1-x)\right]_0^{1/2}=2(\ln2-\tfrac12)=2\ln2-1\approx0.3863$.
+Better than the $\tfrac14$ of two independent cuts.
+---
+TITLE: Average distance in a square
+TOPIC: Geometric Probability
+LEVEL: 4
+STYLE: Quant research
+Q: Two points are chosen independently and uniformly in the unit square. Find the expected distance between them.
+HINT1: The differences $|x_1-x_2|$ and $|y_1-y_2|$ are independent with density $2(1-t)$ on $[0,1]$.
+HINT2: Write $E=\int_0^1\!\!\int_0^1 \sqrt{s^2+t^2}\;4(1-s)(1-t)\,ds\,dt$.
+HINT3: Switch to polar coordinates on the two triangles of the unit square; the result involves $\ln(1+\sqrt2)$.
+ANSWER: $\dfrac{2+\sqrt2+5\ln(1+\sqrt2)}{15}\approx0.5214$
+SOLUTION: Integrating the weighted distance over the square by polar coordinates (splitting at the diagonal) gives the closed form
+$E=\frac{2+\sqrt2+5\ln(1+\sqrt2)}{15}$.
+Numerically $(2+1.41421+5\cdot0.88137)/15=0.52140$.
+Sanity check: $E[d^2]=2\cdot\tfrac16=\tfrac13$, so by Jensen $E[d]\le\sqrt{1/3}=0.577$, consistent with $0.521$.
+---
+TITLE: A dart on a disc
+TOPIC: Geometric Probability
+LEVEL: 1
+STYLE: Warm-up
+Q: A dart lands uniformly on a disc of radius $1$. (a) What is the expected distance from the centre? (b) What is the probability it lands within distance $1/2$ of the centre?
+HINT1: The density of the distance $R$ is proportional to circumference, i.e. to $r$.
+HINT2: $f_R(r)=2r$ on $[0,1]$.
+HINT3: (b) is the ratio of areas.
+ANSWER: (a) $2/3$; (b) $1/4$
+SOLUTION: $P(R\le r)=\pi r^2/\pi=r^2$, so $f_R(r)=2r$.
+$E[R]=\int_0^1 r\cdot2r\,dr=\tfrac23$.
+(b) $P(R\le\tfrac12)=\tfrac14$.
+Note the mean is more than half the radius: area lies mostly far from the centre.
+---
+TITLE: Chord longer than the radius
+TOPIC: Geometric Probability
+LEVEL: 2
+STYLE: Brainteaser
+Q: Two points are chosen independently and uniformly on the circumference of a circle of radius $1$. What is the probability that the straight-line distance between them exceeds $1$?
+HINT1: Only the angular separation matters.
+HINT2: A chord of length $1$ in a unit circle subtends an angle of $60^\circ$.
+HINT3: The smaller angular separation $\theta$ is uniform on $[0,\pi]$; you need $\theta>\pi/3$.
+ANSWER: $2/3$
+SOLUTION: Chord length $=2\sin(\theta/2)$ where $\theta\in[0,\pi]$ is the (smaller) angle between the points; $\theta$ is uniform on $[0,\pi]$.
+$2\sin(\theta/2)>1\iff\theta>\pi/3$.
+Probability $=\dfrac{\pi-\pi/3}{\pi}=\dfrac23$.
+---
+TITLE: Triangle on a circle contains the centre
+TOPIC: Geometric Probability
+LEVEL: 3
+STYLE: Classic
+Q: Three points are chosen independently and uniformly on a circle. What is the probability that the triangle they form contains the centre?
+HINT1: The centre is inside iff the three points do not all lie in a common semicircle.
+HINT2: Compute the probability that all three are in a semicircle by anchoring on each point in turn.
+HINT3: For each point $P_i$, the other two lie in the half-circle clockwise from it with probability $1/4$. These events are disjoint.
+ANSWER: $1/4$
+SOLUTION: Say the points lie in a semicircle iff there is a unique "first" point $P_i$ such that the other two are within $180^\circ$ clockwise of it.
+For fixed $i$ this has probability $(\tfrac12)^2=\tfrac14$, and the three events are disjoint.
+So $P(\text{semicircle})=\tfrac34$ and $P(\text{centre inside})=\tfrac14$.
+This is also the probability the triangle is acute.
+---
+TITLE: Tetrahedron containing the centre of a sphere
+TOPIC: Geometric Probability
+LEVEL: 5
+STYLE: Quant research
+Q: Four points are chosen independently and uniformly on the surface of a sphere. What is the probability that the tetrahedron they span contains the centre of the sphere?
+HINT1: Generalise the circle problem: when do points fail to surround the origin?
+HINT2: The centre is outside the tetrahedron iff all four points lie in a common open hemisphere. Replacing $P_i$ by $-P_i$ does not change the joint distribution, so count sign patterns.
+HINT3: Wendel's theorem: for $n$ points, $P(\text{origin outside hull})=2^{-(n-1)}\sum_{k=0}^{d-1}\binom{n-1}{k}$. Use $n=4$, $d=3$.
+ANSWER: $1/8$
+SOLUTION: By Wendel's theorem, for $n$ points symmetric-distributed in $\mathbb R^d$, $P(\text{origin not in hull})=2^{-(n-1)}\sum_{k=0}^{d-1}\binom{n-1}{k}$.
+Here $n=4$, $d=3$: $2^{-3}(1+3+3)=\tfrac78$.
+So $P(\text{contains centre})=\tfrac18$.
+Check in the plane: $n=3$, $d=2$ gives $\tfrac14\cdot3=\tfrac34$ not containing, matching the circle result.
+---
+TITLE: Buffon with a long needle
+TOPIC: Geometric Probability
+LEVEL: 3
+STYLE: Classic
+Q: A floor has parallel lines spaced $4$ cm apart. A needle of length $3$ cm is dropped at random. What is the probability that it crosses a line?
+HINT1: Let $y$ be the distance from the needle centre to the nearest line and $\theta$ the needle angle.
+HINT2: It crosses iff $y<\tfrac{\ell}{2}\sin\theta$, with $y\sim U(0,d/2)$ and $\theta\sim U(0,\pi)$.
+HINT3: Probability $=\frac{1}{\pi}\int_0^\pi\frac{(\ell/2)\sin\theta}{d/2}\,d\theta$.
+ANSWER: $\dfrac{2\ell}{\pi d}=\dfrac{3}{2\pi}\approx0.4775$
+SOLUTION: With $\ell=3\le d=4$: $P=\frac1\pi\int_0^\pi\frac{\ell\sin\theta}{d}\,d\theta=\frac{2\ell}{\pi d}$.
+Substituting: $\tfrac{2\cdot3}{4\pi}=\tfrac{3}{2\pi}\approx0.4775$.
+(Valid for $\ell\le d$; Buffon's classic route to estimating $\pi$.)
+---
+TITLE: Buffon on a grid
+TOPIC: Geometric Probability
+LEVEL: 4
+STYLE: Classic
+Q: A rectangular grid has cells $3\times4$. A needle of length $2$ is dropped at random. What is the probability that it crosses at least one grid line?
+HINT1: Use inclusion-exclusion on crossing a vertical line and crossing a horizontal line.
+HINT2: Probability of crossing vertical lines alone is $\tfrac{2\ell}{\pi a}$; horizontal alone is $\tfrac{2\ell}{\pi b}$.
+HINT3: The probability of crossing both is $\tfrac{\ell^2}{\pi ab}$.
+ANSWER: $2/\pi\approx0.6366$
+SOLUTION: $P(\text{cross})=\dfrac{2\ell(a+b)-\ell^2}{\pi ab}$ for $\ell\le\min(a,b)$.
+With $\ell=2$, $a=3$, $b=4$: $\dfrac{2\cdot2\cdot7-4}{12\pi}=\dfrac{24}{12\pi}=\dfrac2\pi\approx0.6366$.
+Derivation: $P(V)=\tfrac{2\ell}{\pi a}$, $P(H)=\tfrac{2\ell}{\pi b}$, $P(V\cap H)=\tfrac{\ell^2}{\pi ab}$, and $P(V\cup H)=P(V)+P(H)-P(V\cap H)$.
+---
+TITLE: Two friends meet
+TOPIC: Geometric Probability
+LEVEL: 2
+STYLE: Classic
+Q: Two people each arrive at a cafe at an independent uniform time within a one-hour window and wait $15$ minutes for the other. What is the probability that they meet?
+HINT1: Let $X,Y$ be the arrival times in hours. They meet iff $|X-Y|\le\tfrac14$.
+HINT2: Draw the unit square and the band around the diagonal.
+HINT3: The two corner triangles outside the band have legs $3/4$.
+ANSWER: $7/16$
+SOLUTION: $P(|X-Y|>\tfrac14)=2\cdot\tfrac12\left(\tfrac34\right)^2=\tfrac9{16}$.
+So $P(\text{meet})=1-\tfrac{9}{16}=\tfrac{7}{16}=0.4375$.
+---
+TITLE: Three traders in a time window
+TOPIC: Geometric Probability
+LEVEL: 3
+STYLE: Market making
+Q: Three traders each submit an order at an independent uniform time within one hour. What is the probability that all three orders fall within a span of $20$ minutes (the last minus the first is at most $20$ minutes)?
+HINT1: Use the range of 3 uniforms on $[0,1]$ with $r=1/3$.
+HINT2: Condition on the earliest order at time $m$: the other two must both be in $(m,m+r)$.
+HINT3: $P(\text{range}\le r)=3r^2-2r^3$.
+ANSWER: $7/27\approx0.2593$
+SOLUTION: $P(\text{range}\le r)=nr^{n-1}-(n-1)r^n=3r^2-2r^3$.
+With $r=\tfrac13$: $3\cdot\tfrac19-2\cdot\tfrac1{27}=\tfrac{9-2}{27}=\tfrac7{27}\approx0.2593$.
+---
+TITLE: Closer to the centre than to any side
+TOPIC: Geometric Probability
+LEVEL: 4
+STYLE: Brainteaser
+Q: A point is chosen uniformly in a unit square. What is the probability that it is closer to the centre than to the nearest side?
+HINT1: Place the centre at the origin; by symmetry work in the wedge $0\le y\le x\le\tfrac12$ and multiply by $8$.
+HINT2: In the wedge the nearest side is at distance $\tfrac12-x$, so the condition is $x^2+y^2<(\tfrac12-x)^2$, i.e. $y^2<\tfrac14-x$.
+HINT3: The boundary is a parabola; it meets $y=x$ at $x_0=(\sqrt2-1)/2$.
+ANSWER: $\dfrac{4\sqrt2-5}{3}\approx0.2190$
+SOLUTION: In the wedge the region is $y<\min\left(x,\sqrt{\tfrac14-x}\right)$ for $0\le x\le\tfrac14$.
+Break at $x_0=\tfrac{\sqrt2-1}{2}$: area $=\int_0^{x_0}x\,dx+\int_{x_0}^{1/4}\sqrt{\tfrac14-x}\,dx=\tfrac{(\sqrt2-1)^2}{8}+\tfrac{(\sqrt2-1)^3}{12}$.
+Times $8$: $(\sqrt2-1)^2+\tfrac23(\sqrt2-1)^3=\tfrac{4\sqrt2-5}{3}\approx0.2190$.
+---
+TITLE: Estimating pi by throwing points
+TOPIC: Geometric Probability
+LEVEL: 2
+STYLE: Quant research
+Q: You generate $n=10^6$ independent points uniform in the unit square and estimate $\pi$ by $\hat\pi=4\hat p$, where $\hat p$ is the fraction with $x^2+y^2<1$. What is the exact success probability $p$ and the standard deviation of $\hat\pi$?
+HINT1: $p$ is the area of a quarter disc.
+HINT2: $\hat p$ is a binomial proportion with variance $p(1-p)/n$.
+HINT3: $\mathrm{sd}(\hat\pi)=4\sqrt{p(1-p)/n}$.
+ANSWER: $p=\pi/4\approx0.7854$; $\mathrm{sd}(\hat\pi)\approx0.00164$
+SOLUTION: The quarter disc has area $\pi/4$, so $p=\pi/4$.
+$\mathrm{Var}(\hat p)=p(1-p)/n=0.7854\cdot0.2146/10^6$.
+$\mathrm{sd}(\hat\pi)=4\sqrt{0.16859\times10^{-6}}\approx4\times4.106\times10^{-4}=0.00164$.
+So you only get about 2-3 correct decimals from a million points; the error shrinks like $1/\sqrt n$.
+---
+TITLE: Sphere inside a cube
+TOPIC: Geometric Probability
+LEVEL: 1
+STYLE: Warm-up
+Q: A point is uniform in a cube of side $2$. What is the probability that it lies inside the inscribed sphere (radius $1$)?
+HINT1: Probability equals volume ratio.
+HINT2: Volume of the sphere is $\tfrac43\pi r^3$.
+HINT3: Divide by the cube volume $8$.
+ANSWER: $\pi/6\approx0.5236$
+SOLUTION: $\dfrac{\tfrac43\pi}{8}=\dfrac{\pi}{6}\approx0.5236$.
+---
+TITLE: Five points in a semicircle
+TOPIC: Geometric Probability
+LEVEL: 3
+STYLE: Classic
+Q: Five points are chosen independently and uniformly on a circle. What is the probability that all five lie in some semicircle?
+HINT1: Fix attention on the "leading" point of the cluster, going clockwise.
+HINT2: For a given point to be the leader, the other four must all lie within $180^\circ$ clockwise from it.
+HINT3: Each such event has probability $(1/2)^4$, and they are disjoint across the five points.
+ANSWER: $5/16$
+SOLUTION: With probability one, if the points lie in a semicircle, exactly one point is the first in clockwise order from which all others fit in the next $180^\circ$.
+For a fixed point: $(1/2)^4=\tfrac1{16}$.
+Sum over 5 points: $\tfrac5{16}=0.3125$.
+In general $n/2^{n-1}$.
+---
+TITLE: Typical horizontal offset in a disc
+TOPIC: Geometric Probability
+LEVEL: 3
+STYLE: Quant research
+Q: A point is chosen uniformly in the unit disc. What is the expected absolute horizontal coordinate $E|X|$?
+HINT1: Use polar coordinates: $X=R\cos\Phi$.
+HINT2: $R$ (density $2r$) and $\Phi$ (uniform) are independent.
+HINT3: $E|\cos\Phi|=2/\pi$ and $E[R]=2/3$.
+ANSWER: $\dfrac{4}{3\pi}\approx0.4244$
+SOLUTION: $E|X|=E[R]\,E|\cos\Phi|$ by independence.
+$E[R]=\int_0^1 r\cdot 2r\,dr=\tfrac23$ and $E|\cos\Phi|=\tfrac1{2\pi}\int_0^{2\pi}|\cos\phi|\,d\phi=\tfrac2\pi$.
+Product: $\tfrac{4}{3\pi}\approx0.4244$.
+---
+TITLE: Distance between two points on a sphere
+TOPIC: Geometric Probability
+LEVEL: 3
+STYLE: Quant research
+Q: Two points are chosen independently and uniformly on the surface of the unit sphere. What is the expected straight-line distance between them?
+HINT1: Fix the first point at the north pole; the distance depends only on the polar angle $\theta$ of the second.
+HINT2: $\cos\theta$ is uniform on $[-1,1]$ (Archimedes' hat-box theorem).
+HINT3: The distance is $\sqrt{2-2\cos\theta}$.
+ANSWER: $4/3$
+SOLUTION: With $t=\cos\theta\sim U(-1,1)$, the distance is $\sqrt{2-2t}$.
+$E=\tfrac12\int_{-1}^1\sqrt{2-2t}\,dt$. Substituting $s=2-2t$, $dt=ds/2$: $E=\tfrac14\int_0^4\sqrt s\,ds=\tfrac14\cdot\tfrac23\cdot8=\tfrac43$.
+---
+TITLE: Average distance in a disc
+TOPIC: Geometric Probability
+LEVEL: 5
+STYLE: Quant research
+Q: Two points are chosen independently and uniformly in the unit disc. What is the expected distance between them?
+HINT1: Fix the first point at distance $r$ from the centre and average over the second point; then average over $r$.
+HINT2: Equivalent to a known "mean chord" integral; use the density of the distance $s$ between two random points: $f(s)=\tfrac{4s}{\pi}\left(\arccos\tfrac s2-\tfrac s2\sqrt{1-\tfrac{s^2}4}\right)$ for the unit disc ($0\le s\le2$).
+HINT3: Compute $\int_0^2 s f(s)\,ds$ (numerically or by the substitution $s=2\cos u$).
+ANSWER: $\dfrac{128}{45\pi}\approx0.9054$
+SOLUTION: For a convex region the density of the distance of two random points is $f(s)=\tfrac{2\pi s}{A^2}\,g(s)$ with $g$ the set covariance (overlap area of the region with a copy shifted by $s$). For the unit disc, $g(s)=2\arccos\tfrac s2-\tfrac s2\sqrt{4-s^2}$, so $f(s)=\tfrac{2s}{\pi}g(s)$ (the same as the form in the hint; it integrates to $1$).
+Then $E[s]=\int_0^2 s f(s)\,ds=\tfrac{128}{45\pi}$ after the substitution $s=2\cos u$ and evaluating trig integrals.
+Numerically $128/(45\pi)=0.9054$ (confirmed by simulation).
+This is slightly above the centre-to-point mean $2/3$ and below the Jensen bound $\sqrt{E[s^2]}=1$ (here $E[s^2]=2E[R^2]=1$).
+---
+TITLE: Penny on a tiled floor
+TOPIC: Geometric Probability
+LEVEL: 1
+STYLE: Warm-up
+Q: A coin of diameter $1$ is tossed onto a floor tiled with $3\times3$ square tiles. If its centre lands uniformly at random, what is the probability that it lies completely inside one tile (touching no edge)?
+HINT1: Think of where the centre may lie.
+HINT2: The centre must be at least $\tfrac12$ from every edge of its tile.
+HINT3: The allowed region is a smaller square.
+ANSWER: $4/9$
+SOLUTION: The centre must lie in the inner square of side $3-1=2$.
+Probability $=\dfrac{2^2}{3^2}=\tfrac49$.
+---
+TITLE: Random quadratic with real roots
+TOPIC: Geometric Probability
+LEVEL: 3
+STYLE: Brainteaser
+Q: The coefficients $b$ and $c$ are independent and uniform on $[-1,1]$. What is the probability that $x^2+bx+c=0$ has real roots?
+HINT1: Real roots iff the discriminant $b^2-4c\ge0$, i.e. $c\le b^2/4$.
+HINT2: For fixed $b$, $c$ is uniform on an interval of length $2$.
+HINT3: $P(c\le b^2/4\mid b)=\dfrac{b^2/4+1}{2}$; average over $b$.
+ANSWER: $13/24\approx0.5417$
+SOLUTION: Given $b$, $P(c\le b^2/4)=\tfrac{b^2/4+1}{2}$ (since $b^2/4\le\tfrac14\le1$).
+Averaging: $E\left[\tfrac{b^2}{8}+\tfrac12\right]=\tfrac{1}{8}\cdot\tfrac13+\tfrac12=\tfrac1{24}+\tfrac12=\tfrac{13}{24}$.
+---
+TITLE: Expected max of two normals
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Classic
+Q: $X,Y$ are independent standard normals. Find $E[\max(X,Y)]$.
+HINT1: Write $\max(X,Y)=\tfrac{X+Y}{2}+\tfrac{|X-Y|}{2}$.
+HINT2: $X-Y\sim N(0,2)$.
+HINT3: For $Z\sim N(0,1)$, $E|Z|=\sqrt{2/\pi}$.
+ANSWER: $1/\sqrt\pi\approx0.5642$
+SOLUTION: $E[X+Y]=0$, so $E[\max]=\tfrac12E|X-Y|$.
+$X-Y=\sqrt2 Z$, so $E|X-Y|=\sqrt2\sqrt{2/\pi}=\tfrac{2}{\sqrt\pi}$.
+Hence $E[\max]=\tfrac{1}{\sqrt\pi}\approx0.5642$.
+---
+TITLE: Who is bigger, X or Y
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Warm-up
+Q: $X\sim N(3,4)$ and $Y\sim N(1,5)$ are independent (second parameter is the variance). Find $P(X>Y)$.
+HINT1: Look at the difference $D=X-Y$.
+HINT2: Means subtract, independent variances add.
+HINT3: $D\sim N(2,9)$, so standardise with $\sigma=3$.
+ANSWER: $\Phi(2/3)\approx0.7475$
+SOLUTION: $D=X-Y\sim N(3-1,\,4+5)=N(2,9)$.
+$P(D>0)=P\left(Z>-\tfrac23\right)=\Phi\left(\tfrac23\right)\approx0.7475$.
+---
+TITLE: Conditional normal
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Quant research
+Q: $(X,Y)$ is bivariate normal with zero means, unit variances and correlation $\rho=0.6$. Given $X=2$, find $E[Y\mid X]$, $\mathrm{Var}(Y\mid X)$ and $P(Y>1.5\mid X=2)$.
+HINT1: The conditional distribution of $Y$ given $X$ is normal.
+HINT2: Mean $\rho x$, variance $1-\rho^2$.
+HINT3: Standardise using the conditional standard deviation $0.8$.
+ANSWER: mean $1.2$, variance $0.64$, probability $1-\Phi(0.375)\approx0.3538$
+SOLUTION: $Y\mid X=x\sim N(\rho x,1-\rho^2)=N(1.2,\,0.64)$.
+$P(Y>1.5)=P\left(Z>\tfrac{1.5-1.2}{0.8}\right)=1-\Phi(0.375)\approx0.3538$.
+---
+TITLE: Matching two quantiles
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Quant research
+Q: A normal variable $X$ satisfies $P(X<10)=0.2$ and $P(X<20)=0.9$. Find its mean and standard deviation. (Use $z_{0.2}=-0.8416$, $z_{0.9}=1.2816$.)
+HINT1: Convert both probabilities into $z$-scores.
+HINT2: You get two linear equations in $\mu$ and $\sigma$: $10=\mu-0.8416\sigma$ and $20=\mu+1.2816\sigma$.
+HINT3: Subtract to find $\sigma$.
+ANSWER: $\sigma\approx4.710$, $\mu\approx13.96$
+SOLUTION: $10=\mu-0.8416\sigma$ and $20=\mu+1.2816\sigma$.
+Subtracting: $10=2.1232\sigma$, so $\sigma=4.710$.
+Then $\mu=10+0.8416\cdot4.710=13.964$.
+---
+TITLE: Markov, Chebyshev and Cantelli
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Warm-up
+Q: A non-negative random variable $X$ has mean $5$ and variance $9$. Give bounds for (a) $P(X\ge20)$ by Markov, (b) $P(|X-5|\ge6)$ by Chebyshev, (c) $P(X\ge11)$ by Cantelli's one-sided inequality.
+HINT1: Markov: $P(X\ge a)\le E[X]/a$.
+HINT2: Chebyshev: $P(|X-\mu|\ge k)\le\sigma^2/k^2$.
+HINT3: Cantelli: $P(X-\mu\ge k)\le\dfrac{\sigma^2}{\sigma^2+k^2}$.
+ANSWER: (a) $1/4$; (b) $1/4$; (c) $1/5$
+SOLUTION: (a) $5/20=\tfrac14$.
+(b) $9/36=\tfrac14$.
+(c) $\dfrac{9}{9+36}=\tfrac15$, tighter than the two-sided Chebyshev bound $\tfrac14$ because only one tail is needed.
+All three are worst-case bounds valid for any distribution with these moments.
+---
+TITLE: Lognormal price above its mean
+TOPIC: Distributions & Tails
+LEVEL: 4
+STYLE: Quant research
+Q: A terminal price is $S=\exp(W)$ with $W\sim N(0.05,\,0.2^2)$. Find $E[S]$ and $P(S>E[S])$.
+HINT1: $E[e^W]=e^{\mu+\sigma^2/2}$.
+HINT2: The event $S>E[S]$ is $W>\mu+\sigma^2/2$.
+HINT3: Standardise: the threshold is $\sigma^2/2=0.02$ above the mean of $W$, which is $0.1$ standard deviations.
+ANSWER: $E[S]=e^{0.07}\approx1.0725$; $P=1-\Phi(0.1)\approx0.4602$
+SOLUTION: $E[S]=\exp(0.05+0.02)=e^{0.07}\approx1.0725$.
+$S>E[S]\iff W>0.07$, i.e. $Z>\tfrac{0.07-0.05}{0.2}=0.1$.
+$P=1-\Phi(0.1)\approx0.4602$.
+The median $e^{0.05}\approx1.0513$ is below the mean, so a lognormal exceeds its mean slightly less than half the time.
+---
+TITLE: Pareto tail and scale invariance
+TOPIC: Distributions & Tails
+LEVEL: 4
+STYLE: Quant research
+Q: Losses follow a Pareto law with $P(X>x)=x^{-3}$ for $x\ge1$. Find (a) $E[X]$, (b) $\mathrm{Var}(X)$, (c) $P(X>10\mid X>5)$.
+HINT1: The density is $3x^{-4}$ on $[1,\infty)$.
+HINT2: $E[X^k]=\int_1^\infty 3x^{k-4}dx$, finite iff $k<3$.
+HINT3: For (c), use the ratio $P(X>10)/P(X>5)$.
+ANSWER: (a) $3/2$; (b) $3/4$; (c) $1/8$
+SOLUTION: $E[X]=\int_1^\infty3x^{-3}dx=\tfrac32$, and $E[X^2]=\int_1^\infty 3x^{-2}dx=3$.
+$\mathrm{Var}=3-\tfrac94=\tfrac34$.
+$P(X>10\mid X>5)=\dfrac{10^{-3}}{5^{-3}}=\tfrac18$, independent of the starting level: a power law is scale invariant, unlike the exponential's memorylessness.
+The third moment is infinite, so sample kurtosis never settles.
+---
+TITLE: Jensen and the reciprocal
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Quant research
+Q: $X$ is uniform on $[1,3]$. Find $E[1/X]$ and compare with $1/E[X]$.
+HINT1: $1/x$ is convex for $x>0$.
+HINT2: Jensen gives $E[1/X]\ge1/E[X]$.
+HINT3: Compute $\tfrac12\int_1^3\tfrac1x\,dx$.
+ANSWER: $E[1/X]=\tfrac{\ln3}{2}\approx0.5493$, larger than $1/E[X]=0.5$
+SOLUTION: $E[1/X]=\tfrac12\int_1^3x^{-1}dx=\tfrac{\ln3}{2}\approx0.5493$.
+$1/E[X]=1/2$.
+The gap $0.0493$ is the Jensen penalty for convexity.
+---
+TITLE: Log of a uniform is exponential
+TOPIC: Distributions & Tails
+LEVEL: 1
+STYLE: Warm-up
+Q: $U\sim$ uniform$(0,1)$ and $Y=-\tfrac12\ln U$. What is the distribution of $Y$, and what is $P(Y>1)$?
+HINT1: Use the CDF method: $P(Y>y)=P(\,\cdot\,)$ in terms of $U$.
+HINT2: $Y>y\iff U<e^{-2y}$.
+HINT3: $P(U<c)=c$ for $c\in[0,1]$.
+ANSWER: $Y\sim\text{Exp}(2)$; $P(Y>1)=e^{-2}\approx0.1353$
+SOLUTION: $P(Y>y)=P(-\tfrac12\ln U>y)=P(U<e^{-2y})=e^{-2y}$.
+That is the survival function of Exp(rate $2$).
+So $P(Y>1)=e^{-2}\approx0.1353$.
+This is the inverse-transform method for simulating exponentials.
+---
+TITLE: The square of a normal
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Warm-up
+Q: $Z\sim N(0,1)$ and $Y=Z^2$. Find $P(Y<1)$, $E[Y]$ and $\mathrm{Var}(Y)$.
+HINT1: $Y<1\iff-1<Z<1$.
+HINT2: $E[Z^2]=1$ and $E[Z^4]=3$.
+HINT3: $\mathrm{Var}(Y)=E[Z^4]-(E[Z^2])^2$.
+ANSWER: $P(Y<1)\approx0.6827$, $E[Y]=1$, $\mathrm{Var}(Y)=2$
+SOLUTION: $P(Z^2<1)=\Phi(1)-\Phi(-1)\approx0.6827$.
+$E[Y]=1$, $E[Y^2]=E[Z^4]=3$, so $\mathrm{Var}=3-1=2$.
+$Y$ is chi-square with 1 degree of freedom.
+---
+TITLE: Merging two order streams
+TOPIC: Distributions & Tails
+LEVEL: 3
+STYLE: Market making
+Q: Buy orders arrive as a Poisson process with rate $3$ per minute and sell orders as an independent Poisson process with rate $5$ per minute. Among the next $4$ orders (of either type), what is the probability that at least $3$ are buy orders?
+HINT1: The merged process is Poisson with rate $8$.
+HINT2: Each arrival is independently a buy with probability $3/8$.
+HINT3: Count buys among the next 4 arrivals: Bin$(4,3/8)$; add $P(3)$ and $P(4)$.
+ANSWER: $621/4096\approx0.1516$
+SOLUTION: By superposition and independence of marks, each of the next four orders is a buy with probability $p=\tfrac38$.
+$P(K=3)=4\left(\tfrac38\right)^3\tfrac58=\tfrac{540}{4096}$, $P(K=4)=\left(\tfrac38\right)^4=\tfrac{81}{4096}$.
+Sum: $\tfrac{621}{4096}\approx0.1516$.
+---
+TITLE: Thinning large trades
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Market making
+Q: Trades arrive as a Poisson process of rate $12$ per hour. Each trade is "large" independently with probability $1/4$. What is the probability that there is no large trade in the next $30$ minutes?
+HINT1: Large trades form a thinned Poisson process.
+HINT2: Its rate is $12\cdot\tfrac14=3$ per hour.
+HINT3: $P(\text{none in }t)=e^{-\lambda t}$.
+ANSWER: $e^{-1.5}\approx0.2231$
+SOLUTION: The thinned process has rate $3$ per hour; over $0.5$ hour the mean count is $1.5$.
+$P(\text{no large trade})=e^{-1.5}\approx0.2231$.
+---
+TITLE: Waiting for the fifth arrival
+TOPIC: Distributions & Tails
+LEVEL: 3
+STYLE: Classic
+Q: Events occur as a Poisson process with rate $2$ per minute. What is the probability that the fifth event happens after more than $3$ minutes?
+HINT1: The fifth event occurs after time $3$ iff at most $4$ events occurred in $[0,3]$.
+HINT2: The count in $[0,3]$ is Poisson with mean $6$.
+HINT3: Sum $e^{-6}6^k/k!$ for $k=0,\dots,4$.
+ANSWER: $P(N_3\le4)\approx0.2851$
+SOLUTION: $T_5>3\iff N_3\le4$, where $N_3\sim\text{Poisson}(6)$.
+$P=e^{-6}\left(1+6+18+36+54\right)=115e^{-6}\approx0.2851$.
+Equivalently the fifth arrival time is Gamma$(5,\text{rate }2)$.
+---
+TITLE: Given three arrivals in an interval
+TOPIC: Distributions & Tails
+LEVEL: 3
+STYLE: Brainteaser
+Q: A Poisson process has exactly $3$ arrivals in $[0,10]$. (a) What is the expected time of the second arrival? (b) What is the probability that the first arrival is after time $5$?
+HINT1: Given the count, the arrival times are distributed as sorted iid uniforms on $[0,10]$.
+HINT2: The second of three is the median of three uniforms.
+HINT3: First arrival after 5 means all three uniforms exceed 5.
+ANSWER: (a) $5$; (b) $1/8$
+SOLUTION: Conditioned on $N_{10}=3$, the arrivals are order statistics of three iid $U(0,10)$.
+(a) $E[X_{(2)}]=\tfrac{2}{4}\cdot10=5$.
+(b) $P(\text{all}>5)=(1/2)^3=\tfrac18$. The rate of the process is irrelevant.
+---
+TITLE: Poisson conditional on the total
+TOPIC: Distributions & Tails
+LEVEL: 4
+STYLE: Quant research
+Q: $X\sim\text{Poisson}(3)$ and $Y\sim\text{Poisson}(5)$ are independent. Given $X+Y=6$, what is $P(X=2)$?
+HINT1: $X+Y\sim\text{Poisson}(8)$.
+HINT2: Given the sum, $X$ is binomial.
+HINT3: $X\mid X+Y=n\sim\text{Bin}(n,\tfrac{3}{3+5})$.
+ANSWER: $\binom62\left(\tfrac38\right)^2\left(\tfrac58\right)^4\approx0.3219$
+SOLUTION: $P(X=2\mid X+Y=6)=\dfrac{P(X=2)P(Y=4)}{P(X+Y=6)}$ simplifies to the binomial probability.
+$=15\cdot\tfrac{9}{64}\cdot\tfrac{625}{4096}=\dfrac{84375}{262144}\approx0.3219$.
+---
+TITLE: A call option on an exponential payoff
+TOPIC: Distributions & Tails
+LEVEL: 3
+STYLE: Market making
+Q: A random payoff $X$ is exponential with mean $10$. A contract pays $\max(X-15,0)$. Find its expected value and $E[X\mid X>15]$.
+HINT1: Memorylessness: given $X>15$, the excess $X-15$ is again Exp with mean $10$.
+HINT2: $P(X>15)=e^{-1.5}$.
+HINT3: $E[(X-15)^+]=P(X>15)\cdot E[X-15\mid X>15]$.
+ANSWER: $E[(X-15)^+]=10e^{-1.5}\approx2.231$; $E[X\mid X>15]=25$
+SOLUTION: By memorylessness, $E[X-15\mid X>15]=10$.
+So $E[(X-15)^+]=e^{-1.5}\cdot10\approx2.231$ and $E[X\mid X>15]=15+10=25$.
+---
+TITLE: Bachelier call on a standard normal
+TOPIC: Distributions & Tails
+LEVEL: 4
+STYLE: Market making
+Q: $Z\sim N(0,1)$. Compute $E[(Z-0.5)^+]$.
+HINT1: Write $E[(Z-k)^+]=\int_k^\infty(z-k)\varphi(z)\,dz$.
+HINT2: $\int_k^\infty z\varphi(z)\,dz=\varphi(k)$.
+HINT3: The second piece is $k\,P(Z>k)$.
+ANSWER: $\varphi(0.5)-0.5(1-\Phi(0.5))\approx0.1978$
+SOLUTION: $E[(Z-k)^+]=\varphi(k)-k(1-\Phi(k))$ because $\int_k^\infty z\varphi\,dz=\varphi(k)$.
+With $k=0.5$: $\varphi(0.5)=0.35207$, $1-\Phi(0.5)=0.30854$, so $0.35207-0.15427=0.1978$.
+For $k=0$ this gives $\varphi(0)=0.3989$, the at-the-money straddle value divided by 2.
+---
+TITLE: Kurtosis of a volatility mixture
+TOPIC: Distributions & Tails
+LEVEL: 3
+STYLE: Quant research
+Q: A daily return is $N(0,1)$ with probability $0.9$ (calm regime) and $N(0,3^2)$ with probability $0.1$ (stress regime). Find its variance and kurtosis $E[X^4]/\mathrm{Var}(X)^2$.
+HINT1: Use the law of total expectation on regimes.
+HINT2: For $N(0,\sigma^2)$: $E[X^2]=\sigma^2$ and $E[X^4]=3\sigma^4$.
+HINT3: $E[X^4]=0.9\cdot3+0.1\cdot3\cdot81$.
+ANSWER: variance $1.8$; kurtosis $27/3.24=25/3\approx8.33$
+SOLUTION: $\mathrm{Var}=0.9\cdot1+0.1\cdot9=1.8$.
+$E[X^4]=0.9\cdot3+0.1\cdot243=2.7+24.3=27$.
+Kurtosis $=27/1.8^2=27/3.24=8.333$, versus $3$ for a normal: a mixture of normals has fat tails.
+---
+TITLE: Ratio of normals is Cauchy
+TOPIC: Distributions & Tails
+LEVEL: 3
+STYLE: Brainteaser
+Q: $X,Y$ are independent standard normals and $C=X/Y$. (a) Find $P(|C|<1)$. (b) If $C_1,\dots,C_{100}$ are iid copies, what is $P(\bar C>1)$ for the sample mean $\bar C$?
+HINT1: $(X,Y)$ is rotationally symmetric.
+HINT2: The ratio is the tangent of an angle uniform on a circle, which is standard Cauchy.
+HINT3: The mean of iid standard Cauchy variables is again standard Cauchy.
+ANSWER: (a) $1/2$; (b) $1/4$
+SOLUTION: Write $(X,Y)=R(\cos\Theta,\sin\Theta)$ with $\Theta$ uniform; $|X/Y|<1$ iff $|X|<|Y|$, i.e. the angle is within $45^\circ$ of the $y$-axis (either direction), which covers half of the circle. So $P=\tfrac12$.
+$C$ is standard Cauchy with CDF $\tfrac12+\tfrac1\pi\arctan c$, and the average of $n$ iid Cauchy is exactly Cauchy.
+$P(\bar C>1)=\tfrac12-\tfrac1\pi\arctan1=\tfrac14$, regardless of $n$.
+So the law of large numbers fails: Cauchy has no mean.
+---
+TITLE: Expected best of three normals
+TOPIC: Distributions & Tails
+LEVEL: 5
+STYLE: Quant research
+Q: Three independent standard normal returns are observed. Find the expected value of the largest.
+HINT1: The density of the maximum is $3\Phi(x)^2\varphi(x)$.
+HINT2: Integrate by parts using $\varphi'(x)=-x\varphi(x)$.
+HINT3: You need $\int\Phi(x)\varphi(x)^2dx$, and use symmetry $\Phi(x)+\Phi(-x)=1$.
+ANSWER: $\dfrac{3}{2\sqrt\pi}\approx0.8463$
+SOLUTION: $E[\max]=3\int x\varphi\,\Phi^2\,dx=3\int\varphi\cdot2\Phi\varphi\,dx=6\int\Phi\varphi^2\,dx$ (by parts: $x\varphi=-\varphi'$).
+Since $\varphi^2$ is even and $\Phi(x)+\Phi(-x)=1$: $\int\Phi\varphi^2=\tfrac12\int\varphi^2=\tfrac12\cdot\tfrac{1}{2\sqrt\pi}$.
+So $E[\max]=6\cdot\tfrac{1}{4\sqrt\pi}=\tfrac{3}{2\sqrt\pi}\approx0.8463$.
+Compare: two normals give $0.564$.
+---
+TITLE: Compound Poisson variance
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Quant research
+Q: The number of claims in a day is Poisson with mean $4$. Each claim size is iid with mean $2$ and variance $3$, independent of the count. Find the variance of the total daily claims $S$.
+HINT1: Use the law of total variance conditioning on the count $N$.
+HINT2: $\mathrm{Var}(S)=E[N]\mathrm{Var}(X)+\mathrm{Var}(N)E[X]^2$.
+HINT3: For Poisson, $\mathrm{Var}(N)=E[N]=4$.
+ANSWER: $28$
+SOLUTION: $\mathrm{Var}(S)=4\cdot3+4\cdot2^2=12+16=28$.
+Equivalently $\lambda E[X^2]=4\cdot(3+4)=28$.
+---
+TITLE: Truncated normal mean
+TOPIC: Distributions & Tails
+LEVEL: 2
+STYLE: Quant research
+Q: $Z\sim N(0,1)$. Find $E[Z\mid Z>1]$.
+HINT1: $E[Z\mid Z>1]=\dfrac{\int_1^\infty z\varphi(z)\,dz}{P(Z>1)}$.
+HINT2: $\int_a^\infty z\varphi(z)\,dz=\varphi(a)$.
+HINT3: This is the inverse Mills ratio $\varphi(1)/(1-\Phi(1))$.
+ANSWER: $\dfrac{\varphi(1)}{1-\Phi(1)}\approx1.525$
+SOLUTION: Numerator $=\varphi(1)=0.24197$; denominator $=1-\Phi(1)=0.15866$.
+Ratio $=1.5251$.
+The conditional mean exceeds the cut-off by only $0.525$: the tail decays fast.
+---
+TITLE: Geometric number of exponentials
+TOPIC: Distributions & Tails
+LEVEL: 4
+STYLE: Quant research
+Q: Let $N$ be geometric on $\{1,2,\dots\}$ with success probability $p=0.2$, independent of iid Exp(1) variables $X_i$. Let $S=X_1+\dots+X_N$. Find $P(S>10)$.
+HINT1: Compute the Laplace transform $E[e^{-sS}]$ by conditioning on $N$.
+HINT2: $E[e^{-sS}]=\sum_{n\ge1}p(1-p)^{n-1}(1+s)^{-n}$.
+HINT3: The sum simplifies to $p/(p+s)$, an exponential with rate $p$.
+ANSWER: $e^{-2}\approx0.1353$
+SOLUTION: $E[e^{-sS}]=\dfrac{p/(1+s)}{1-(1-p)/(1+s)}=\dfrac{p}{p+s}$, the transform of Exp$(p)$.
+So $S\sim\text{Exp}(0.2)$ and $P(S>10)=e^{-0.2\cdot10}=e^{-2}\approx0.1353$.
+Interpretation: thinning of a Poisson process; the time to the first success among exponential-spaced events is exponential.
+---
+TITLE: Best of two lognormals
+TOPIC: Distributions & Tails
+LEVEL: 5
+STYLE: Quant research
+Q: $X,Y$ are independent standard normals. Compute $E[\max(e^X,e^Y)]$.
+HINT1: $\max(a,b)=a+(b-a)^+$.
+HINT2: $E[(e^Y-e^X)^+]=E[e^Y\mathbf 1_{Y>X}]-E[e^X\mathbf 1_{Y>X}]$; use the change of measure $E[e^Yg]=e^{1/2}\tilde E[g]$ where $Y$ is shifted by $+1$.
+HINT3: Under the shift, $Y-X\sim N(1,2)$; in the other term $Y-X\sim N(-1,2)$.
+ANSWER: $2\sqrt e\,\Phi\!\left(\tfrac1{\sqrt2}\right)\approx2.507$
+SOLUTION: $E[e^Y\mathbf 1_{Y>X}]=\sqrt e\,P(N(1,2)>0)=\sqrt e\,\Phi(1/\sqrt2)$.
+$E[e^X\mathbf 1_{Y>X}]=\sqrt e\,P(N(-1,2)>0)=\sqrt e\,\Phi(-1/\sqrt2)$.
+So $E[(e^Y-e^X)^+]=\sqrt e\,(2\Phi(1/\sqrt2)-1)$ and $E[\max]=\sqrt e+\sqrt e\,(2\Phi(1/\sqrt2)-1)=2\sqrt e\,\Phi(1/\sqrt2)$.
+Numerically $2(1.6487)(0.7602)=2.507$, versus $E[e^X]=1.649$ for a single draw.

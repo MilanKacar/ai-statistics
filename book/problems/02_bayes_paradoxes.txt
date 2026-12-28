@@ -1,0 +1,1005 @@
+TITLE: The rare disease screen
+TOPIC: Conditional Probability & Bayes
+LEVEL: 1
+STYLE: Classic
+Q: A disease affects 1 person in 200. A screening test returns positive for 95% of people who have the disease and also for 4% of people who do not. A randomly chosen person tests positive. What is the probability that they actually have the disease?
+HINT1: Imagine 200,000 people and count how many are sick and how many test positive.
+HINT2: Positives come from two groups: the sick who test positive and the healthy who test positive (false alarms). Compare their sizes.
+HINT3: Posterior $=\dfrac{0.95\cdot 0.005}{0.95\cdot 0.005+0.04\cdot 0.995}$.
+ANSWER: 95/891 (about 0.1066)
+SOLUTION: In 200,000 people, 1000 are sick and 950 of them test positive. Of the 199,000 healthy people, 4% (7960) test positive.
+So $P(\text{sick}\mid +)=\dfrac{950}{950+7960}=\dfrac{95}{891}$.
+That is only about 0.1066: the false alarms from the huge healthy group swamp the true positives.
+
+---
+
+TITLE: Second opinion: two positive tests
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Classic
+Q: Same setting as a rare-disease screen: prevalence 1/200, sensitivity 95%, false-positive rate 4%. A person is tested twice, with results independent given their true status, and both tests come back positive. What is the probability they have the disease?
+HINT1: Use the single-test posterior as the new prior, or just multiply likelihoods.
+HINT2: Given status, the two tests are independent, so the likelihood of two positives is the square of the one-test likelihood.
+HINT3: Compare $0.005\cdot 0.95^2$ with $0.995\cdot 0.04^2$.
+ANSWER: 9025/12209 (about 0.7392)
+SOLUTION: Disease branch: $0.005\cdot 0.95^2=0.0045125$. Healthy branch: $0.995\cdot 0.04^2=0.001592$.
+Posterior $=\dfrac{0.0045125}{0.0045125+0.001592}=0.7392$.
+Equivalently the likelihood ratio per test is $0.95/0.04=23.75$ and the prior odds are $1:199$, so posterior odds are $23.75^2/199\approx 2.834$.
+One extra positive moved the probability from about 10.7% to about 73.9%.
+
+---
+
+TITLE: Three coins in a bag
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Classic
+Q: A bag holds three coins: a fair coin, a two-headed coin, and a coin that lands heads with probability 1/4. You pick one coin uniformly at random and flip it twice, getting heads both times. (a) What is the probability it is the two-headed coin? (b) What is the probability that a third flip of the same coin is also heads?
+HINT1: For each coin write down the probability of two heads.
+HINT2: Posterior weights are prior times likelihood, $\tfrac13\cdot(\text{likelihood})$. Normalise them.
+HINT3: For (b) average the heads probability of each coin using the posterior weights.
+ANSWER: (a) 16/21 (about 0.7619); (b) 73/84 (about 0.8690)
+SOLUTION: Likelihoods of HH: fair $1/4$, two-headed $1$, biased $1/16$. With equal priors the posterior weights are proportional to $4:16:1$ (total 21).
+(a) $P(\text{two-headed})=16/21\approx 0.7619$.
+(b) $P(H)=\tfrac4{21}\cdot\tfrac12+\tfrac{16}{21}\cdot 1+\tfrac1{21}\cdot\tfrac14=\tfrac{73}{84}\approx 0.8690$.
+
+---
+
+TITLE: Half the coins lean heads
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Classic
+Q: A jar has equal numbers of two coin types: type L lands heads with probability $1/4$, type H lands heads with probability $3/4$. You draw one coin at random and flip it three times, seeing three heads. What is the probability the fourth flip is also heads?
+HINT1: First decide which type is more likely now, and by how much.
+HINT2: Posterior odds of H : L equal the ratio $(3/4)^3 : (1/4)^3$.
+HINT3: Then take the posterior-weighted average of $3/4$ and $1/4$.
+ANSWER: 41/56 (about 0.7321)
+SOLUTION: Likelihood of HHH: type H $27/64$, type L $1/64$, so posterior $P(H)=27/28$, $P(L)=1/28$.
+Next flip heads: $\tfrac{27}{28}\cdot\tfrac34+\tfrac1{28}\cdot\tfrac14=\tfrac{82}{112}=\tfrac{41}{56}$.
+That is about 0.7321.
+
+---
+
+TITLE: Needle in a pile of coins
+TOPIC: Conditional Probability & Bayes
+LEVEL: 1
+STYLE: Warm-up
+Q: One coin out of ten in a drawer is double-headed; the other nine are fair. You grab a coin at random and flip it four times, getting four heads. What is the probability it is the double-headed coin?
+HINT1: How likely are four heads from a fair coin?
+HINT2: Compare $\tfrac1{10}\cdot 1$ with $\tfrac9{10}\cdot\tfrac1{16}$.
+HINT3: Posterior $=\dfrac{1/10}{1/10+(9/10)(1/16)}$.
+ANSWER: 16/25 (about 0.6400)
+SOLUTION: Double-headed branch: $\tfrac1{10}\cdot 1=\tfrac{16}{160}$. Fair branch: $\tfrac9{10}\cdot\tfrac1{16}=\tfrac9{160}$.
+Posterior $=16/(16+9)=16/25=0.64$.
+
+---
+
+TITLE: Three children, at least one daughter
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Brainteaser
+Q: A family has three children; each is equally likely to be a boy or a girl, independently. You learn that at least one of them is a girl. What is the probability that at least two of the three are girls?
+HINT1: List all 8 equally likely birth-order outcomes.
+HINT2: Delete the outcome that conflicts with the information and count in what is left.
+HINT3: Seven outcomes remain; count how many have two or more girls.
+ANSWER: 4/7 (about 0.5714)
+SOLUTION: The only excluded outcome is BBB, so 7 equally likely outcomes remain.
+Outcomes with at least two girls: GGG, and the three arrangements of GGB, giving 4.
+So the probability is $4/7\approx 0.5714$.
+
+---
+
+TITLE: Which machine made the bad part?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Classic
+Q: Three machines produce 50%, 30% and 20% of a factory's parts, with defect rates of 1%, 2% and 5% respectively. A part is picked at random and found defective. What is the probability it came from the third machine?
+HINT1: What fraction of all parts is defective overall?
+HINT2: Machine 3 contributes $0.2\cdot 0.05$ of the total defects.
+HINT3: Divide that by the total defect rate $0.005+0.006+0.010$.
+ANSWER: 10/21 (about 0.4762)
+SOLUTION: Total defect rate: $0.5\cdot0.01+0.3\cdot0.02+0.2\cdot0.05=0.005+0.006+0.010=0.021$.
+Share from machine 3: $0.010/0.021=10/21\approx 0.4762$, although it makes only 20% of the parts.
+
+---
+
+TITLE: A tiny naive-Bayes spam filter
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Quant research
+Q: 40% of incoming mail is spam. The word "free" appears in 30% of spam and 5% of legitimate mail; the word "urgent" appears in 20% of spam and 4% of legitimate mail. Assume the two words occur independently given the class. Find the probability a message is spam if (a) it contains both words, (b) it contains "free" but not "urgent".
+HINT1: Naive Bayes multiplies per-word likelihoods within each class.
+HINT2: For (b), the absence of 'urgent' has likelihood $0.8$ in spam and $0.96$ in legitimate mail.
+HINT3: Posterior $=\dfrac{\pi_S\prod \ell_S}{\pi_S\prod\ell_S+\pi_H\prod\ell_H}$.
+ANSWER: (a) 20/21 (about 0.9524); (b) 10/13 (about 0.7692)
+SOLUTION: (a) Spam: $0.4\cdot0.3\cdot0.2=0.024$. Legit: $0.6\cdot0.05\cdot0.04=0.0012$. Posterior $=0.024/0.0252=20/21$.
+(b) Spam: $0.4\cdot0.3\cdot0.8=0.096$. Legit: $0.6\cdot0.05\cdot0.96=0.0288$. Posterior $=0.096/0.1248=10/13\approx0.7692$.
+Note how the missing word lowers the spam probability from $0.952$ to $0.769$.
+
+---
+
+TITLE: Is this trader skilled?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Quant research
+Q: A desk believes that 5% of its junior traders are skilled and win on any given day with probability $0.60$, while the other 95% win with probability $0.50$ (independent days). A new trader wins on 13 of 20 days. What is the probability that he is skilled?
+HINT1: Compute the probability of exactly 13 winning days under each hypothesis; the binomial coefficient is common.
+HINT2: Because $\binom{20}{13}$ cancels, only $0.6^{13}0.4^{7}$ versus $0.5^{20}$ matter.
+HINT3: Posterior odds $=\dfrac{0.05}{0.95}\cdot\dfrac{0.6^{13}0.4^{7}}{0.5^{20}}$.
+ANSWER: 213986410758144/2025967611930019 (about 0.1056)
+SOLUTION: Likelihood ratio (skilled : unskilled) $=\dfrac{0.6^{13}\,0.4^{7}}{0.5^{20}}=1.2^{13}\cdot0.8^{7}\approx 2.244$.
+Prior odds $=0.05/0.95=1/19$, so posterior odds $\approx 0.118$.
+Posterior probability $\approx 0.1056$. Thirteen wins out of twenty is good, but the low base rate of skill keeps it well under 50%.
+
+---
+
+TITLE: Seven wins in ten: next trade?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Quant research
+Q: A new strategy has an unknown win probability $p$ per trade. Before seeing data you regard every value of $p$ in $[0,1]$ as equally plausible (uniform prior). In a backtest it wins 7 of 10 trades. What is the probability that the next trade wins?
+HINT1: The answer is the posterior mean of $p$, not the raw frequency 7/10.
+HINT2: A uniform prior is a $\mathrm{Beta}(1,1)$; after $k$ wins and $n-k$ losses the posterior is $\mathrm{Beta}(k+1,\,n-k+1)$.
+HINT3: The mean of $\mathrm{Beta}(a,b)$ is $a/(a+b)$ (Laplace's rule of succession).
+ANSWER: 2/3 (about 0.6667)
+SOLUTION: Posterior density $\propto p^{7}(1-p)^{3}$, i.e. $\mathrm{Beta}(8,4)$.
+Next-trade win probability $=E[p\mid\text{data}]=\dfrac{8}{12}=\dfrac23$.
+This is the rule of succession $\dfrac{k+1}{n+2}$. It shrinks the observed 70% towards 50%.
+
+---
+
+TITLE: How many reds are in the urn?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 4
+STYLE: Classic
+Q: An urn holds 4 balls. The number of red balls is equally likely to be $0,1,2,3$ or $4$ (the rest are blue). You draw three balls without replacement and all are red. What is the probability that the remaining ball is red?
+HINT1: Only two compositions can give three red draws.
+HINT2: Compute the likelihood of drawing three reds when the urn has exactly 3 reds, and exactly 4 reds.
+HINT3: Likelihoods are $\binom33/\binom43=1/4$ and $1$.
+ANSWER: 4/5 (about 0.8000)
+SOLUTION: Three reds in three draws is impossible with fewer than 3 reds. With 3 reds the probability is $\binom33/\binom43=\tfrac14$; with 4 reds it is $1$.
+Posterior weights $\tfrac14:1=1:4$, so $P(\text{4 reds})=4/5$.
+The last ball is red exactly when the urn has 4 reds, so the answer is $4/5=0.8$.
+
+---
+
+TITLE: A friend who answers truthfully three times in four
+TOPIC: Conditional Probability & Bayes
+LEVEL: 1
+STYLE: Warm-up
+Q: You roll a fair die out of sight. Your friend sees it and, asked 'Is it a six?', tells the truth with probability $3/4$ and lies with probability $1/4$. He answers 'Yes'. What is the probability the die shows a six?
+HINT1: A 'Yes' can come from two situations. Name them.
+HINT2: Six and truthful, versus not-six and lying.
+HINT3: $\dfrac{(1/6)(3/4)}{(1/6)(3/4)+(5/6)(1/4)}$.
+ANSWER: 3/8 (about 0.3750)
+SOLUTION: Yes and six: $\tfrac16\cdot\tfrac34=\tfrac{3}{24}$. Yes and not six: $\tfrac56\cdot\tfrac14=\tfrac5{24}$.
+Posterior $=3/(3+5)=3/8=0.375$.
+Despite a mostly honest friend, the low prior of a six makes 'Yes' still more likely wrong than right.
+
+---
+
+TITLE: The night-time cab witness
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Classic
+Q: 12% of the cabs in a town are red and 88% are yellow. A cab is involved in a hit-and-run at night. A witness says it was red. Tests show this witness identifies a cab's colour correctly 75% of the time under such conditions, regardless of colour. What is the probability the cab really was red?
+HINT1: Base rate versus reliability: which wins?
+HINT2: A 'red' report arises from a red cab correctly seen or a yellow cab misread.
+HINT3: $\dfrac{0.12\cdot0.75}{0.12\cdot 0.75+0.88\cdot 0.25}$.
+ANSWER: 9/31 (about 0.2903)
+SOLUTION: Red and reported red: $0.12\cdot0.75=0.09$. Yellow and reported red: $0.88\cdot0.25=0.22$.
+Posterior $=0.09/0.31=9/31\approx0.2903$.
+The witness is 75% accurate, yet the cab is probably yellow because red cabs are rare.
+
+---
+
+TITLE: Two aces in a poker-style hand
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Brainteaser
+Q: Two cards are dealt from a well-shuffled 52-card deck. (a) You are told that at least one of them is an ace. What is the probability both are aces? (b) Instead you are told that at least one of them is the ace of spades. What is the probability both are aces?
+HINT1: Count equally likely two-card hands rather than reasoning loosely about 'the other card'.
+HINT2: Hands with at least one ace number $\binom{52}{2}-\binom{48}{2}=198$.
+HINT3: For (b), fix the ace of spades and note the other card is uniformly one of the 51 remaining cards.
+ANSWER: (a) 1/33 (about 0.0303); (b) 1/17 (about 0.0588)
+SOLUTION: (a) Hands with two aces: $\binom42=6$. Hands with at least one ace: $\binom{52}2-\binom{48}2=1326-1128=198$. Answer $6/198=1/33\approx0.0303$.
+(b) Hands containing the ace of spades: 51. Of them, 3 also contain another ace. Answer $3/51=1/17\approx0.0588$.
+Naming the specific ace almost doubles the probability: 'at least one ace' is satisfied by more hands, diluting the two-ace hands.
+
+---
+
+TITLE: Two dice, the larger shows six
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Classic
+Q: Two fair dice are rolled and you learn that the larger of the two values is 6. What is the probability that the sum is at least 10?
+HINT1: How many of the 36 ordered outcomes have a maximum of 6?
+HINT2: There are 11. List which of them have sum at least 10.
+HINT3: The qualifying outcomes are $(6,6),(6,5),(5,6),(6,4),(4,6)$.
+ANSWER: 5/11 (about 0.4545)
+SOLUTION: Outcomes with maximum 6: $(6,k)$ and $(k,6)$ for $k=1..5$ plus $(6,6)$, so $2\cdot5+1=11$.
+Sum at least 10: $(6,6)$, $(6,5)$, $(5,6)$, $(6,4)$, $(4,6)$, so 5.
+Answer $5/11\approx0.4545$.
+
+---
+
+TITLE: Does the forecast mean rain?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 1
+STYLE: Warm-up
+Q: It rains on 20% of days. When it will rain, the forecaster says 'rain' 90% of the time; when it will not rain, he still says 'rain' 20% of the time. Given a 'rain' forecast, what is the chance of rain?
+HINT1: Build a table for 1000 days.
+HINT2: 200 rainy days, 800 dry days; count the 'rain' forecasts in each.
+HINT3: $\dfrac{180}{180+160}$.
+ANSWER: 9/17 (about 0.5294)
+SOLUTION: Per 1000 days: 200 rainy, 180 of them forecast as rain; 800 dry, 160 of them forecast as rain.
+$P(\text{rain}\mid\text{forecast})=180/340=9/17\approx0.5294$.
+
+---
+
+TITLE: Bull or bear after three up days
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Quant research
+Q: The market is either in a bull regime (each day is up with probability $0.6$) or in a bear regime (up with probability $0.4$), equally likely, with days independent given the regime and the regime fixed over the window. You observe three up days in a row. What is the probability that tomorrow is up?
+HINT1: First update the probability of the bull regime using the three observations.
+HINT2: Posterior bull odds are $(0.6/0.4)^3=27/8$.
+HINT3: Then mix the two up-probabilities with the posterior weights.
+ANSWER: 97/175 (about 0.5543)
+SOLUTION: Bull weight $0.6^3=0.216$, bear weight $0.4^3=0.064$, so $P(\text{bull})=0.216/0.280=27/35$.
+$P(\text{up tomorrow})=\tfrac{27}{35}\cdot0.6+\tfrac{8}{35}\cdot0.4=\tfrac{16.2+3.2}{35}=\tfrac{97}{175}\approx0.5543$.
+
+---
+
+TITLE: Hidden regimes: filtering one step at a time
+TOPIC: Conditional Probability & Bayes
+LEVEL: 5
+STYLE: Quant research
+Q: A hidden market regime is either A or B. On day 1 each is equally likely; thereafter the regime stays the same as the previous day with probability $0.9$ and switches with probability $0.1$. In regime A a day is 'up' with probability $0.7$; in regime B with probability $0.3$ (independent given the regimes). You observe days 1, 2, 3 as up, up, down. (a) What is the probability that day 3 is in regime A? (b) What is the probability that day 4 is up?
+HINT1: Track the belief $b_t=P(\text{regime}_t=A\mid\text{data})$ with two steps per day: predict (apply the switching) then update (multiply by the observation likelihood).
+HINT2: Day 1: after 'up', $b_1=0.7/(0.7+0.3)$. Prediction for day 2: $b\cdot0.9+(1-b)\cdot0.1$.
+HINT3: For (b) predict day 4's regime from $b_3$, then average the two up-probabilities.
+ANSWER: (a) 213/374 (about 0.5695); (b) 4883/9350 (about 0.5222)
+SOLUTION: Day 1 up: $b_1=0.7$. Predict day 2: $0.7\cdot0.9+0.3\cdot0.1=0.66$. Update with up: $0.66\cdot0.7/(0.66\cdot0.7+0.34\cdot0.3)=0.462/0.564=0.81915$.
+Predict day 3: $0.81915\cdot0.9+0.18085\cdot0.1=0.755319$. Update with down: $0.755319\cdot0.3/(0.755319\cdot0.3+0.244681\cdot0.7)=0.226596/0.397873=0.5695$.
+(a) $b_3=0.5695$ (exact 213/374).
+(b) Predict day 4: $b_3\cdot0.9+(1-b_3)\cdot0.1=0.5556$, so $P(\text{up})=0.3+0.4\,P(A_4)=0.5222$ (exact 4883/9350).
+
+---
+
+TITLE: Setting a bid and ask against informed flow
+TOPIC: Conditional Probability & Bayes
+LEVEL: 4
+STYLE: Market making
+Q: A stock is worth either 100 or 0 with equal probability (to be revealed tomorrow). You are the sole market maker and quote a price at which you will take the other side of one trade. 30% of arriving traders are informed (they buy if the value is 100 and sell if it is 0); the other 70% are uninformed and buy or sell with probability $1/2$ each. To break even in expectation on a single trade, what ask price (for a buyer) and bid price (for a seller) should you quote?
+HINT1: Zero expected profit means quoting your conditional expectation of the value given the direction of the trade.
+HINT2: Compute $P(\text{buy}\mid V=100)$ and $P(\text{buy}\mid V=0)$.
+HINT3: Then $\text{ask}=100\cdot P(V=100\mid\text{buy})$; the bid follows the same way for a sell.
+ANSWER: Ask 65, bid 35 (spread 30)
+SOLUTION: $P(\text{buy}\mid V{=}100)=0.3+0.7\cdot0.5=0.65$ and $P(\text{buy}\mid V{=}0)=0.35$.
+Posterior $P(V{=}100\mid\text{buy})=0.65/(0.65+0.35)=0.65$, so the fair ask is $65$.
+By symmetry $P(V{=}100\mid\text{sell})=0.35$, so the fair bid is $35$.
+The spread of 30 equals $100\times$(informed fraction): it exactly compensates for adverse selection.
+
+---
+
+TITLE: The second buy order
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Market making
+Q: Same market as before: the value is 100 or 0 with equal prior probability; 30% of traders are informed, 70% are uninformed and buy or sell with probability $1/2$ each; each trade is independent given the value. Two buy orders arrive in a row (you filled both). What price now reflects your updated expected value of the stock?
+HINT1: Treat each buy as an independent observation with likelihood $0.65$ if the value is 100 and $0.35$ if it is 0.
+HINT2: Posterior odds after two buys are $(0.65/0.35)^2$.
+HINT3: The price is $100\cdot P(V=100\mid BB)$.
+ANSWER: 8450/109 (about 77.52)
+SOLUTION: Likelihood of two buys: $0.65^2=0.4225$ if $V=100$ and $0.35^2=0.1225$ if $V=0$.
+$P(V=100\mid BB)=0.4225/0.545=169/218\approx 0.7752$.
+So the new expected value is about $77.52$. The first buy moved the price from 50 to 65, the second from 65 to 77.5: updates shrink as certainty grows.
+
+---
+
+TITLE: Which die rolled the seven?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Classic
+Q: A bag contains five dice with 4, 6, 8, 12 and 20 faces (numbered from 1). You pull one out uniformly at random and roll it, getting a 7. What is the probability it is the 8-sided die?
+HINT1: Which dice could possibly show a 7?
+HINT2: Each possible die has likelihood $1/\text{faces}$ for rolling a 7.
+HINT3: Compare $\tfrac18:\tfrac1{12}:\tfrac1{20}$.
+ANSWER: 15/31 (about 0.4839)
+SOLUTION: Only the d8, d12 and d20 can show a 7, with likelihoods $\tfrac18,\tfrac1{12},\tfrac1{20}$ and equal priors.
+Scale by 120: weights $15:10:6$ (total 31).
+$P(\text{d8})=15/31\approx0.4839$.
+
+---
+
+TITLE: Rolling two fives with an unknown die
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Classic
+Q: One die is chosen uniformly from a d6, a d10 and a d20. It is rolled twice, giving 5 both times. What is the probability that it was the d6?
+HINT1: The rolls are independent given the die.
+HINT2: Likelihoods of the pair $(5,5)$ are $1/36$, $1/100$, $1/400$.
+HINT3: Scale by 3600 to get integer weights.
+ANSWER: 20/29 (about 0.6897)
+SOLUTION: Likelihoods $\tfrac1{36},\tfrac1{100},\tfrac1{400}$; multiply by 3600: $100,36,9$.
+$P(\text{d6})=100/145=20/29\approx0.6897$.
+Squaring the single-roll likelihoods makes the smaller die even more dominant than after one roll ($\tfrac{1/6}{1/6+1/10+1/20}=\tfrac{10}{19}$).
+
+---
+
+TITLE: How many positive tests do you need?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Quant research
+Q: A condition has prevalence $1/1000$. A test has sensitivity $99\%$ and false-positive rate $2\%$; repeated tests are independent given the true status. What is the minimum number of consecutive positive results needed before the posterior probability of the condition exceeds 90%?
+HINT1: Work in odds: posterior odds = prior odds times (likelihood ratio)$^n$.
+HINT2: The likelihood ratio of one positive is $0.99/0.02=49.5$ and the prior odds are $1:999$.
+HINT3: You need $49.5^n/999>9$.
+ANSWER: 3 tests (posterior after 2: 0.710; after 3: 0.9918)
+SOLUTION: Prior odds $1/999$; each positive multiplies the odds by $49.5$.
+After 2 positives: odds $=49.5^2/999=2450.25/999\approx2.453$, probability $\approx0.710$ (below 0.9).
+After 3 positives: odds $=49.5^3/999=121287/999\approx121.4$, probability $\approx0.9918$ (above 0.9).
+So 3 consecutive positives are required.
+
+---
+
+TITLE: Fraud alerts and analyst precision
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Quant research
+Q: 0.2% of card transactions are fraudulent. A model flags 90% of fraudulent transactions and 3% of legitimate ones. (a) What fraction of flagged transactions are actually fraud? (b) What false-flag rate on legitimate transactions would be needed for the flagged set to be 50% fraud, keeping the 90% detection rate?
+HINT1: Think per million transactions.
+HINT2: For (b), precision $1/2$ means flagged frauds equal flagged legitimate transactions.
+HINT3: Set $0.9\cdot0.002=f\cdot0.998$.
+ANSWER: (a) 30/529 (about 0.0567); (b) 9/4990 (about 0.0018) (about 0.180%)
+SOLUTION: (a) Per million: 2000 frauds, 1800 flagged; 998,000 legitimate, 29,940 flagged. Precision $=1800/31740=0.0567$ (about 5.7%).
+(b) Need $f\cdot998{,}000=1800$, so $f=1800/998000=900/499000\approx0.0018036$, about 0.18%.
+Rare events demand extremely low false-positive rates.
+
+---
+
+TITLE: Heads-heavy five flips
+TOPIC: Conditional Probability & Bayes
+LEVEL: 1
+STYLE: Classic
+Q: A fair coin is flipped 5 times and shows at least 4 heads. What is the probability that the first flip was heads?
+HINT1: How many sequences have at least 4 heads?
+HINT2: There are 6: one with five heads and five with exactly four heads.
+HINT3: Only one of the six has a tail first.
+ANSWER: 5/6 (about 0.8333)
+SOLUTION: Sequences with at least 4 heads: HHHHH and the five with exactly one tail, so 6 in all.
+Exactly one of them (THHHH) begins with a tail, so the answer is $5/6\approx0.8333$.
+
+---
+
+TITLE: A noisy channel sends three copies
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Quant research
+Q: A source sends a bit that equals 1 with probability $0.3$. It is transmitted three times independently, and each copy is flipped by noise with probability $0.1$. You receive 1, 0, 1. What is the probability the transmitted bit was 1?
+HINT1: Compute the probability of receiving this pattern if 1 was sent, and if 0 was sent.
+HINT2: If 1 was sent, two copies survived and one was flipped.
+HINT3: $0.3\cdot0.9^2\cdot0.1$ versus $0.7\cdot0.1^2\cdot0.9$.
+ANSWER: 27/34 (about 0.7941)
+SOLUTION: Sent 1: probability of the pattern $=0.9\cdot0.1\cdot0.9=0.081$. Sent 0: $0.1\cdot0.9\cdot0.1=0.009$.
+Joint: $0.3\cdot0.081=0.0243$ and $0.7\cdot0.009=0.0063$.
+Posterior $=0.0243/0.0306=27/34\approx0.7941$. The majority vote, tempered by the prior, is usually right.
+
+---
+
+TITLE: Stacking three alpha signals in odds form
+TOPIC: Conditional Probability & Bayes
+LEVEL: 2
+STYLE: Quant research
+Q: Before looking at any signal, a stock has a 10% chance of outperforming this month. Three conditionally independent signals fire. Their likelihood ratios (probability of the signal firing if the stock will outperform divided by that if it will not) are $3$, $2$ and $0.5$. What is the posterior probability of outperformance?
+HINT1: Convert 10% to odds.
+HINT2: Independent evidence multiplies the odds by each likelihood ratio.
+HINT3: Posterior odds $=\tfrac19\cdot3\cdot2\cdot0.5$.
+ANSWER: 1/4 (about 0.2500)
+SOLUTION: Prior odds $0.1/0.9=1/9$. Posterior odds $=\tfrac19\cdot3\cdot2\cdot\tfrac12=\tfrac39=\tfrac13$.
+Probability $=\tfrac{1/3}{1+1/3}=\tfrac14=0.25$.
+
+---
+
+TITLE: Which box holds the loaded coin?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 4
+STYLE: Brainteaser
+Q: Two identical-looking coins, one fair and one landing heads with probability $0.8$, are placed at random into box 1 and box 2. You flip the coin in box 1 three times and see H, H, T in that order. You flip the coin in box 2 once and see H. What is the probability that box 1 contains the loaded coin?
+HINT1: Two equally likely worlds: box 1 loaded, or box 2 loaded.
+HINT2: In each world multiply the probabilities of the four observed flips.
+HINT3: World 1: $0.8\cdot0.8\cdot0.2\cdot0.5$. World 2: $0.5^3\cdot0.8$.
+ANSWER: 16/41 (about 0.3902)
+SOLUTION: World 1 (box 1 loaded): $0.8\cdot0.8\cdot0.2$ for H,H,T and $0.5$ for the fair coin's H: $0.064$.
+World 2 (box 2 loaded): fair coin gives HHT with $0.125$, loaded coin gives H with $0.8$: $0.1$.
+Equal priors, so $P(\text{box 1 loaded})=0.064/0.164=16/41\approx0.3902$.
+The tail on a loaded coin and the head from the other box both point the same way.
+
+---
+
+TITLE: Unknown bias: three heads, then two more
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Classic
+Q: A coin has an unknown heads probability $p$, with a uniform prior on $[0,1]$. You flip it and get three heads in a row. What is the probability that the next two flips are both heads?
+HINT1: Not $p^2$ for the 'average' $p$: uncertainty about $p$ matters.
+HINT2: The probability of $m$ specified heads in a row with a uniform prior is $\int_0^1p^m\,dp=\tfrac1{m+1}$.
+HINT3: Condition: $P(HHHHH)/P(HHH)$.
+ANSWER: 2/3 (about 0.6667)
+SOLUTION: $P(\text{first }m\text{ flips all heads})=\int_0^1p^m\,dp=\tfrac1{m+1}$.
+So $P(\text{next two heads}\mid HHH)=\dfrac{P(5\text{ heads})}{P(3\text{ heads})}=\dfrac{1/6}{1/4}=\dfrac23$.
+Check: the posterior is $\mathrm{Beta}(4,1)$, and the next-flip probability is $4/5$, then $5/6$ for the following one: $\tfrac45\cdot\tfrac56=\tfrac23$.
+
+---
+
+TITLE: One two-headed coin in a hundred
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Classic
+Q: A bag has 100 coins: 99 fair and 1 two-headed. You draw one at random and flip it 7 times; every flip is heads. What is the probability that the 8th flip is heads?
+HINT1: First find the posterior probability that the coin is two-headed.
+HINT2: Prior odds $1:99$; seven heads multiply odds by $2^7=128$.
+HINT3: Then the next flip is heads with probability $q+(1-q)/2$.
+ANSWER: 355/454 (about 0.7819)
+SOLUTION: Posterior odds of two-headed $=\tfrac{1}{99}\cdot128$, so $q=128/(128+99)=128/227\approx0.5639$.
+$P(\text{8th head})=q+(1-q)\cdot\tfrac12=\tfrac{1+q}{2}=\tfrac{355}{454}\approx0.7819$.
+Seven heads turned a 1% suspect into a 56% favourite.
+
+---
+
+TITLE: How long a winning streak proves skill?
+TOPIC: Conditional Probability & Bayes
+LEVEL: 4
+STYLE: Quant research
+Q: Only one trader in a thousand is 'skilled'. A skilled trader wins each independent trade with probability $0.75$; everyone else wins with probability $0.5$. A trader has won $n$ trades in a row. What is the smallest $n$ for which he is more likely than not to be skilled?
+HINT1: Posterior odds after $n$ straight wins are prior odds times $(\text{LR})^n$.
+HINT2: Likelihood ratio of one win: $0.75/0.5=1.5$. Prior odds: $1/999$.
+HINT3: Find the smallest $n$ with $1.5^n\ge 999$.
+ANSWER: 18 wins
+SOLUTION: Odds after $n$ wins $=\dfrac{1}{999}\cdot1.5^n$; the posterior exceeds 50% when this exceeds 1, i.e. $1.5^n>999$.
+$1.5^{17}\approx985.3<999$ and $1.5^{18}\approx1477.9>999$.
+So $n=18$ wins in a row. Note that 17 straight wins, though a $1$ in $131{,}072$ event for a coin-flipper, is still not enough because the prior is so low.
+
+---
+
+TITLE: Shrinking a noisy alpha estimate
+TOPIC: Conditional Probability & Bayes
+LEVEL: 4
+STYLE: Quant research
+Q: Across a large universe, true annual alphas (in percent) are distributed as $N(0,\,2^2)$. For one strategy a backtest reports an alpha estimate of $+1.5\%$, whose estimation error is independent and $N(0,\,1^2)$. What are the posterior mean and standard deviation of its true alpha, and the probability that the true alpha is positive?
+HINT1: Prior and measurement are both Gaussian, so the posterior is Gaussian.
+HINT2: Precisions add: prior precision $1/4$, data precision $1/1$. The posterior mean is the precision-weighted average.
+HINT3: Posterior mean $=\dfrac{0\cdot\frac14+1.5\cdot1}{\frac14+1}$.
+ANSWER: Mean 1.20%, sd 0.894%, $P(\alpha>0)\approx$ 0.910
+SOLUTION: Precisions: $\tau_0=1/4$, $\tau_d=1$, total $1.25$.
+Posterior mean $=\dfrac{1.5\cdot 1+0\cdot0.25}{1.25}=1.2\%$ (shrinkage factor $0.8$).
+Posterior variance $=1/1.25=0.8$, so the sd is $\sqrt{0.8}\approx0.894\%$.
+$P(\alpha>0)=\Phi(1.2/0.894)=\Phi(1.342)\approx0.910$.
+
+---
+
+TITLE: Beta prior, two more wins
+TOPIC: Conditional Probability & Bayes
+LEVEL: 4
+STYLE: Quant research
+Q: Your prior for a strategy's per-trade win probability $p$ is a $\mathrm{Beta}(2,2)$ density (proportional to $p(1-p)$). It then wins 6 of its first 8 trades. What is the probability that its next two trades are both wins?
+HINT1: Update the Beta parameters: add wins to the first, losses to the second.
+HINT2: The posterior is $\mathrm{Beta}(8,4)$.
+HINT3: $P(\text{two wins})=E[p^2]=\dfrac{\alpha(\alpha+1)}{(\alpha+\beta)(\alpha+\beta+1)}$ with $\alpha=8,\beta=4$.
+ANSWER: 6/13 (about 0.4615)
+SOLUTION: Posterior $\propto p(1-p)\cdot p^6(1-p)^2=p^{7}(1-p)^{3}$, i.e. $\mathrm{Beta}(8,4)$.
+$E[p^2]=\dfrac{8\cdot9}{12\cdot13}=\dfrac{72}{156}=\dfrac{6}{13}\approx0.4615$.
+Compare with $E[p]^2=(2/3)^2=0.444$: the extra comes from the variance of $p$.
+
+---
+
+TITLE: Counting the trades you did not see
+TOPIC: Conditional Probability & Bayes
+LEVEL: 4
+STYLE: Quant research
+Q: The number $N$ of signals fired in a day is Poisson with mean $3$. Each fired signal independently turns out profitable with probability $1/2$. On one day you observe exactly 2 profitable signals (but you cannot see the unprofitable ones). Find $E[N\mid\text{2 profitable}]$ and $P(N=5\mid\text{2 profitable})$.
+HINT1: Poisson thinning: profitable and unprofitable counts are independent Poisson variables.
+HINT2: The unprofitable count is Poisson with mean $3\cdot\tfrac12=1.5$, independent of the profitable count.
+HINT3: $N=2+(\text{unprofitable})$, so $N=5$ means exactly 3 unprofitable.
+ANSWER: $E[N]=3.5$; $P(N=5)=e^{-1.5}\,1.5^3/3!\approx 0.1255$
+SOLUTION: Thinning a Poisson($3$) count with success probability $\tfrac12$ gives independent Poisson($1.5$) profitable and unprofitable counts.
+So, given 2 profitable signals, the number $U$ of unprofitable ones is still Poisson($1.5$).
+$E[N\mid\cdot]=2+1.5=3.5$.
+$P(N=5\mid\cdot)=P(U=3)=e^{-1.5}\dfrac{1.5^3}{6}\approx 0.1255$.
+Direct summation $\sum_n \mathrm{Pois}(n;3)\binom n2 2^{-n}$ confirms both.
+
+---
+
+TITLE: Unknown number of trick coins
+TOPIC: Conditional Probability & Bayes
+LEVEL: 3
+STYLE: Brainteaser
+Q: A box holds 10 coins. The number $K$ of double-headed coins among them is equally likely to be any of $0,1,\dots,10$ (the rest are fair). You pick one coin uniformly at random and flip it 3 times, getting three heads. What is the probability the coin is double-headed?
+HINT1: Does the value of $K$ matter, or only the chance that your particular coin is trick?
+HINT2: By symmetry $P(\text{coin is double-headed})=E[K]/10$.
+HINT3: Prior $=\tfrac12$; likelihood ratio $1:\tfrac18$.
+ANSWER: 8/9 (about 0.8889)
+SOLUTION: The chosen coin is double-headed with probability $E[K]/10=5/10=\tfrac12$ (averaging over $K$ is exact because the pick is uniform).
+Then $P(HHH\mid\text{DH})=1$ and $P(HHH\mid\text{fair})=\tfrac18$.
+Posterior $=\dfrac{1/2}{1/2+(1/2)(1/8)}=\dfrac89\approx0.8889$.
+The explicit sum over $K$ gives the same result.
+
+---
+
+TITLE: A cold hit in a DNA database
+TOPIC: Conditional Probability & Bayes
+LEVEL: 5
+STYLE: Classic
+Q: A crime scene profile has a random-match probability of $10^{-5}$ for any given innocent person. A database holds $100{,}000$ people. Before searching, the chance that the culprit is in the database is $10\%$ (if he is, he is one of the $100{,}000$; otherwise all $100{,}000$ are innocent). The search returns exactly one match. What is the probability that the matching person is the culprit? (Matches among innocents are independent; the culprit, if present, always matches.)
+HINT1: There are two scenarios: culprit in the database, or not. Find the probability of 'exactly one match' in each.
+HINT2: If the culprit is in: he matches and the other $99{,}999$ innocents all miss. If not: exactly one of $100{,}000$ innocents matches.
+HINT3: The factor $(1-10^{-5})^{99{,}999}$ appears in both and cancels. Compare $0.1\cdot1$ with $0.9\cdot 100{,}000\cdot10^{-5}$.
+ANSWER: 1/10 (about 0.1000)
+SOLUTION: Let $q=10^{-5}$ and $c=(1-q)^{99{,}999}$.
+Culprit in database (prior 0.1): exactly one match means he matches and no innocent does: $0.1\cdot c$.
+Culprit not in database (prior 0.9): exactly one of the $10^5$ innocents matches: $0.9\cdot 10^5\,q\,c=0.9\,c$.
+Posterior $=\dfrac{0.1}{0.1+0.9}=\dfrac1{10}$.
+Despite a one-in-100,000 match probability, the cold hit is the culprit only 10% of the time: the expected number of innocent matches (1) is as large as the evidence.
+
+---
+
+TITLE: The classic three doors
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 1
+STYLE: Classic
+Q: Behind one of three doors is a car, behind the other two are goats. You pick door 1. The host, who knows where the car is, opens a different door that hides a goat and offers you the chance to switch to the remaining closed door. What is the probability of winning the car if you switch?
+HINT1: When you first pick, how likely is it that you chose the car?
+HINT2: If you chose a goat (probability 2/3), the host is forced to reveal the only other goat.
+HINT3: Switching wins exactly when your first pick was wrong.
+ANSWER: 2/3
+SOLUTION: Your first pick is the car with probability $1/3$. Staying wins in exactly that case.
+If your first pick is a goat (probability $2/3$), the host must open the other goat door, and the remaining door hides the car.
+So switching wins with probability $2/3\approx0.6667$; staying wins with $1/3$.
+
+---
+
+TITLE: Monty Hall with ten doors
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 2
+STYLE: Classic
+Q: There are 10 doors, one car and nine goats. You pick one door. The host, who knows where the car is, opens 8 of the other 9 doors, all with goats, leaving one other door closed. What is the probability that switching wins?
+HINT1: Compare your first pick with the one door the host chose to leave closed.
+HINT2: Your first pick wins with probability $1/10$ and nothing the host does changes that.
+HINT3: The car is behind either your door or the unopened door.
+ANSWER: 9/10
+SOLUTION: Your initial door hides the car with probability $\tfrac1{10}$, and the host's openings give no new information about it (he always can open 8 goat doors).
+So the car is behind the other unopened door with the remaining probability $\tfrac9{10}=0.9$.
+Switching wins $9/10$.
+
+---
+
+TITLE: Monty Fall: the host who does not know
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Paradox
+Q: Three doors, one car. You pick door 1. The host, who does NOT know where the car is, opens door 2 or door 3 at random. Luckily door 3 shows a goat (the game continues). Should you switch? What is the probability that switching wins?
+HINT1: Compare how likely 'the host opens a goat door' is when your door has the car versus when it does not.
+HINT2: If your door is a goat, the car is behind one of the others and the host might have revealed it.
+HINT3: Condition on the observed event: host opens a door and it shows a goat.
+ANSWER: 1/2 (about 0.5000)
+SOLUTION: Enumerate (car position, door opened), each with probability $\tfrac13\cdot\tfrac12=\tfrac16$:
+car 1: host opens 2 or 3, both goats. Car 2: opening 2 reveals the car (excluded); opening 3 shows a goat. Car 3: opening 3 reveals the car (excluded); opening 2 is fine.
+Our observed event (door 3 opened, goat) has weight: car 1 and car 2, each $\tfrac16$. Switching wins only when car is at 2: $\tfrac{1/6}{2/6}=\tfrac12$.
+Switching and staying are equally good, unlike the knowing host.
+
+---
+
+TITLE: Four doors, switch to a random survivor
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Brainteaser
+Q: Four doors hide one car and three goats. You pick a door. The host, who knows where the car is, opens one of the other three doors, always showing a goat. You then must switch to one of the two other still-closed doors, chosen uniformly at random. What is your probability of winning?
+HINT1: Split on whether your first pick was the car.
+HINT2: If your first pick is wrong (probability $3/4$), the car is one of the two remaining closed doors.
+HINT3: Choosing one of two doors at random wins half the time in that case, and never otherwise.
+ANSWER: 3/8 (about 0.3750)
+SOLUTION: If the first pick is right (probability $1/4$) every switch loses.
+If it is wrong (probability $3/4$) the car is among the two other closed doors, and a uniformly random one of the two wins with probability $1/2$.
+Total $\tfrac34\cdot\tfrac12=\tfrac38=0.375$, which is more than staying ($\tfrac14$) but far from certain.
+
+---
+
+TITLE: Monty Hall with two cars
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Brainteaser
+Q: Five doors hide two cars and three goats. You pick door 1. The host, who knows everything, opens one of the other four doors that hides a goat. You then switch to one of the three other still-closed doors, chosen uniformly at random. What is the probability that you end up with a car?
+HINT1: Condition on whether your initial door has a car (probability $2/5$) or a goat ($3/5$).
+HINT2: If your door has a car, the other four doors hold 1 car and 3 goats; the host removes a goat, leaving 3 doors with 1 car.
+HINT3: If your door has a goat, the other four doors hold 2 cars and 2 goats; after a goat is removed 3 doors remain with 2 cars.
+ANSWER: 8/15 (about 0.5333)
+SOLUTION: Case 1 (prob $2/5$): the three remaining closed doors contain 1 car, so a random one wins with probability $\tfrac13$.
+Case 2 (prob $3/5$): the three remaining doors contain 2 cars, so a random one wins with probability $\tfrac23$.
+Total $\tfrac25\cdot\tfrac13+\tfrac35\cdot\tfrac23=\tfrac{2+6}{15}=\tfrac8{15}\approx0.5333$, versus $0.4$ for staying.
+
+---
+
+TITLE: The three prisoners
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Paradox
+Q: Three prisoners A, B, C are told that one of them, chosen uniformly at random, will be pardoned and the other two executed. A asks the warden, 'Name one of the other two who will be executed.' The warden always answers truthfully with a name other than A's; if both B and C are to be executed he names one of them at random. He says 'B will be executed.' What is the probability that A is pardoned? What is it for C?
+HINT1: The warden's answer depends on the pardon outcome; write the probability of 'names B' in each of the three cases.
+HINT2: If A is pardoned, he names B with probability $1/2$. If C is pardoned, he must name B. If B is pardoned, he cannot name B.
+HINT3: Weights: A: $\tfrac13\cdot\tfrac12$, B: $0$, C: $\tfrac13\cdot1$.
+ANSWER: A: 1/3; C: 2/3
+SOLUTION: $P(\text{names B})=\tfrac13\cdot\tfrac12+\tfrac13\cdot0+\tfrac13\cdot1=\tfrac12$.
+$P(A\text{ pardoned}\mid\text{names B})=\dfrac{1/6}{1/2}=\tfrac13$ and $P(C\text{ pardoned}\mid\text{names B})=\dfrac{1/3}{1/2}=\tfrac23$.
+A learns nothing about his own fate, but C's chance doubles - exactly the Monty Hall structure.
+
+---
+
+TITLE: Bertrand's box
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 2
+STYLE: Classic
+Q: There are three boxes: one holds two gold coins, one holds two silver coins, and one holds one gold and one silver coin. You choose a box at random and draw a coin without looking at the other; it is gold. What is the probability the other coin in that box is also gold?
+HINT1: Most people say $1/2$ (it can only be the gold-gold or gold-silver box). What is wrong with treating those two boxes as equally likely?
+HINT2: Label the three gold coins and treat each as equally likely to be the one drawn.
+HINT3: Two of the three gold coins sit in the gold-gold box.
+ANSWER: 2/3 (about 0.6667)
+SOLUTION: Each of the three gold coins is equally likely to be the one drawn (probability $\tfrac16$ each).
+Two of them belong to the gold-gold box, whose other coin is gold; one belongs to the mixed box, whose other coin is silver.
+So the probability is $2/3$. Equivalently $P(\text{GG}\mid\text{gold})=\dfrac{\tfrac13\cdot1}{\tfrac13\cdot1+\tfrac13\cdot\tfrac12}=\tfrac23$.
+
+---
+
+TITLE: The boy born on a Tuesday
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Paradox
+Q: A family has two children. Each child is independently a boy or girl with probability $1/2$ each and is born on each weekday with probability $1/7$. You are told that at least one of the children is a boy born on a Tuesday. What is the probability that both are boys?
+HINT1: Each child is one of 14 equally likely types (sex, day). Count ordered pairs.
+HINT2: There are $14^2=196$ ordered pairs; count those containing at least one 'boy-Tuesday'.
+HINT3: By inclusion-exclusion: $14+14-1=27$ pairs contain a boy-Tuesday. Among them count the ones with two boys.
+ANSWER: 13/27 (about 0.4815)
+SOLUTION: Pairs containing a boy-Tuesday: $14+14-1=27$.
+Of these, both children are boys in $7+7-1=13$ pairs (first child a Tuesday boy and the second any boy, plus the reverse, minus the double count).
+So the probability is $13/27\approx0.4815$, strikingly different from the $1/3$ you get without the weekday and close to $1/2$ as the extra detail makes the statement nearly about a specific child.
+
+---
+
+TITLE: Two envelopes: a threshold strategy beats always keeping
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Paradox
+Q: Two envelopes contain amounts $X$ and $2X$ (units), where $X$ is uniform on $\{1,2,4,8\}$. You are handed one of them at random, open it, and may keep it or swap for the other. Always keeping gives expected value $E_{\text{keep}}$. A smarter rule is: swap if the amount you see is at most 4, otherwise keep. Find both expected values.
+HINT1: List the four equally likely pairs and, for each, the two equally likely envelopes you could be handed.
+HINT2: Always keeping gives the average of the pair: $\tfrac32X$.
+HINT3: Under the rule, evaluate each of the 8 (pair, seen amount) cases and average.
+ANSWER: Keep: 45/8 = 5.625; threshold rule: 49/8 = 6.125
+SOLUTION: Keep: $E=\tfrac32E[X]=\tfrac32\cdot3.75=5.625=\tfrac{45}8$.
+Threshold rule, per pair (average of the two cases): (1,2): see 1 swap to 2, see 2 swap to 1, average 1.5; (2,4): see 2 get 4, see 4 swap and get 2, average 3; (4,8): see 4 get 8, see 8 keep 8, average 8; (8,16): see 8 or 16 keep, average 12.
+Mean $=(1.5+3+8+12)/4=6.125=\tfrac{49}8$.
+Even without knowing the prior well, a threshold lets you swap more often when the seen amount is low, a gain that the 'always swap' argument misses.
+
+---
+
+TITLE: Simpson's paradox in two strategies
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 2
+STYLE: Quant research
+Q: Strategy A made 90 trades in calm markets, winning 72, and 10 trades in turbulent markets, winning 3. Strategy B made 10 trades in calm markets, winning 9, and 90 trades in turbulent markets, winning 36. Compute each strategy's win rate in calm markets, in turbulent markets and overall. Which looks better in each regime, and which overall?
+HINT1: Compute three win rates for each strategy.
+HINT2: The two strategies trade in very different mixes of regimes.
+HINT3: Overall rate is a trade-weighted average of the regime rates; weights differ.
+ANSWER: Calm: A 80%, B 90%. Turbulent: A 30%, B 40%. Overall: A 75%, B 45%.
+SOLUTION: Calm: A $72/90=80\%$, B $9/10=90\%$. Turbulent: A $3/10=30\%$, B $36/90=40\%$.
+Overall: A $75/100=75\%$, B $45/100=45\%$.
+B wins in each regime but A wins overall, because A did 90% of its trading in the easy calm regime while B did 90% of its trading in the hard turbulent regime. Compare like with like: condition on the regime.
+
+---
+
+TITLE: When does the aggregate reverse?
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Quant research
+Q: Strategy A wins 80% of its calm-market trades and 30% of its turbulent-market trades. Strategy B wins 90% in calm markets and 40% in turbulent markets, but only 10% of B's trades are in calm markets. What fraction $q$ of A's trades must be in calm markets for A's overall win rate to exceed B's, despite B being better in both regimes?
+HINT1: Overall win rate is $q\cdot(\text{calm rate})+(1-q)(\text{turbulent rate})$.
+HINT2: B's overall rate is $0.1\cdot0.9+0.9\cdot0.4$.
+HINT3: A's overall rate is $0.3+0.5q$.
+ANSWER: More than 30% (q greater than 0.3)
+SOLUTION: B overall: $0.1\cdot0.9+0.9\cdot0.4=0.09+0.36=0.45$.
+A overall: $q\cdot0.8+(1-q)\cdot0.3=0.3+0.5q$.
+$0.3+0.5q>0.45\iff q>0.3$.
+So A wins the aggregate once at least 30% of its trades are in calm markets; because B trades almost entirely in tough conditions, A's mix advantage beats its 10-point deficit in each regime.
+
+---
+
+TITLE: The prosecutor's fallacy
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 5
+STYLE: Paradox
+Q: A forensic profile matches the crime scene with probability $10^{-5}$ for any given innocent person, and the culprit always matches. The culprit is one of 2,000,000 people (each equally likely a priori); all others are innocent and match independently. Police pick one person uniformly at random from everybody who matches. A prosecutor argues that the chance of innocence is only $10^{-5}$. What is the true probability that the person picked is the culprit?
+HINT1: The 'one in 100,000' is $P(\text{match}\mid\text{innocent})$, not $P(\text{innocent}\mid\text{match})$.
+HINT2: The expected number of innocent people who match is $2{,}000{,}000\cdot10^{-5}=20$.
+HINT3: If $K$ innocents match, the picked person is the culprit with probability $1/(K+1)$; $E[1/(1+K)]=\dfrac{1-(1-q)^N}{Nq}$ for $K\sim\mathrm{Bin}(N-1,q)$.
+ANSWER: About 5% (exactly $(1-(1-10^{-5})^{2\cdot10^6})/20\approx 0.050000$)
+SOLUTION: Let $K$ be the number of matching innocents, $K\sim\mathrm{Bin}(2\cdot10^6-1,\,10^{-5})$, with mean about 20.
+Given $K$, the picked person is the culprit with probability $\tfrac1{K+1}$.
+Using $E\!\left[\tfrac1{1+K}\right]=\dfrac{1-(1-q)^N}{Nq}$ gives $\dfrac{1-e^{-20}}{20}\approx0.0500$.
+So he is innocent about 95% of the time, not $10^{-5}$ of the time. Rare evidence is weak when the pool of suspects is huge.
+
+---
+
+TITLE: The secretary problem with ten candidates
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Brainteaser
+Q: Ten candidates arrive one at a time in uniformly random order and you can rank each one relative to those you have already seen. After each interview you must immediately accept or reject, with no recall. You use the rule: reject the first $r$ candidates, then accept the first candidate who is better than all previous ones (if none, you end with the last). For which $r$ is the probability of hiring the single best candidate largest, and what is that probability?
+HINT1: The best candidate is hired iff it is at position $k>r$ and the best of the first $k-1$ lies among the first $r$.
+HINT2: That gives $P(r)=\sum_{k=r+1}^{n}\frac1n\cdot\frac{r}{k-1}$.
+HINT3: Evaluate $P(r)=\frac rn\sum_{i=r}^{n-1}\frac1i$ for $r=1,\dots,9$.
+ANSWER: $r=3$, probability 3349/8400 (about 0.3987)
+SOLUTION: The best candidate at position $k$ is chosen iff the best of the first $k-1$ is in the first $r$ (probability $\tfrac r{k-1}$). So $P(r)=\dfrac rn\sum_{i=r}^{n-1}\dfrac1i$.
+For $n=10$: $P(2)\approx0.3658$, $P(3)\approx0.3987$, $P(4)\approx0.3983$, $P(5)\approx0.3728$; the others are smaller.
+The optimum is $r=3$ with $P=\tfrac3{10}\left(\tfrac13+\tfrac14+\dots+\tfrac19\right)=\tfrac{3349}{8400}\approx0.3987$ ($r=4$ is a close second at $0.3983$).
+The large-$n$ rule is cutoff $\approx n/e$ and success probability $\to 1/e\approx0.368$; for $n=10$ it is a bit higher.
+
+---
+
+TITLE: A capped St. Petersburg game
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 2
+STYLE: Paradox
+Q: A fair coin is flipped until the first head, which occurs on flip $k$ with probability $2^{-k}$. The casino pays $2^k$. The casino is not infinitely rich and can pay at most $1024=2^{10}$. What is the expected payout, and what is a fair price to enter?
+HINT1: Without the cap each term of the expectation equals 1, so the series diverges.
+HINT2: With the cap, flips $1$ to $10$ contribute $1$ each. What about $k>10$?
+HINT3: For $k>10$ the payout is $1024$ with total probability $2^{-10}$.
+ANSWER: 11
+SOLUTION: For $k\le10$: $2^k\cdot2^{-k}=1$ each, total $10$.
+For $k>10$ the payout is $1024$, and $P(k>10)=2^{-10}$, contributing $1024/1024=1$.
+Expected payout $=10+1=11$. Each doubling of the bank's capacity adds only 1 to the fair price, which resolves the paradox in practice.
+
+---
+
+TITLE: St. Petersburg with logarithmic utility
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Paradox
+Q: In the St. Petersburg game you are paid $2^k$ when the first head arrives on flip $k$ (probability $2^{-k}$). An investor values payoff $w$ by $\log_2 w$. What is the certain amount that is worth the same to him as playing (the certainty equivalent)?
+HINT1: The expected payoff is infinite but expected utility may be finite.
+HINT2: Compute $E[\log_2(2^K)]=E[K]$.
+HINT3: $K$ is geometric with success probability $1/2$, so $E[K]=2$.
+ANSWER: 4
+SOLUTION: $E[\log_2\text{payoff}]=\sum_{k\ge1}k\,2^{-k}=2$.
+The certainty equivalent $c$ satisfies $\log_2 c=2$, so $c=4$.
+Although the expected payoff is infinite, a log-utility investor would pay at most 4, which is the Bernoulli resolution of the paradox.
+
+---
+
+TITLE: Dice that beat each other in a circle
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Paradox
+Q: Three six-sided dice have faces: $A=\{2,2,4,4,9,9\}$, $B=\{1,1,6,6,8,8\}$, $C=\{3,3,5,5,7,7\}$. Two players each roll one die and the higher number wins. Compute $P(A\text{ beats }B)$, $P(B\text{ beats }C)$ and $P(C\text{ beats }A)$. If you let your opponent choose first, which die should you choose, and what is your winning probability?
+HINT1: Each die has three distinct values, each appearing twice, so each pair of dice has 9 equally likely value pairs.
+HINT2: Compare the values in each pair of dice: count how many of the 9 pairs favour each die.
+HINT3: Whatever die the opponent takes, one of the other two beats it with the same probability.
+ANSWER: All three are $5/9$; choose second, the die that beats his, winning with $5/9\approx0.5556$.
+SOLUTION: $A$ vs $B$: A wins with $2>1$, $4>1$, $9>1$, $9>6$, $9>8$: 5 of 9. So $P=5/9$.
+$B$ vs $C$: B wins with $6>3,6>5,8>3,8>5,8>7$: 5 of 9.
+$C$ vs $A$: C wins with $3>2,5>2,5>4,7>2,7>4$: 5 of 9.
+The relation 'beats' is cyclic, so the second chooser always has a die that wins with $5/9$.
+
+---
+
+TITLE: Roll twice: the ordering reverses
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 5
+STYLE: Paradox
+Q: Using the dice $A=\{2,2,4,4,9,9\}$ and $B=\{1,1,6,6,8,8\}$ (where a single roll of $A$ beats $B$ with probability $5/9$), each player now rolls his own die twice and the larger sum wins. Who is favoured, and with what probability?
+HINT1: A two-roll sum has $36$ outcomes per player: $1296$ in total for the pair.
+HINT2: Distribution of $A_1+A_2$ (out of 36): 4:4, 6:8, 8:4, 11:8, 13:8, 18:4.
+HINT3: Distribution of $B_1+B_2$ (out of 36): 2:4, 7:8, 9:8, 12:4, 14:8, 16:4. Compare via a table.
+ANSWER: B wins with probability 44/81 (about 0.5432); A wins with 37/81
+SOLUTION: Sums for $A$ (counts out of 36): 4:4, 6:8, 8:4, 11:8, 13:8, 18:4. Sums for $B$: 2:4, 7:8, 9:8, 12:4, 14:8, 16:4.
+Counting all $36\cdot36=1296$ combinations gives $P(A\text{ sum}>B\text{ sum})=\tfrac{37}{81}$ and $P(B\text{ sum}>A\text{ sum})=\tfrac{44}{81}$.
+For one roll A is the favourite ($5/9$), but for the sum of two rolls B is the favourite ($44/81\approx0.5432$).
+This shows that 'tends to be larger' is not preserved under adding independent copies.
+
+---
+
+TITLE: The birthday coincidence
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 2
+STYLE: Classic
+Q: Assume 365 equally likely birthdays and independent people. What is the smallest group size for which the probability that at least two share a birthday exceeds 1/2? Give the probability for that size.
+HINT1: Count the opposite event: everyone has a different birthday.
+HINT2: $P(\text{all distinct})=\prod_{i=0}^{n-1}\frac{365-i}{365}$.
+HINT3: Roughly, $n(n-1)/2$ pairs each match with probability $1/365$; set that near $\ln 2$.
+ANSWER: 23 people, probability 0.5073 (22 people give 0.4757)
+SOLUTION: $P(\text{no match among }n)=\dfrac{365}{365}\cdot\dfrac{364}{365}\cdots\dfrac{365-n+1}{365}$.
+For $n=22$ this is $0.5243$; for $n=23$ it is $0.4927$.
+So the match probability is $0.4757$ for 22 and $0.5073$ for 23: the answer is $23$.
+The pair-count heuristic: $\binom{23}2=253$ pairs, $253/365\approx0.69\approx\ln2$.
+
+---
+
+TITLE: The waiting-time paradox
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Paradox
+Q: A bus line runs buses so that the gaps between consecutive buses alternate exactly between 10 and 20 minutes (average gap 15 minutes). You arrive at the stop at a uniformly random time, with no knowledge of the timetable. What is your expected waiting time for the next bus?
+HINT1: Are you more likely to land inside a long gap or a short one?
+HINT2: A 20-minute gap covers twice as much of the clock as a 10-minute gap.
+HINT3: Inside a gap of length $g$ the expected wait is $g/2$.
+ANSWER: 25/3 minutes (about 8.33), not 7.5
+SOLUTION: The arrival time falls in a 20-minute gap with probability $20/30=\tfrac23$ and in a 10-minute gap with probability $\tfrac13$.
+Within a gap of length $g$ the wait is uniform on $[0,g]$ with mean $g/2$.
+$E[W]=\tfrac23\cdot10+\tfrac13\cdot5=\tfrac{25}3\approx8.33$ minutes.
+General formula: $E[W]=\dfrac{E[g^2]}{2E[g]}=\dfrac{250}{30}$. The naive answer $15/2=7.5$ ignores length bias.
+
+---
+
+TITLE: Waiting for HH versus HT
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Brainteaser
+Q: A fair coin is flipped repeatedly. Let $T_{HH}$ be the number of flips until the first occurrence of two consecutive heads, and $T_{HT}$ the number until the first occurrence of heads immediately followed by tails. Find $E[T_{HH}]$ and $E[T_{HT}]$.
+HINT1: Both patterns have probability $1/4$ at each position, yet the waiting times differ. Why might overlap matter?
+HINT2: Set up first-step equations. For HT: states 'start' and 'just saw H'. For HH the failure after H sends you back to start; for HT it does not.
+HINT3: HT: $a=1+\tfrac12 a+\tfrac12 b$, $b=1+\tfrac12 b+\tfrac12\cdot0$.
+ANSWER: $E[T_{HH}]=6$, $E[T_{HT}]=4$
+SOLUTION: HT: let $b$ be the expected remaining flips after an H has just appeared. $b=1+\tfrac12b$, so $b=2$ (tails ends it; heads keeps you in state H). From the start: $a=1+\tfrac12a+\tfrac12b$, so $a=2+b=4$.
+HH: $b=1+\tfrac12\cdot0+\tfrac12a$ (a tail sends you back to the start), $a=1+\tfrac12a+\tfrac12b$. Solving: $b=1+a/2$, $a=1+a/2+\tfrac12+\tfrac a4$, so $a/4=\tfrac32$ and $a=6$.
+HH clusters (overlaps itself), so it arrives in bursts and takes longer on average, $6$ versus $4$.
+
+---
+
+TITLE: Penney's game: THH versus HHT
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 5
+STYLE: Paradox
+Q: A fair coin is flipped repeatedly. Player 1 wins if the sequence THH appears first (as three consecutive flips), Player 2 wins if HHT appears first. What is the probability that Player 1 (THH) wins?
+HINT1: Think about the very first time two heads in a row appear.
+HINT2: If that happens right at flips 1 and 2, what must follow? If it happens later, what must precede it?
+HINT3: If the sequence starts HH, only heads can follow until the first tail, which completes HHT. Otherwise any later HH is preceded by a tail.
+ANSWER: 3/4
+SOLUTION: Look at the first moment two consecutive heads appear.
+If the first two flips are HH (probability $\tfrac14$), no tail has occurred yet, so THH is impossible until a tail comes; the first tail then completes HHT. Player 2 wins.
+In every other case the first HH occurs at flips $k-1,k$ with $k\ge3$, so flip $k-2$ is a tail (else HH would have occurred earlier), and THH has just been completed. HHT could only have finished earlier if an HH had appeared earlier, which it had not. Player 1 wins.
+So $P(\text{THH first})=1-\tfrac14=\tfrac34$.
+The game is non-transitive: whichever pattern the first player picks, the second can pick one that beats it, so choosing second is an advantage.
+
+---
+
+TITLE: Bertrand's chord: random endpoints
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Paradox
+Q: Choose two points independently and uniformly on a circle of radius 1 and join them by a chord. What is the probability that the chord is longer than $\sqrt3$, the side length of the inscribed equilateral triangle?
+HINT1: Fix the first point; only the position of the second matters.
+HINT2: Inscribe the equilateral triangle with a vertex at the first point.
+HINT3: The chord exceeds $\sqrt3$ iff the second point lies on the arc opposite that vertex, of angle $120^\circ$.
+ANSWER: 1/3
+SOLUTION: By rotational symmetry fix the first endpoint at a vertex of the inscribed equilateral triangle.
+The chord is longer than the triangle's side exactly when the second endpoint falls on the arc between the other two vertices, which spans $120^\circ$ of $360^\circ$.
+Probability $=\tfrac13\approx0.3333$. (Other 'random chord' recipes give other answers, as the next problem shows.)
+
+---
+
+TITLE: Bertrand's chord: random midpoint
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Paradox
+Q: Choose a point uniformly in a disc of radius 1 and draw the chord of which it is the midpoint (for the centre, any chord). What is the probability the chord is longer than $\sqrt3$?
+HINT1: A chord at distance $d$ from the centre has length $2\sqrt{1-d^2}$.
+HINT2: Length greater than $\sqrt3$ means $d<\tfrac12$.
+HINT3: The midpoint is the point at distance $d$ from the centre; compare areas.
+ANSWER: 1/4
+SOLUTION: Length $=2\sqrt{1-d^2}>\sqrt3\iff d<\tfrac12$, where $d$ is the distance of the midpoint from the centre.
+The midpoint is uniform in the disc, so the probability is the area ratio $\dfrac{\pi(1/2)^2}{\pi\cdot1^2}=\tfrac14$.
+Compare $1/3$ for random endpoints: 'random chord' is not well defined until you specify the sampling mechanism.
+
+---
+
+TITLE: A rumour passed through four people
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 3
+STYLE: Brainteaser
+Q: An event has a prior probability $1/5$ of having happened. A message about whether it happened passes through four people in a chain. Each person repeats the message faithfully with probability $3/4$ and reverses it ('yes' becomes 'no' and vice versa) with probability $1/4$, independently. You receive the message 'yes, it happened'. What is the probability that it really happened?
+HINT1: Find the probability that the message is unchanged after four relays: an even number of reversals.
+HINT2: $P(\text{even number of reversals})=\tfrac12\bigl(1+(1-2\cdot\tfrac14)^4\bigr)$.
+HINT3: Posterior $=\dfrac{(1/5)\cdot s}{(1/5)\cdot s+(4/5)(1-s)}$ with $s$ the faithful-chain probability.
+ANSWER: 17/77 (about 0.2208)
+SOLUTION: The chain reports the truth iff the number of reversals is even: $s=\tfrac12(1+(1/2)^4)=\tfrac{17}{32}$.
+Posterior $=\dfrac{\tfrac15\cdot\tfrac{17}{32}}{\tfrac15\cdot\tfrac{17}{32}+\tfrac45\cdot\tfrac{15}{32}}=\dfrac{17}{17+60}=\dfrac{17}{77}\approx0.2208$.
+Four 75%-reliable relays make the report nearly worthless: it barely beats the 20% prior.
+
+---
+
+TITLE: Three hats, one team win
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Brainteaser
+Q: Three players each receive a red or blue hat chosen by an independent fair coin. Each sees the other two hats but not his own. Simultaneously each either guesses his own colour or passes. The team wins if at least one player guesses and every guess is correct. They agree on a strategy beforehand. What is the best winning probability you can guarantee with a simple strategy?
+HINT1: Guessing independently gives at most $1/2$. To do better, make the team's wrong guesses coincide.
+HINT2: Strategy: if you see two hats of the same colour, guess the opposite; otherwise pass.
+HINT3: Count the 8 equally likely hat patterns: in the two monochrome patterns everyone guesses wrong.
+ANSWER: 3/4
+SOLUTION: With the rule 'guess the opposite if the two other hats match, otherwise pass':
+- The 6 patterns with two of one colour and one of the other: exactly one player (the odd one out) sees two equal hats and guesses correctly; the other two see different colours and pass. Win.
+- The 2 monochrome patterns (RRR, BBB): all three guess wrong. Lose.
+Winning probability $6/8=3/4$. The team concentrates all its errors in just 2 of 8 patterns while spreading its correct guesses across 6.
+
+---
+
+TITLE: The lost boarding pass
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 5
+STYLE: Brainteaser
+Q: One hundred passengers board a plane with exactly 100 seats, in order. The first passenger has lost his boarding pass and takes a uniformly random seat. Every later passenger sits in her own assigned seat if free, otherwise in a uniformly random free seat. What is the probability that the last passenger gets her own seat?
+HINT1: Think about the only two seats that matter: seat 1 and seat 100.
+HINT2: Whenever a displaced passenger chooses a random seat, seat 1 and seat 100 are equally likely among the choices that end the process.
+HINT3: The process ends the moment someone takes seat 1 or seat 100.
+ANSWER: 1/2
+SOLUTION: Call the first passenger's seat 1 and the last passenger's seat 100. The chain of displaced passengers continues until some passenger picks seat 1 or seat 100 (after which every remaining passenger finds her own seat free, or the last seat is already settled).
+Every time a displaced passenger picks a random free seat, seats 1 and 100 are both free and equally likely, and by symmetry the first of the two to be taken is equally likely to be either.
+So the last passenger gets her seat with probability $\tfrac12$, for any number of seats $n\ge2$.
+
+---
+
+TITLE: Parrondo's paradox: two losing games make a winning one
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 5
+STYLE: Paradox
+Q: You bet one unit per round with your current capital $C$. Game A: win with probability $0.495$. Game B: if $C$ is a multiple of 3 win with probability $0.095$, otherwise win with probability $0.745$. Show that each game alone loses on average in the long run, but that choosing between A and B by a fair coin flip before each round has a positive long-run gain per round. Give the long-run average gain per round for A, for B, and for the random mix.
+HINT1: Only $C \bmod 3$ matters for game B, so use a 3-state Markov chain and compute its stationary distribution.
+HINT2: Game B alone spends too much time in state 0, the bad state. Mixing in A scrambles the capital and visits state 0 less.
+HINT3: For the mix, win probability is $(0.495+0.095)/2=0.295$ in state 0 and $(0.495+0.745)/2=0.62$ in states 1 and 2; solve for $\pi$ and compute $\sum\pi_s(2p_s-1)$.
+ANSWER: A: $-0.01$; B: about -0.0087; mix: about 0.0157 per round (positive)
+SOLUTION: Game A: $2(0.495)-1=-0.01$ per round.
+Game B: transitions on $C\bmod3$: $0\to1$ w.p. $0.095$; $1\to2$ and $2\to0$ w.p. $0.745$; with the complementary probabilities in the other direction. The stationary distribution is $\pi\approx(0.384,\,0.154,\,0.462)$ and the gain is $\pi_0(2\cdot0.095-1)+(\pi_1+\pi_2)(2\cdot0.745-1)\approx -0.0087$.
+Mix: $p_0=0.295$, $p_1=p_2=0.62$, giving $\pi\approx(0.345,\,0.254,\,0.401)$ and gain $\approx +0.0157$ per round.
+The mixture is not an average of the games' gains, because random switching changes how often the capital sits in the bad residue class 0. (A simulation of $10^6$ rounds agrees.)
+
+---
+
+TITLE: A voting cycle among three voters
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 4
+STYLE: Paradox
+Q: Three voters each independently draw a uniformly random strict ranking of three candidates X, Y, Z (all 6 rankings equally likely). Majority preference between each pair is determined by pairwise votes. What is the probability of a Condorcet cycle (for example X beats Y beats Z beats X)?
+HINT1: A cycle needs each pair to be decided by 2 to 1 and the three results to chase each other around.
+HINT2: Count rankings triples: there are $6^3=216$. A cycle needs the three voters' rankings to be cyclic shifts of each other.
+HINT3: For the cycle X over Y over Z over X, the three rankings are $XYZ,YZX,ZXY$ in some order: $3!=6$ triples; the reverse cycle gives another 6.
+ANSWER: 1/18 (about 0.0556)
+SOLUTION: A cycle $X\succ Y\succ Z\succ X$ requires the three voters' rankings to be exactly $XYZ$, $YZX$, $ZXY$ in some assignment to voters: $3!=6$ ordered triples (voters can swap rankings).
+The opposite cycle $X\prec Y\prec Z\prec X$ gives another 6.
+Total $12/216=1/18\approx0.0556$; brute-force enumeration of all 216 triples agrees.
+A group of perfectly rational voters can still have an irrational majority.
+
+---
+
+TITLE: The ten-year star manager
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 2
+STYLE: Quant research
+Q: 1024 fund managers each independently beat their benchmark each year with probability $1/2$ (pure luck). What is the expected number who beat it all ten years in a row, and what is the probability that at least one does?
+HINT1: Probability of ten successes is $2^{-10}$.
+HINT2: By linearity the expected number is $1024\cdot2^{-10}$.
+HINT3: At least one $=1-(1-2^{-10})^{1024}$.
+ANSWER: Expected 1; probability 0.6323 (about 63%)
+SOLUTION: Each manager succeeds with probability $2^{-10}=1/1024$, so the expected count is $1024/1024=1$.
+$P(\text{at least one})=1-(1-1/1024)^{1024}\approx1-e^{-1}\approx 0.632$.
+Exactly the number you would expect to see on any large list: a ten-year winning record is not evidence of skill if you pick it after the fact.
+
+---
+
+TITLE: Twenty tests, one discovery
+TOPIC: Paradoxes & Brainteasers
+LEVEL: 1
+STYLE: Quant research
+Q: You test 20 unrelated trading signals, none of which has any real predictive power. Each test has a 5% false-positive rate and the tests are independent. What is the probability that at least one signal appears 'significant'?
+HINT1: Compute the probability that all 20 tests correctly find nothing.
+HINT2: Each test is clean with probability $0.95$.
+HINT3: $1-0.95^{20}$.
+ANSWER: 67267626542454041806644399/104857600000000000000000000 (about 0.6415)
+SOLUTION: $P(\text{no false positive})=0.95^{20}\approx0.3585$, so $P(\text{at least one})=1-0.3585\approx0.6415$.
+Testing many hypotheses at the 5% level almost guarantees a spurious winner; this is why corrections like Bonferroni (use $\alpha/20$) matter.
