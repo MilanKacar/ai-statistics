@@ -116,7 +116,7 @@ window.MathJax = {{
 <div class="topbar">
   <div class="left">
     <button class="iconbtn sq hamburger" id="btnSidebarToggle" aria-label="Chapters"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <a href="{root}index.html">Statistics for AI</a>
+    <a class="brand" href="{root}index.html">Statistics for AI<span class="bar" aria-hidden="true">|</span><svg class="mklogo" viewBox="28 16 180 64" role="img" aria-label="MK"><g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M36 72 L36 24 L88 72 L140 24 L140 72"/><path d="M160 24 L160 72"/><path d="M160 48 L200 24"/><path d="M160 48 L200 72"/></g></svg></a>
   </div>
   <div class="right">
     <a class="iconbtn" href="{root}progress.html" aria-label="My progress"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="txt">Progress</span></a>
@@ -192,6 +192,53 @@ window.MathJax = {{
 </body>
 </html>
 """
+
+
+CITE_RE = re.compile(r"\[(\d{1,3}(?:\s*[,\u2013\-]\s*\d{1,3})*)\]")
+MATH_RE = re.compile(r"(\$\$.+?\$\$|\$[^$\n]+?\$|\\\(.+?\\\)|\\\[.+?\\\])", re.S)
+
+
+def link_citations(html_body):
+    """Turn "[3]" or "[2, 5]" in running text into links to the References list at the end of the
+    chapter, and give each reference entry an id. Skips code, math and anything that is not a known entry."""
+    m = re.search(r'<h2[^>]*id="references"[^>]*>', html_body)
+    if not m:
+        return html_body
+    head, refs = html_body[: m.start()], html_body[m.start():]
+    known = set()
+
+    def ref_p(mm):
+        n = int(mm.group(2))
+        known.add(n)
+        return '<p class="ref" id="ref-%d"><span class="refn">[%d]</span> %s</p>' % (n, n, mm.group(3))
+
+    refs = re.sub(r"<p([^>]*)>\[(\d+)\]\s*(.*?)</p>", ref_p, refs, flags=re.S)
+    if not known:
+        return html_body
+
+    def link_one(mm):
+        parts = []
+        for tok in re.split(r"\s*,\s*", mm.group(1)):
+            rng = re.split(r"\s*[\u2013\-]\s*", tok)
+            nums = list(range(int(rng[0]), int(rng[-1]) + 1)) if len(rng) == 2 else [int(tok)]
+            if not all(n in known for n in nums):
+                return mm.group(0)
+            parts.append("\u2013".join('<a href="#ref-%d">%d</a>' % (n, n) for n in ([nums[0], nums[-1]] if len(nums) > 1 else nums)))
+        return '<span class="cite">[' + ", ".join(parts) + "]</span>"
+
+    out, skip = [], 0
+    for tok in re.split(r"(<[^>]+>)", head):
+        if tok.startswith("<"):
+            tag = re.match(r"</?\s*([a-zA-Z0-9]+)", tok)
+            if tag and tag.group(1).lower() in ("code", "pre", "script", "style", "a"):
+                skip += -1 if tok.startswith("</") else 1
+                skip = max(skip, 0)
+            out.append(tok)
+        elif skip:
+            out.append(tok)
+        else:
+            out.append("".join(seg if i % 2 else CITE_RE.sub(link_one, seg) for i, seg in enumerate(MATH_RE.split(tok))))
+    return "".join(out) + refs
 
 
 def render_diagram(name, caption):
@@ -276,8 +323,9 @@ def build_sidebar(titles, md_files, current_fname, chapter_href_prefix):
             )
         out.append("</ul></details>")
     pb_href = "../problems.html" if chapter_href_prefix == "" else "problems.html"
-    out.append('<details open><summary>Practice</summary><ul><li class="{0}" data-title="probability problem bank quant interview"><a href="{1}">Probability Problem Bank (quant interviews)</a></li></ul></details>'.format(
-        "current" if current_fname == "__problems__" else "", pb_href))
+    out.append('<details open><summary>Practice</summary><ul><li class="{0}" data-title="probability problem bank quant interview"><a href="{1}">Probability Problem Bank (quant interviews)</a></li><li class="{2}" data-title="references sources bibliography"><a href="{3}">All references</a></li></ul></details>'.format(
+        "current" if current_fname == "__problems__" else "", pb_href,
+        "current" if current_fname == "__refs__" else "", "../references.html" if chapter_href_prefix == "" else "references.html"))
     return "\n".join(out)
 
 
@@ -319,6 +367,7 @@ def build():
         html_body = md.convert(protected_text)
         html_body = restore_math(html_body, placeholders)
 
+        html_body = link_citations(html_body)
         html_body = mark_figures_for_rail(html_body)
         html_body = inject_block_ids(html_body)
         for key, (dname, cap) in diag_names.items():
@@ -351,7 +400,7 @@ def build():
     # just with a welcome blurb as the article body and no figures.
     welcome_body = """
 <div class="hero">
-<h1>Statistics for AI</h1>
+<h1>Statistics for AI<span class="bar" aria-hidden="true"> | </span><svg class="mklogo" viewBox="28 16 180 64" role="img" aria-label="MK"><g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M36 72 L36 24 L88 72 L140 24 L140 72"/><path d="M160 24 L160 72"/><path d="M160 48 L200 24"/><path d="M160 48 L200 72"/></g></svg></h1>
 <p class="lede" data-bid="idx1">The maths behind modern machine learning, from the first idea of a probability to how today's language models are trained and served.</p>
 </div>
 <div class="resume" id="resume"></div>
@@ -385,6 +434,30 @@ def build():
         f.write(PAGE_SHELL.format(title="Probability Problem Bank", body=pb_body, root="", chapter_id="__problems__",
                                   sidebar_parts=sb, prev_link="", next_link=""))
     print("built problems.html with", len(problems), "problems")
+
+    # one page with every chapter's references, grouped by chapter
+    parts_html = []
+    nrefs = 0
+    for fname in md_files:
+        src = open(os.path.join(CHAPTERS_DIR, fname), encoding="utf-8").read()
+        mm = re.search(r"(?mi)^##\s+References\s*$", src)
+        if not mm:
+            continue
+        entries = re.findall(r"(?m)^\[(\d+)\]\s+(.*)$", src[mm.end():])
+        if not entries:
+            continue
+        nrefs += len(entries)
+        items = []
+        for n, txt in entries:
+            items.append('<p class="ref"><span class="refn">[%s]</span> %s</p>' % (n, markdown.markdown(txt).replace("<p>", "").replace("</p>", "")))
+        parts_html.append('<h3 id="%s"><a href="chapters/%s.html#references">%s</a></h3>\n%s' % (fname[:2], fname[:-3], titles[fname], "\n".join(items)))
+    refs_body = ('<h1>All references</h1><p>Every source cited in the book, listed chapter by chapter. The numbers match the markers in the text of each chapter. '
+                 '{n} entries.</p>').format(n=nrefs) + "\n".join(parts_html)
+    sb = build_sidebar(titles, md_files, current_fname="__refs__", chapter_href_prefix="chapters/")
+    with open(os.path.join(SITE_DIR, "references.html"), "w", encoding="utf-8") as f:
+        f.write(PAGE_SHELL.format(title="All references", body=refs_body, root="", chapter_id="__refs__",
+                                  sidebar_parts=sb, prev_link="", next_link=""))
+    print("built references.html with", nrefs, "entries")
 
     # progress page: filled in by persist.js from what the reader has allowed us to remember
     rows = []

@@ -576,3 +576,20 @@ tr.done .pgst{color:var(--green);}
 .switch input:checked + i::after{transform:translateX(20px);}
 .switch input:focus-visible + i{outline:2px solid var(--accent); outline-offset:2px;}
 a.iconbtn,.sidebar a.pgcard{text-decoration:none;}
+
+/* brand: "Statistics for AI | MK" - the logo takes the text colour, so it is white in dark mode and dark in light mode */
+.topbar .left a.brand{display:inline-flex; align-items:center; gap:9px;}
+.topbar .brand .bar{color:var(--ink-muted); font-weight:300;}
+.mklogo{height:.9em; width:auto; color:inherit; flex:0 0 auto; display:inline-block; vertical-align:-.06em;}
+.topbar .brand .mklogo{height:15px;}
+.hero h1 .bar{color:var(--ink-muted); font-weight:300;}
+.hero h1 .mklogo{height:.72em; margin-left:.12em; vertical-align:-.02em;}
+
+/* citations and the reference list */
+.cite{white-space:nowrap; font-size:.9em;}
+.cite a{color:var(--accent);}
+.article h2#references{margin-top:2.6em;}
+.article p.ref{font-size:14.5px; line-height:1.5; color:var(--ink-soft); padding-left:2.6em; text-indent:-2.6em; margin:.55em 0; overflow-wrap:anywhere;}
+.article p.ref .refn{display:inline-block; width:2.6em; text-indent:0; color:var(--ink-muted); font-variant-numeric:tabular-nums;}
+.article p.ref a{overflow-wrap:anywhere;}
+.article p.ref:target{background:var(--accent-tint); border-radius:8px;}
