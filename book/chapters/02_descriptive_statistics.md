@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', function(){
     var bins = SL.histogram(data, Math.min(20,Math.max(5,Math.round(data.length/2))), [lo-1, hi+1]);
     var maxC = Math.max.apply(null, bins.map(function(b){return b[1];}));
     plot.setDomain([lo-1,hi+1],[0,maxC*1.2]); plot.clear(); plot.axes('value','count');
-    plot.bars(bins.map(function(b){return [b[0],b[1]];}), SL.colors.accent, 0.9);
+    plot.bars(bins.map(function(b){return b.slice(0,2);}), SL.colors.accent, 0.9);
     plot.vline(m, SL.colors.accent4); plot.vline(med, SL.colors.accent3);
 
     var ctx = plot.ctx, by = document.getElementById('ch02_canvas').height - 24;
@@ -162,9 +162,9 @@ Measures how "heavy-tailed" a distribution is relative to a normal distribution 
 
 Put yourself in the shoes of an 18th/19th-century astronomer. You measure the position of a star on five different nights and get five slightly different numbers, because your telescope, your eyes, and the atmosphere all introduce tiny errors. You want one number to summarize "how spread out are my measurement errors" so you can judge how much to trust your instrument. Your first instinct is probably: average the raw deviations from the mean, $\frac{1}{n}\sum(x_i - \bar x)$. If you try this yourself on paper, you'll discover something immediately: it always comes out to exactly zero, no matter what the data is - not a useful measure of spread at all! This isn't a coincidence; it's a direct consequence of the mean being defined as the balance point (positive and negative deviations around a balance point cancel by construction, the same way a seesaw balances).
 
-So your next instinct might be to strip the signs off before averaging - average the *absolute* deviations, $\frac1n\sum|x_i-\bar x|$. This actually works, and is a real statistic (**mean absolute deviation**), still used today. So why isn't it the standard? Because absolute value has an awkward kink at zero - it isn't smooth there, which made it mathematically unpleasant for 18th-century mathematicians (Gauss, Legendre, Laplace) who wanted to build a whole theory of errors on top of it, including finding the "best" line through noisy data (least-squares regression, foreshadowing Chapter 14). Squaring, instead of taking absolute value, kills the sign problem just as well, is smooth everywhere (so calculus - derivatives - works cleanly on it, which is exactly what the MLE derivation in Chapter 10 depends on), and has a bonus physical interpretation: squared deviations are literally the mathematics of "energy" or "moment of inertia" in physics, a connection Gauss (who was also a physicist) would have found natural. This is why variance historically grew out of **Gauss's theory of errors** (early 1800s) and underlies the method of least squares - not an arbitrary modern convention, but the mathematically convenient choice that happened to also be theoretically elegant.
+So your next instinct might be to strip the signs off before averaging - average the *absolute* deviations, $\frac1n\sum|x_i-\bar x|$. This actually works, and is a real statistic (**mean absolute deviation**), still used today. So why isn't it the standard? Because absolute value has an awkward kink at zero - it isn't smooth there, which made it mathematically unpleasant for 18th-century mathematicians (Gauss, Legendre, Laplace) who wanted to build a whole theory of errors on top of it, including finding the "best" line through noisy data (least-squares regression, foreshadowing Chapter 14). Squaring, instead of taking absolute value, kills the sign problem just as well, is smooth everywhere (so calculus - derivatives - works cleanly on it, which is exactly what the MLE derivation in Chapter 10 depends on), and has a bonus physical interpretation: squared deviations are literally the mathematics of "energy" or "moment of inertia" in physics, a connection Gauss (who was also a physicist) would have found natural. This is why variance historically grew out of **Gauss's theory of errors** (early 1800s) and underlies the method of least squares [2] - not an arbitrary modern convention, but the mathematically convenient choice that happened to also be theoretically elegant.
 
-As for "why divide by $n-1$, not $n$" - that correction came later, formalized by Friedrich Bessel in the 1820s (hence "Bessel's correction"), once statisticians rigorously worked out that using the sample mean (which is itself fit *to* the same sample) slightly understates the true spread. We'll fully justify this with the formal idea of bias in Chapter 9 - for now, the historical point is: this "n-1" wasn't guessed, it was *discovered* as the fix needed to make the estimator behave correctly on average.
+As for "why divide by $n-1$, not $n$" - that correction came later. It is called "Bessel's correction" (after Friedrich Bessel), although Gauss was already using it by 1823 [3]. The underlying reason is that using the sample mean (which is itself fit *to* the same sample) slightly understates the true spread. We'll fully justify this with the formal idea of bias in Chapter 9 - for now, the historical point is: this "n-1" wasn't guessed, it was *discovered* as the fix needed to make the estimator behave correctly on average.
 
 ## More real-world examples of center and spread
 
@@ -175,7 +175,7 @@ As for "why divide by $n-1$, not $n$" - that correction came later, formalized b
 
 ## Anscombe's Quartet - the warning this chapter is really about
 
-In 1973, statistician Francis Anscombe constructed four different (x, y) datasets that all share: the same mean of x, same mean of y, same variance of x, same variance of y, same correlation, and even the same best-fit regression line - and yet, when plotted, look completely different (one is linear, one is a clean curve, one is linear with one outlier wrecking the fit, one is a vertical line of points plus one outlier). The lesson: **summary statistics can be identical while the underlying data tells completely different stories. Always plot your data before trusting summary numbers.** This is not a cute historical anecdote - it is the reason "exploratory data analysis" (plotting everything before modeling) is a mandatory first step in any real ML project, not an optional nicety.
+In 1973, statistician Francis Anscombe constructed four different (x, y) datasets [1] that all share: the same mean of x, same mean of y, same variance of x, same variance of y, same correlation, and even the same best-fit regression line - and yet, when plotted, look completely different (one is linear, one is a clean curve, one is linear with one outlier wrecking the fit, one is a vertical line of points plus one outlier). The lesson: **summary statistics can be identical while the underlying data tells completely different stories. Always plot your data before trusting summary numbers.** This is not a cute historical anecdote - it is the reason "exploratory data analysis" (plotting everything before modeling) is a mandatory first step in any real ML project, not an optional nicety.
 
 ## Figures
 
@@ -260,3 +260,11 @@ Raw variance depends on the units: income in thousands will have a numerically l
 ## What's next
 
 Chapter 3 leaves "data I already have" and enters the world of probability itself - the mathematical language for describing uncertainty before you've observed anything, which is the foundation everything from Chapter 4 onward depends on.
+
+## References
+
+[1] Anscombe, F. J. (1973). Graphs in Statistical Analysis. *The American Statistician* 27(1), 17-21. <https://doi.org/10.1080/00031305.1973.10478966>
+
+[2] Stigler, S. M. (1981). Gauss and the Invention of Least Squares. *The Annals of Statistics* 9(3), 465-474. <https://doi.org/10.1214/aos/1176345451>
+
+[3] Weisstein, E. W. Bessel's Correction. *MathWorld - A Wolfram Web Resource* (attributes the correction to Gauss, 1823, *Theoria combinationis observationum erroribus minimis obnoxiae*, following Kenney and Keeping, *Mathematics of Statistics, Pt. 2*, 2nd ed., 1951). <https://mathworld.wolfram.com/BesselsCorrection.html>

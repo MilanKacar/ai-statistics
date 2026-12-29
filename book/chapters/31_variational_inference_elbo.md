@@ -2,7 +2,7 @@
 
 ## The idea this chapter builds toward
 
-Chapter 17 gave you the Bayesian recipe: posterior ∝ likelihood × prior. Chapter 23 showed that once a model has latent variables, the exact likelihood turns into a log-of-a-sum that EM had to route around. This chapter confronts the general reason Bayesian inference is hard: computing the posterior $p(z\mid x)$ requires dividing by the **evidence** $p(x) = \int p(x\mid z)p(z)\,dz$, an integral over every possible value of the latent variables - which for a modern model with millions of latents is hopeless to compute exactly. **Variational inference (VI)** replaces that hopeless integral with an *optimization*: pick a family of tractable distributions $q_\phi(z)$ and find the member closest to the true posterior, measuring closeness with Chapter 21's KL divergence. The objective you optimize is the **ELBO** (Evidence Lower Bound), and it is the single loss function behind Variational Autoencoders, much of Bayesian deep learning, and the latent structure in diffusion models. This chapter is Chapter 23's latent-variable idea with Chapter 17's Bayesian precision, made computationally practical by Chapter 24's sampling.
+Chapter 17 gave you the Bayesian recipe: posterior ∝ likelihood × prior. Chapter 23 showed that once a model has latent variables, the exact likelihood turns into a log-of-a-sum that EM had to route around. This chapter confronts the general reason Bayesian inference is hard: computing the posterior $p(z\mid x)$ requires dividing by the **evidence** $p(x) = \int p(x\mid z)p(z)\,dz$, an integral over every possible value of the latent variables - which for a modern model with millions of latents is hopeless to compute exactly. **Variational inference (VI)** replaces that hopeless integral with an *optimization*: pick a family of tractable distributions $q_\phi(z)$ and find the member closest to the true posterior, measuring closeness with Chapter 21's KL divergence [1, 2]. The objective you optimize is the **ELBO** (Evidence Lower Bound), and it is the single loss function behind Variational Autoencoders [3], much of Bayesian deep learning, and the latent structure in diffusion models. This chapter is Chapter 23's latent-variable idea with Chapter 17's Bayesian precision, made computationally practical by Chapter 24's sampling.
 
 > **Intuition, in one breath:** You can't compute the exact posterior, so you substitute a simple, tunable guess and keep nudging that guess until it sits as close as possible to the truth you can't see. The ELBO is the score that tells you how good your guess is, even though the truth is out of reach.
 
@@ -23,7 +23,7 @@ This is Chapter 4's theorem verbatim, with the normalizer now an integral over a
 
 ## The variational family and KL closeness (Chapter 21)
 
-Choose a family of distributions $q_\phi(z)$ parameterized by $\phi$ - for instance, a diagonal Gaussian where $\phi = (\mu, \sigma)$ for each latent dimension. This is your **variational family**, and it is deliberately *simple* so that sampling from it and evaluating it are cheap. We want the member of the family that is closest to the true posterior, and "closest" is measured by the **KL divergence** from Chapter 21:
+Choose a family of distributions $q_\phi(z)$ parameterized by $\phi$ - for instance, a diagonal Gaussian where $\phi = (\mu, \sigma)$ for each latent dimension. This is your **variational family**, and it is deliberately *simple* so that sampling from it and evaluating it are cheap. We want the member of the family that is closest to the true posterior, and "closest" is measured by the **KL divergence** from Chapter 21 [4]:
 
 $$D_{KL}(q_\phi(z)\,\|\,p(z\mid x)) = \mathbb{E}_{q_\phi}\!\left[\log\frac{q_\phi(z)}{p(z\mid x)}\right] \geq 0.$$
 
@@ -34,7 +34,7 @@ $$D_{KL}(q_\phi(z)\,\|\,p(z\mid x)) = \mathbb{E}_{q_\phi}\!\left[\log\frac{q_\ph
 - **$\log\frac{q_\phi(z)}{p(z\mid x)}$** - the log-ratio of guess to truth at each $z$; it is positive where the guess over-allocates probability and negative where it under-allocates.
 - **$\geq 0$** - the divergence is never negative and is exactly zero only when the two distributions coincide, the Chapter 21 property that makes it a valid measure of closeness.
 
-KL is non-negative - zero if and only if the two distributions coincide, exactly as Chapter 21 established. If we could minimize this directly, we'd be done. But the KL is defined *in terms of the very posterior $p(z\mid x)$ we cannot compute*. That circularity is the entire problem, and the ELBO is the clever way out.
+KL is non-negative - zero if and only if the two distributions coincide, exactly as Chapter 21 established [5]. If we could minimize this directly, we'd be done. But the KL is defined *in terms of the very posterior $p(z\mid x)$ we cannot compute*. That circularity is the entire problem, and the ELBO is the clever way out.
 
 ## Deriving the ELBO - the bound that saves us (Chapter 21)
 
@@ -67,7 +67,7 @@ The first term is the **expected log-likelihood** - Chapter 10's object exactly:
 
 ## The exact gap is the KL we couldn't compute (Chapter 21)
 
-The ELBO's deepest property: the missing piece between it and the log-evidence is *precisely* the KL divergence we wanted to minimize. A one-line rearrangement gives
+The ELBO's deepest property: the missing piece between it and the log-evidence is *precisely* the KL divergence we wanted to minimize (Section 10.1 of [6]). A one-line rearrangement gives
 
 $$\log p(x) = \text{ELBO}(\phi) + D_{KL}(q_\phi(z)\,\|\,p(z\mid x)).$$
 
@@ -92,7 +92,7 @@ $$z = \mu + \sigma \odot \epsilon, \qquad \epsilon \sim N(0, I).$$
 - **$\odot$** - element-wise multiplication, applying a separate $\sigma$ to each latent dimension.
 - **$\epsilon \sim N(0, I)$** - the source of randomness, a standard Normal draw that carries no $\phi$ dependence, so the gradient can pass cleanly through $\mu$ and $\sigma$.
 
-Now the randomness lives entirely in $\epsilon$, which carries *no* $\phi$ dependence, and $z$ is a deterministic, differentiable function of $\phi = (\mu,\sigma)$. The expectation is over the fixed $\epsilon$, so the gradient moves inside cleanly: $\nabla_\phi \mathbb{E}_{q_\phi}[f(z)] = \mathbb{E}_{\epsilon}[\nabla_\phi f(\mu + \sigma\odot\epsilon)]$ - a low-variance estimator, in contrast to the much noisier score-function estimator of Chapter 30. That $\mu + \sigma\epsilon$ form is Chapter 6's Normal distribution, restated so its parameters become differentiable knobs.
+Now the randomness lives entirely in $\epsilon$, which carries *no* $\phi$ dependence, and $z$ is a deterministic, differentiable function of $\phi = (\mu,\sigma)$. The expectation is over the fixed $\epsilon$, so the gradient moves inside cleanly: $\nabla_\phi \mathbb{E}_{q_\phi}[f(z)] = \mathbb{E}_{\epsilon}[\nabla_\phi f(\mu + \sigma\odot\epsilon)]$ - a low-variance estimator, in contrast to the much noisier score-function estimator of Chapter 30 [7]. That $\mu + \sigma\epsilon$ form is Chapter 6's Normal distribution, restated so its parameters become differentiable knobs.
 
 <div class="labcard">
 <div class="labkicker">Live - balance reconstruction against the KL penalty</div>
@@ -152,7 +152,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ## This is the objective behind VAEs and diffusion (Chapter 23, Chapter 28)
 
-A **Variational Autoencoder** is exactly this machinery with neural networks: an encoder network outputs $(\mu_\phi, \sigma_\phi)$ for each latent dimension (the variational family), a decoder network models $p(x\mid z)$ (the reconstruction term), and the prior is a standard $N(0,I)$. The training loss is the negative ELBO - reconstruction error minus (or plus, after sign flip) the KL to the prior, which is why you'll see VAE losses written as "reconstruction + KL" and wondered where the KL came from: it is Chapter 21's divergence, serving as the term that keeps the learned latent codes spread out and near the prior instead of collapsing into a memorized table. This is the neural-network replacement for Chapter 23's EM E-step, doing the same "fit the approximate posterior" job without needing a closed form. **Diffusion models (Chapter 28)** share the skeleton: each denoising step is trained by maximizing a likelihood-style objective that, like the ELBO, decomposes into per-step reconstruction terms, and the variational view is what justifies treating the whole forward-noising/reverse-denoising process as one big latent-variable model fit by a bound-based objective.
+A **Variational Autoencoder** is exactly this machinery with neural networks: an encoder network outputs $(\mu_\phi, \sigma_\phi)$ for each latent dimension (the variational family), a decoder network models $p(x\mid z)$ (the reconstruction term), and the prior is a standard $N(0,I)$. The training loss is the negative ELBO - reconstruction error minus (or plus, after sign flip) the KL to the prior, which is why you'll see VAE losses written as "reconstruction + KL" and wondered where the KL came from: it is Chapter 21's divergence, serving as the term that keeps the learned latent codes spread out and near the prior instead of collapsing into a memorized table. This is the neural-network replacement for Chapter 23's EM E-step, doing the same "fit the approximate posterior" job without needing a closed form. **Diffusion models (Chapter 28)** share the skeleton [8]: each denoising step is trained by maximizing a likelihood-style objective that, like the ELBO, decomposes into per-step reconstruction terms, and the variational view is what justifies treating the whole forward-noising/reverse-denoising process as one big latent-variable model fit by a bound-based objective.
 
 ## Worked example - by hand, larger
 
@@ -179,7 +179,7 @@ Plug in $\mu=2$, $\sigma=1$, $\mu_0=0$, $\sigma_0=1$: $\log\frac{1}{1} = 0$; $\f
 
 **Step 4 - improve $\phi$ and watch the ELBO rise.** The reconstruction term wants $\mu$ near the data $x=3$ (to reduce $(3-\mu)^2$) and the KL term wants $\mu$ near $0$ and $\sigma$ near $1$ (to stay close to the prior). Try the competing setting $\mu = 2.5$, $\sigma = 1$. Reconstruction: $\mathbb{E}[(3-z)^2] = (3-2.5)^2 + 1 = 0.25 + 1 = 1.25$, so that term is $-0.625$ (better). KL: $\frac{1 + (2.5)^2}{2} - 0.5 = \frac{1+6.25}{2} - 0.5 = 3.625 - 0.5 = 3.125$ (worse - $\mu$ moved further from the prior). New ELBO $= -0.625 - 3.125 = -3.75$, which is *lower*. So moving $\mu$ toward the data alone is not automatically good - the KL penalty fights back.
 
-**Step 5 - find the winning balance.** The optimum trades off the two terms. The KL-minimizing $\mu$ is $0$; the reconstruction-minimizing $\mu$ is $3$. The ELBO's pull on the posterior mean is a precision-weighted compromise (echoing Chapter 17): with prior variance $1$, likelihood variance $1$, and one data point, the balance sits at $\mu \approx 1.5$, $\sigma \approx 1$. Check $\mu = 1.5$, $\sigma=1$: reconstruction $= -\frac12[(3-1.5)^2 + 1] = -\frac12[2.25+1] = -1.625$; KL $= \frac{1 + 2.25}{2} - 0.5 = 1.625 - 0.5 = 1.125$; ELBO $= -1.625 - 1.125 = -2.75$, higher than both $-3.0$ and $-3.75$.
+**Step 5 - find the winning balance.** The optimum trades off the two terms. The KL-minimizing $\mu$ is $0$; the reconstruction-minimizing $\mu$ is $3$. The ELBO's pull on the posterior mean is a precision-weighted compromise (echoing Chapter 17): with prior variance $1$, likelihood variance $1$, and one data point, the exact optimum is $\mu = 1.5$, $\sigma^2 = 0.5$ (the true posterior, ELBO $\approx -2.60$). Take the simpler point $\mu = 1.5$, $\sigma=1$: reconstruction $= -\frac12[(3-1.5)^2 + 1] = -\frac12[2.25+1] = -1.625$; KL $= \frac{1 + 2.25}{2} - 0.5 = 1.625 - 0.5 = 1.125$; ELBO $= -1.625 - 1.125 = -2.75$, higher than both $-3.0$ and $-3.75$.
 
 **Takeaway: the ELBO is a tug-of-war between fitting the data (reconstruction, Chapter 10) and staying near the prior (KL, Chapter 21), and maximizing it is mathematically identical to minimizing the true posterior KL we could never compute directly - that identity is the whole reason variational inference works.**
 
@@ -224,7 +224,7 @@ Contrast variational inference with Chapter 24's MCMC and Chapter 23's EM on two
 
 (a) *What is approximated.* MCMC (Chapter 24) targets the *true posterior* directly and asymptotically - with infinite samples it is exact, returning actual draws from $p(z\mid x)$. VI instead fits a member of a restricted family $q_\phi$; even with perfect optimization it is limited by the family's expressiveness, so it returns the *closest simple distribution*, generally not the true one. EM (Chapter 23) is different again: it finds a *point estimate* of the parameters (a single best $\theta$) by iterating, rather than a full distribution; VI returns a whole approximate posterior over latents.
 
-(b) *Bias-variance character.* MCMC is asymptotically unbiased but high-variance and slow - you need many samples, and the samples are correlated, so it can be expensive and its answers noisy per unit compute. VI is biased (limited by the variational family, and prone to underestimating posterior variance since it fits a simple unimodal shape) but low-variance and fast - one forward pass through the encoder gives a fit, and it scales to huge neural models. EM is a middle case: it is a local optimizer (so it can land in a local optimum, a form of bias) but has no sampling variance at all - deterministic iterations. The practical rule of thumb: use VI when you need speed and scale and can tolerate a biased, somewhat under-dispersed posterior; use MCMC when you need trustworthy, near-exact posterior uncertainty for a smaller problem.
+(b) *Bias-variance character.* MCMC is asymptotically unbiased but high-variance and slow - you need many samples, and the samples are correlated, so it can be expensive and its answers noisy per unit compute. VI is biased (limited by the variational family, and prone to underestimating posterior variance [1, 6] since it fits a simple unimodal shape) but low-variance and fast - one forward pass through the encoder gives a fit, and it scales to huge neural models. EM is a middle case: it is a local optimizer (so it can land in a local optimum, a form of bias) but has no sampling variance at all - deterministic iterations. The practical rule of thumb: use VI when you need speed and scale and can tolerate a biased, somewhat under-dispersed posterior; use MCMC when you need trustworthy, near-exact posterior uncertainty for a smaller problem.
 
 </details>
 
@@ -233,9 +233,9 @@ Contrast variational inference with Chapter 24's MCMC and Chapter 23's EM on two
 **In AI / machine learning:**
 
 - **Variational Autoencoders**: the VAE training objective *is* the negative ELBO, with the encoder as the variational family and the KL-to-prior term as what keeps latent codes well-behaved - every generated-image or interpolation VAE is running this chapter.
-- **Bayesian neural networks and uncertainty estimation**: keeping a distribution over network weights via VI (instead of a single point estimate) is how many systems produce calibrated uncertainty, connecting directly to Chapter 25's calibration concerns and Chapter 17's priors.
+- **Bayesian neural networks and uncertainty estimation**: keeping a distribution over network weights via VI (instead of a single point estimate) [9] is how many systems produce calibrated uncertainty, connecting directly to Chapter 25's calibration concerns and Chapter 17's priors.
 - **Diffusion and other generative latent-variable models**: the per-step training objectives in diffusion models (Chapter 28) are variational-style bounds over a hierarchy of latents, so the ELBO decomposition underpins the loss you actually optimize.
-- **Large-scale approximate inference in production**: anywhere an exact posterior is too expensive - topic models, deep latent-variable recommenders, probabilistic embeddings - VI's optimization-instead-of-integration trick is the workhorse.
+- **Large-scale approximate inference in production**: anywhere an exact posterior is too expensive - topic models [10], deep latent-variable recommenders, probabilistic embeddings - VI's optimization-instead-of-integration trick is the workhorse.
 
 **In everyday, non-AI life:**
 
@@ -245,3 +245,25 @@ Contrast variational inference with Chapter 24's MCMC and Chapter 23's EM on two
 ## What's next
 
 Chapter 32 moves to **Contrastive Learning and InfoNCE**, where instead of matching distributions to a posterior or maximizing a reward, models learn representations by pulling matching pairs together and pushing mismatched pairs apart - an objective that turns out to be another information-theoretic bound, tying Chapter 21's mutual information to the embedding spaces behind modern retrieval and vision-language models.
+
+## References
+
+[1] Blei, D. M., Kucukelbir, A., McAuliffe, J. D. (2017). Variational Inference: A Review for Statisticians. *Journal of the American Statistical Association*, 112(518), 859-877. <https://arxiv.org/abs/1601.00670>
+
+[2] Jordan, M. I., Ghahramani, Z., Jaakkola, T. S., Saul, L. K. (1999). An Introduction to Variational Methods for Graphical Models. *Machine Learning*, 37(2), 183-233. <https://doi.org/10.1023/A:1007665907178>
+
+[3] Kingma, D. P., Welling, M. (2014). Auto-Encoding Variational Bayes. *International Conference on Learning Representations (ICLR 2014)*. <https://arxiv.org/abs/1312.6114>
+
+[4] Kullback, S., Leibler, R. A. (1951). On Information and Sufficiency. *The Annals of Mathematical Statistics*, 22(1), 79-86. <https://doi.org/10.1214/aoms/1177729694>
+
+[5] Cover, T. M., Thomas, J. A. (2006). *Elements of Information Theory*, 2nd ed. Wiley. ISBN 978-0-471-24195-9. <https://www.wiley.com/en-us/Elements+of+Information+Theory%2C+2nd+Edition-p-9780471748823>
+
+[6] Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer. <https://www.microsoft.com/en-us/research/publication/pattern-recognition-machine-learning/>
+
+[7] Mohamed, S., Rosca, M., Figurnov, M., Mnih, A. (2020). Monte Carlo Gradient Estimation in Machine Learning. *Journal of Machine Learning Research*, 21(132), 1-62. <https://arxiv.org/abs/1906.10652>
+
+[8] Ho, J., Jain, A., Abbeel, P. (2020). Denoising Diffusion Probabilistic Models. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/2006.11239>
+
+[9] Blundell, C., Cornebise, J., Kavukcuoglu, K., Wierstra, D. (2015). Weight Uncertainty in Neural Networks. *Proceedings of the 32nd International Conference on Machine Learning (ICML 2015)*. <https://arxiv.org/abs/1505.05424>
+
+[10] Hoffman, M. D., Blei, D. M., Wang, C., Paisley, J. (2013). Stochastic Variational Inference. *Journal of Machine Learning Research*, 14(40), 1303-1347. <https://jmlr.org/papers/v14/hoffman13a.html>

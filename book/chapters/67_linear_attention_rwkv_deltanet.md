@@ -27,13 +27,13 @@ The whiteboard picture is right about the fixed size and about "adding on top". 
 
 ## The backstory
 
-A transformer layer (Chapter 29) lets token $i$ look at all tokens $j\le i$, which costs $O(N^2)$ time for a sequence of $N$ tokens, and generating one more token needs the keys and values of everything before it. Linear attention began with a simple observation in "Transformers are RNNs" (arXiv 2006.16236, Katharopoulos et al., 2020): softmax attention is just one choice of a "similarity function" between a query and a key. If you choose a similarity that can be written as a product of a function of the query and a function of the key, the sum over earlier tokens can be collected once into a running total instead of recomputed for every new query. The causal version becomes a recurrent neural network with a fixed-size state. The paper reports that such a model is competitive on its tasks while generating much faster, for example "more than 300 times" faster on MNIST image generation (their Table 1: 142.8 against 0.45 images per second).
+A transformer layer (Chapter 29) lets token $i$ look at all tokens $j\le i$, which costs $O(N^2)$ time for a sequence of $N$ tokens, and generating one more token needs the keys and values of everything before it [1]. Linear attention began with a simple observation in "Transformers are RNNs" (arXiv 2006.16236, Katharopoulos et al., 2020 [2]): softmax attention is just one choice of a "similarity function" between a query and a key. If you choose a similarity that can be written as a product of a function of the query and a function of the key, the sum over earlier tokens can be collected once into a running total instead of recomputed for every new query. The causal version becomes a recurrent neural network with a fixed-size state. The paper reports that such a model is competitive on its tasks while generating much faster, for example "more than 300 times" faster on MNIST image generation (their Table 1: 142.8 against 0.45 images per second) [2].
 
-The catch, as the later paper (arXiv 2412.06464) puts it: "vanilla linear attention underperforms Transformers in language modeling by a large margin", and fixed-size memory has a hard limit: when more key-value pairs arrive than the key dimension, "memory collisions" become inevitable, hindering exact retrieval.
+The catch, as the later paper (arXiv 2412.06464) puts it: "vanilla linear attention underperforms Transformers in language modeling by a large margin", and fixed-size memory has a hard limit: when more key-value pairs arrive than the key dimension, "memory collisions" become inevitable, hindering exact retrieval [3].
 
-RWKV (arXiv 2305.13048, 2023) took a different route to a similar goal. Inspired by the Attention Free Transformer (AFT), it replaced the pairwise attention matrix with a learned per-channel decay and showed that a model built this way can be scaled to 14 billion parameters and trained on 330 billion tokens, with performance reported as comparable to similarly sized transformers on the paper's evaluations.
+RWKV (arXiv 2305.13048, 2023) took a different route to a similar goal. Inspired by the Attention Free Transformer (AFT) [4], it replaced the pairwise attention matrix with a learned per-channel decay and showed that a model built this way can be scaled to 14 billion parameters and trained on 330 billion tokens, with performance reported as comparable to similarly sized transformers on the paper's evaluations [5].
 
-Gated Delta Networks (arXiv 2412.06464, Dec 2024, MIT CSAIL and NVIDIA) combine two repairs that had been developed separately: the **gate** that Mamba2 uses to forget quickly, and the **delta rule** of DeltaNet that corrects a stored association instead of piling a new one on top.
+Gated Delta Networks (arXiv 2412.06464, Dec 2024, MIT CSAIL and NVIDIA) combine two repairs that had been developed separately: the **gate** that Mamba2 uses to forget quickly, and the **delta rule** of DeltaNet that corrects a stored association instead of piling a new one on top [3, 6, 7].
 
 ## The core idea in plain words
 
@@ -81,7 +81,7 @@ REPAIRS TO THE PLAIN SUM
 
 ### Softmax attention as one choice of similarity
 
-Paper notation (Section 3.1 of 2006.16236). With $x\in\mathbb R^{N\times F}$ a sequence of $N$ feature vectors and learned $W_Q\in\mathbb R^{F\times D}$, $W_K\in\mathbb R^{F\times D}$, $W_V\in\mathbb R^{F\times M}$:
+Paper notation (Section 3.1 of 2006.16236 [2]). With $x\in\mathbb R^{N\times F}$ a sequence of $N$ feature vectors and learned $W_Q\in\mathbb R^{F\times D}$, $W_K\in\mathbb R^{F\times D}$, $W_V\in\mathbb R^{F\times M}$:
 
 $$\begin{aligned}
 Q&=xW_Q,\quad K=xW_K,\quad V=xW_V,\\
@@ -114,9 +114,9 @@ $$V'_i=\frac{\phi(Q_i)^\top\sum_{j=1}^{N}\phi(K_j)V_j^\top}{\phi(Q_i)^\top\sum_{
 
 - Because $\phi(Q_i)$ does not depend on $j$, it can be pulled out of the sum over $j$. What remains, $\sum_j\phi(K_j)V_j^\top$, is the same for every query and is computed once.
 - That sum is a $D\times M$ matrix, the "whiteboard". The second formula says: multiply from the right ($\phi(K)^\top V$ first) and never form the $N\times N$ matrix.
-- The paper states the cost of softmax attention as $O(N^2\max(D,M))$ and that of the linearised version with the feature map below as $O(NDM)$.
+- The paper states the cost of softmax attention as $O(N^2\max(D,M))$ and that of the linearised version with the feature map below as $O(NDM)$ [2].
 - If $\phi$ could output negative numbers, denominators could be zero or negative: hence "non-negative".
-- The exponential kernel has an infinite-dimensional feature map, so exact softmax cannot be linearised this way (the paper says this explicitly); linear attention is a different attention function, not an approximation trick for softmax.
+- The exponential kernel has an infinite-dimensional feature map, so exact softmax cannot be linearised this way (the paper says this explicitly [2]); linear attention is a different attention function, not an approximation trick for softmax.
 
 **In numbers.** Take $N=65{,}536$ tokens and $D=M=64$ (illustrative sizes of ours). Softmax: about $N^2D=2.75\times10^{11}$ multiply-adds; linear: $ND^2=2.7\times10^{8}$; the ratio is $N/D=1024$. For $N=1024$ the ratio is only 16: the trick pays off for long sequences. For $D=128$ at the same length the ratio is 512. In plain words: linear attention replaces "compare every pair" by "update one small table", and the saving grows with the length.
 
@@ -127,14 +127,14 @@ $$\phi(x)=\mathrm{elu}(x)+1 .$$
 **Reading it like a sentence:**
 
 - $\mathrm{elu}(x)=x$ for $x>0$ and $e^x-1$ for $x\le0$, so $\phi(x)=x+1$ for $x>0$ and $e^x$ for $x\le0$: always strictly positive.
-- The paper prefers it to ReLU "to avoid setting the gradients to 0 when $x$ is negative".
+- The paper prefers it to ReLU "to avoid setting the gradients to 0 when $x$ is negative" [2].
 - It is applied element by element to the query and key vectors.
 
 **In numbers.** $\phi(0)=1$, $\phi(1)=2$, $\phi(-1)=e^{-1}=0.368$, $\phi(-3)=0.050$. So a query entry of $-3$ still contributes a little weight; with ReLU it would contribute nothing and get no gradient.
 
 ### The causal form is a recurrent network
 
-For language modelling, token $i$ may only look at $j\le i$. Define (paper's equations 10, 11 and 16 to 20)
+For language modelling, token $i$ may only look at $j\le i$. Define (equations 10, 11 and 16 to 20 of [2])
 
 $$\begin{aligned}
 S_i&=\sum_{j=1}^{i}\phi(K_j)V_j^\top,\qquad Z_i=\sum_{j=1}^{i}\phi(K_j),\\
@@ -162,13 +162,13 @@ The quadratic form gives the same: for token 3 the weights are $\phi(q_3)\cdot\p
 
 Per token, a softmax-attention layer stores a key and a value of width $d$: $2d$ numbers, and a model with $L$ layers stores $2dL$.
 
-**In numbers (real scale; the dimensions are RWKV's 7B configuration from its Table 2, 32 layers and width 4096, the arithmetic is ours).** A transformer of these dimensions caches $2\cdot4096\cdot32=262{,}144$ numbers per token. For one sequence in 16-bit that is $0.54$ GB at 1024 tokens, $4.3$ GB at 8192 tokens and $68.7$ GB at 131,072 tokens. RWKV's own state for this size is, per its Appendix D, five vectors of $D$ numbers per layer: $5\cdot4096\cdot32=655{,}360$ numbers, $1.3$ MB, whatever the length. At 8192 tokens the cache is about $3300$ times the RWKV state.
+**In numbers (real scale; the dimensions are RWKV's 7B configuration from its Table 2 [5], 32 layers and width 4096, the arithmetic is ours).** A transformer of these dimensions caches $2\cdot4096\cdot32=262{,}144$ numbers per token. For one sequence in 16-bit that is $0.54$ GB at 1024 tokens, $4.3$ GB at 8192 tokens and $68.7$ GB at 131,072 tokens. RWKV's own state for this size is, per its Appendix D, five vectors of $D$ numbers per layer [5]: $5\cdot4096\cdot32=655{,}360$ numbers, $1.3$ MB, whatever the length. At 8192 tokens the cache is about $3300$ times the RWKV state.
 
 A matrix-state linear-attention layer has a larger state: with 32 heads of $128\times128$ in 32 layers the script counts $16.8$ million numbers, $33.6$ MB in 16-bit. That is more than the KV cache for the first 64 tokens (since the state per head is $d_h^2$ against $2d_h$ per token), and at 131,072 tokens the cache is 2048 times larger than the state. In plain words: a fixed memory loses against a growing one at the start and wins by orders of magnitude at long length; whether it remembers well enough is a quality question, taken up below.
 
 ### RWKV: time-mixing with a learned decay
 
-RWKV (paper 2305.13048) keeps the recurrent idea but changes the algebra of the memory. Its time-mixing block uses four ingredients, named by the paper $R$ (receptance), $W$ (a trainable positional decay), $K$ and $V$. Notation as in the paper, per channel and with $\odot$ meaning elementwise product:
+RWKV (paper 2305.13048 [5]) keeps the recurrent idea but changes the algebra of the memory. Its time-mixing block uses four ingredients, named by the paper $R$ (receptance), $W$ (a trainable positional decay), $K$ and $V$. Notation as in the paper, per channel and with $\odot$ meaning elementwise product:
 
 $$\begin{aligned}
 r_t&=W_r\cdot\big(\mu_r\odot x_t+(1-\mu_r)\odot x_{t-1}\big),\\
@@ -184,7 +184,7 @@ v_t&=W_v\cdot\big(\mu_v\odot x_t+(1-\mu_v)\odot x_{t-1}\big).
 
 **In numbers.** Take $x_{t-1}=(2,0)$, $x_t=(0,4)$ and $\mu=(0.75,0.25)$: the mixed input is $(0.75\cdot0+0.25\cdot2,\ 0.25\cdot4+0.75\cdot0)=(0.5,\ 1)$. The first channel mostly looks at the new token (but the new token's value there is 0), the second mostly at the old one.
 
-Then the heart of the model, the WKV operator (paper's equation 16), per channel:
+Then the heart of the model, the WKV operator (equation 16 of [5]), per channel:
 
 $$wkv_t=\frac{\sum_{i=1}^{t-1}e^{-(t-1-i)w+k_i}\,v_i\;+\;e^{u+k_t}\,v_t}{\sum_{i=1}^{t-1}e^{-(t-1-i)w+k_i}\;+\;e^{u+k_t}},\qquad w\ge0 .$$
 
@@ -218,7 +218,7 @@ o'_t&=\sigma(r'_t)\odot\Big(W'_v\cdot\max(k'_t,0)^2\Big).
 
 ### RWKV as an RNN and what it remembers
 
-Appendix D of the paper gives the recurrent form: with $a_0=b_0=0$,
+Appendix D of [5] gives the recurrent form: with $a_0=b_0=0$,
 
 $$\begin{aligned}
 wkv_t&=\frac{a_{t-1}+e^{u+k_t}v_t}{b_{t-1}+e^{u+k_t}},\\
@@ -232,15 +232,15 @@ b_t&=e^{-w}b_{t-1}+e^{k_t}.
 - Each step multiplies both by $e^{-w}$ (fade) and adds the new token's contribution.
 - The current token enters the output with the bonus $u$ but enters the memory without it.
 - This is the same structure as the recurrence $S_t=S_{t-1}+\phi(k_t)v_t^\top$, with two changes: a fade factor, and the interaction between key and value is elementwise per channel (no outer product), so the "board" is just two vectors.
-- For numerical safety the official implementation tracks a shared exponent $p_t$ (equations 23 to 28) so that $e^{k_t}$ never overflows.
+- For numerical safety the official implementation tracks a shared exponent $p_t$ (equations 23 to 28 of [5]) so that $e^{k_t}$ never overflows.
 
 **In numbers (toy, continuing above).** $a_1=1\cdot1=1$, $b_1=1$. $a_2=0.5\cdot1+1\cdot2=2.5$, $b_2=0.5\cdot1+1=1.5$. Then $wkv_3=(2.5+1\cdot4)/(1.5+1)=2.6$, the same as the closed form. The script compares closed form, recurrence and the overflow-safe version: all agree to $10^{-16}$, and with the keys multiplied by 400 the plain recurrence overflows while the safe version stays finite. **Real scale:** the paper counts the state per layer as five vectors of $D$ numbers (the last inputs of the time-mix and channel-mix blocks, $a'_t$, $b'_t$ and $p_t$), $5DL$ in total. For the 7B model ($D=4096$, $L=32$) that is $655{,}360$ numbers, about 1.3 MB in 16-bit; the paper also says that with infinite precision $p_t$ could be dropped, giving $4DL$.
 
-**Parameter count, verified.** The paper gives $\#\text{params}=2VD+13D^2L+D(11L+4)$ with vocabulary $V=50277$. For the 169M model ($D=768$, $L=12$): $2\cdot50277\cdot768+13\cdot768^2\cdot12+768\cdot136=77.2\text{M}+92.0\text{M}+0.1\text{M}=169.3$ M, matching its Table 2. For the 7B model ($D=4096$, $L=32$) we get $7.393\times10^9$, also matching. One inconsistency we found: the text says forward FLOP per token is $2(2VD+13D^2L)$, but the table values are reproduced by $2(VD+13D^2L)$ (for 7B: $1.437\times10^{10}$ in the table, $1.478\times10^{10}$ by the text formula). We treat the table as the intended number.
+**Parameter count, verified.** The paper gives $\#\text{params}=2VD+13D^2L+D(11L+4)$ with vocabulary $V=50277$ [5]. For the 169M model ($D=768$, $L=12$): $2\cdot50277\cdot768+13\cdot768^2\cdot12+768\cdot136=77.2\text{M}+92.0\text{M}+0.1\text{M}=169.3$ M, matching its Table 2. For the 7B model ($D=4096$, $L=32$) we get $7.393\times10^9$, also matching. One inconsistency we found: the text says forward FLOP per token is $2(2VD+13D^2L)$, but the table values are reproduced by $2(VD+13D^2L)$ (for 7B: $1.437\times10^{10}$ in the table, $1.478\times10^{10}$ by the text formula). We treat the table as the intended number.
 
 ### The Mamba-style decay and the comparison with Mamba (Chapter 55)
 
-The Gated DeltaNet paper writes the "decayed linear attention" that includes Mamba2 as
+The Gated DeltaNet paper [3] writes the "decayed linear attention" that includes Mamba2 [6] as
 
 $$S_t=\alpha_tS_{t-1}+v_tk_t^\top,\qquad o_t=S_tq_t,\qquad \alpha_t\in(0,1),$$
 
@@ -255,11 +255,11 @@ with $S_t\in\mathbb R^{d_v\times d_k}$, and (their Section 2.1) the equivalent p
 
 **In numbers.** $\alpha=(0.9,0.8,0.5)$ gives $\gamma=(0.9,0.72,0.36)$. The weight of token 1's contribution at position 3 is $\gamma_3/\gamma_1=0.36/0.9=0.4=0.8\cdot0.5$: the product of the fades it lived through. The script verifies recurrent against parallel on a random 10-token example (difference $10^{-15}$).
 
-**Relation to Chapter 55.** Chapter 55's Mamba is a selective state-space model: for each channel a state $h_t\in\mathbb R^N$ updated by a discretised recurrence $h_t=\bar A_th_{t-1}+\bar B_tx_t$ where the step size $\Delta_t$, $B_t$, $C_t$ depend on the token, so the fade $\bar A_t=e^{\Delta_tA}$ is input-dependent. Three similarities: a fixed-size state, token-dependent forgetting, linear-time training by a parallel scan. Three differences as we read the papers: Mamba (Chapter 55) keeps a small vector state $N$ per channel, where linear attention and the delta rules keep a $d_v\times d_k$ matrix per head, so the state is shaped differently; the Gated DeltaNet paper builds on Mamba2's matrix form rather than on Mamba's; and the delta rule adds a read-before-write step that neither Mamba nor RWKV has. We do not claim a quality ranking beyond what the Gated DeltaNet paper reports (below).
+**Relation to Chapter 55.** Chapter 55's Mamba [8] is a selective state-space model: for each channel a state $h_t\in\mathbb R^N$ updated by a discretised recurrence $h_t=\bar A_th_{t-1}+\bar B_tx_t$ where the step size $\Delta_t$, $B_t$, $C_t$ depend on the token, so the fade $\bar A_t=e^{\Delta_tA}$ is input-dependent. Three similarities: a fixed-size state, token-dependent forgetting, linear-time training by a parallel scan. Three differences as we read the papers: Mamba (Chapter 55) keeps a small vector state $N$ per channel, where linear attention and the delta rules keep a $d_v\times d_k$ matrix per head, so the state is shaped differently; the Gated DeltaNet paper builds on Mamba2's matrix form rather than on Mamba's; and the delta rule adds a read-before-write step that neither Mamba nor RWKV has. We do not claim a quality ranking beyond what the Gated DeltaNet paper reports (below).
 
 ### The delta rule
 
-DeltaNet (the version the Gated DeltaNet paper builds on) replaces blind addition by a correction. In the paper's notation, with $k_t$ of unit length (L2-normalised) and writing strength $\beta_t\in(0,1)$:
+DeltaNet [7] (the version the Gated DeltaNet paper builds on) replaces blind addition by a correction. In the paper's notation, with $k_t$ of unit length (L2-normalised) and writing strength $\beta_t\in(0,1)$:
 
 $$\begin{aligned}
 S_t&=S_{t-1}-\underbrace{(S_{t-1}k_t)}_{v^{\text{old}}_t}k_t^\top+\underbrace{\big(\beta_tv_t+(1-\beta_t)S_{t-1}k_t\big)}_{v^{\text{new}}_t}k_t^\top\\
@@ -290,14 +290,14 @@ $$S_t=S_{t-1}-\beta_t\,(S_{t-1}k_t-v_t)\,k_t^\top=S_{t-1}\big(I-\beta_tk_tk_t^\t
 
 ### The gated delta rule
 
-The proposal of paper 2412.06464 (its equation 10) is
+The proposal of paper 2412.06464 [3] (its equation 10) is
 
 $$S_t=S_{t-1}\Big(\alpha_t\big(I-\beta_tk_tk_t^\top\big)\Big)+\beta_tv_tk_t^\top,\qquad \alpha_t,\beta_t\in(0,1),\qquad o_t=S_tq_t .$$
 
 **Reading it like a sentence:**
 
 - Take the delta-rule step (erase, then write), but first shrink the old table by $\alpha_t$; the new write $\beta_tv_tk_t^\top$ is not shrunk.
-- $\alpha_t\to1$: no global fading, you are back to the pure delta rule. $\alpha_t\to0$: the whole table is cleared in one step (the paper: "promptly clear memory by setting $\alpha_t\to0$").
+- $\alpha_t\to1$: no global fading, you are back to the pure delta rule. $\alpha_t\to0$: the whole table is cleared in one step (the paper [3]: "promptly clear memory by setting $\alpha_t\to0$").
 - $\beta_t\to0$ with $\alpha_t<1$: pure decay, as in Mamba2. So the rule contains all of the previous ones as special cases.
 - Why both? The gate cannot decide what to forget (it fades everything equally); the delta rule overwrites one key at a time but cannot clear an outdated context quickly. The paper's case study: Mamba2 degrades beyond 2K tokens on a retrieval test because it fades history too quickly, DeltaNet suffers when memory is crowded because it lacks quick clearing, and the combination does better on harder variants.
 - Shape check: $S:(d_v,d_k)$, update cost per token: about $3d_vd_k$ multiply-adds, independent of the length.
@@ -326,15 +326,15 @@ Store $n$ pairs by plain addition, with random unit keys in $d_k$ dimensions. Re
 8. **Query.** $q_t$, unit length, is the question.
 9. **Read-out.** $o_t=S_tq_t$, then normalisation, an output gate and a linear layer.
 
-**How the pieces fit together.** The whole layer is: look up, erase, fade, write, answer. It replaces the attention sublayer of a Llama-style block, which keeps its SwiGLU MLP layers (paper, Section 3.4). Two hybrid designs in the paper stack it with sliding-window attention (Gated DeltaNet-H1) or with Mamba2 and sliding-window attention (H2); the paper trains with sliding windows of 2K tokens for the hybrids.
+**How the pieces fit together.** The whole layer is: look up, erase, fade, write, answer. It replaces the attention sublayer of a Llama-style block, which keeps its SwiGLU MLP layers (Section 3.4 of [3]). Two hybrid designs in the paper stack it with sliding-window attention (Gated DeltaNet-H1) or with Mamba2 and sliding-window attention (H2); the paper trains with sliding windows of 2K tokens for the hybrids.
 
-**Training in parallel (not derived here).** Running the recurrence token by token would not use GPUs well. The paper extends the chunkwise algorithm for DeltaNet, which processes a chunk of $C$ tokens with matrix multiplications by writing the product of the $I-\beta kk^\top$ matrices in the compact "WY" form and solving a triangular system (their $T=\big[I+\mathrm{strictLower}(\mathrm{diag}(\beta)KK^\top)\big]^{-1}\mathrm{diag}(\beta)$, then $W=TK$, $U=TV$), and then adds the gating factors $\gamma$. Our script verifies the ungated chunkwise identity $S_{[t+1]}=S_{[t]}+(U-WS_{[t]}^\top)^\top K$ and $O=QS^\top+(QK^\top\odot M)(U-WS^\top)$ on a 6-token chunk (differences $10^{-16}$); we did not re-implement the gated version of the paper's appendix A.
+**Training in parallel (not derived here).** Running the recurrence token by token would not use GPUs well. The paper extends the chunkwise algorithm for DeltaNet [7], which processes a chunk of $C$ tokens with matrix multiplications by writing the product of the $I-\beta kk^\top$ matrices in the compact "WY" form and solving a triangular system (their $T=\big[I+\mathrm{strictLower}(\mathrm{diag}(\beta)KK^\top)\big]^{-1}\mathrm{diag}(\beta)$, then $W=TK$, $U=TV$), and then adds the gating factors $\gamma$. Our script verifies the ungated chunkwise identity $S_{[t+1]}=S_{[t]}+(U-WS_{[t]}^\top)^\top K$ and $O=QS^\top+(QK^\top\odot M)(U-WS^\top)$ on a 6-token chunk (differences $10^{-16}$); we did not re-implement the gated version of the paper's appendix A.
 
 ## Derive it step by step
 
 ### Derivation 1: from the causal sum to the recurrence
 
-We start from the paper's causal linearised attention (their equation 9):
+We start from the causal linearised attention of [2] (their equation 9):
 
 $$V'_i=\frac{\phi(Q_i)^\top\sum_{j=1}^{i}\phi(K_j)V_j^\top}{\phi(Q_i)^\top\sum_{j=1}^{i}\phi(K_j)} .$$
 
@@ -404,9 +404,9 @@ The script prints all of these cases and the random-key collision experiment.
 
 Paper-reported facts (not independently reproduced here):
 
-- **2006.16236.** Constant-memory gradient computation in about 200 lines of CUDA. MNIST generation: bits per dimension 0.621 (softmax) against 0.644 (linear), at 0.45 against 142.8 images per second, "317x". The paper's memory/time benchmark on a GTX 1080 Ti with 11 GB reaches sequence length 4096 for softmax before running out of memory.
-- **2305.13048.** Six models from 169M to 14B parameters, one epoch (330B tokens) of the Pile; 45 models for a scaling-law fit with $r^2=0.994$ on the Pareto-optimal points; context length extended by fine-tuning from 1024 to 8192 with the Pile test loss decreasing with context length; generation time grows linearly in the number of generated tokens (their Figure 7). The paper's Table 1 lists inference complexity: time $O(T^2d)$ and space $O(T^2+Td)$ for transformers against $O(Td)$ and $O(d)$ for RWKV.
-- **2412.06464.** All models 1.3B parameters on 100B FineWeb-Edu tokens in the main setup (training length 4K, Llama2 tokenizer, vocabulary 32,000). The table printed under Table 3 in the extracted text lists Wikitext perplexity 16.42 for Gated DeltaNet against 16.56 for Mamba2, 17.71 for DeltaNet and 18.53 for Transformer++, with average zero-shot accuracy 55.32 against 54.89, 52.14 and 52.25; the hybrid Gated DeltaNet-H1 reaches 16.07 and 56.40. (The caption mentions 400M and 1.3B models; the text we extracted shows one block, which the setup paragraph says is the 1.3B setting.) On real-world recall tasks truncated to 2K tokens (their Table 4), Transformer++ averages 37.0, Mamba2 29.8 and Gated DeltaNet 30.6, and the hybrids reach 39.0 (H1) and 40.1 (H2): pure linear models stay behind attention on retrieval, and the hybrids close the gap. On the single needle-in-a-haystack test S-NIAH-1 at 8K tokens: DeltaNet 98.8, Mamba2 30.4, Gated DeltaNet 91.8.
+- **2006.16236** [2]. Constant-memory gradient computation in about 200 lines of CUDA. MNIST generation: bits per dimension 0.621 (softmax) against 0.644 (linear), at 0.45 against 142.8 images per second, "317x". The paper's memory/time benchmark on a GTX 1080 Ti with 11 GB reports a maximum sequence length of 4096 for softmax.
+- **2305.13048** [5]. Six models from 169M to 14B parameters, one epoch (330B tokens) of the Pile; 45 models for a scaling-law fit with $r^2=0.994$ on the Pareto-optimal points; context length extended by fine-tuning from 1024 to 8192 with the Pile test loss decreasing with context length; generation time grows linearly in the number of generated tokens (their Figure 7). The paper's Table 1 lists inference complexity: time $O(T^2d)$ and space $O(T^2+Td)$ for transformers against $O(Td)$ and $O(d)$ for RWKV.
+- **2412.06464** [3]. All models 1.3B parameters on 100B FineWeb-Edu tokens in the main setup (training length 4K, Llama2 tokenizer, vocabulary 32,000). The table printed under Table 3 in the extracted text lists Wikitext perplexity 16.42 for Gated DeltaNet against 16.56 for Mamba2, 17.71 for DeltaNet and 18.53 for Transformer++, with average zero-shot accuracy 55.32 against 54.89, 52.14 and 52.25; the hybrid Gated DeltaNet-H1 reaches 16.07 and 56.40. (The paper's text mentions 400M and 1.3B models but the table itself states no size; only one block of values is shown, and the setup paragraph says the models are 1.3B.) On real-world recall tasks truncated to 2K tokens (their Table 4), Transformer++ averages 37.0, Mamba2 29.8 and Gated DeltaNet 30.6, and the hybrids reach 39.0 (H1) and 40.1 (H2): pure linear models stay behind attention on retrieval, and the hybrids close the gap. On the single needle-in-a-haystack test S-NIAH-1 at 8K tokens: DeltaNet 98.8, Mamba2 30.4, Gated DeltaNet 91.8.
 
 ## Run it yourself
 
@@ -500,3 +500,21 @@ Reading order: the 2020 paper's Sections 3.2 to 3.4 (about four pages) first, th
 ## What's next
 
 Chapter 55 (Mamba) covers the state-space route to the same fixed-size-memory goal, and Chapter 52 (MLA) the alternative of keeping attention but shrinking the cache. Chapter 59 (new research radar) points to other recent architectures; and Chapter 66 (Diffusion Transformers) shows a case where plain softmax attention over a few hundred tokens remains the right tool.
+
+## References
+
+[1] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., Polosukhin, I. (2017). Attention Is All You Need. *Advances in Neural Information Processing Systems 30 (NeurIPS 2017)*. <https://arxiv.org/abs/1706.03762>
+
+[2] Katharopoulos, A., Vyas, A., Pappas, N., Fleuret, F. (2020). Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention. *Proceedings of the 37th International Conference on Machine Learning (ICML 2020)*. <https://arxiv.org/abs/2006.16236>
+
+[3] Yang, S., Kautz, J., Hatamizadeh, A. (2025). Gated Delta Networks: Improving Mamba2 with Delta Rule. *International Conference on Learning Representations (ICLR 2025)*. arXiv:2412.06464 (read: v3, 6 March 2025). <https://arxiv.org/abs/2412.06464>
+
+[4] Zhai, S., Talbott, W., Srivastava, N., Huang, C., Goh, H., Zhang, R., Susskind, J. (2021). An Attention Free Transformer. arXiv preprint arXiv:2105.14103. <https://arxiv.org/abs/2105.14103>
+
+[5] Peng, B., Alcaide, E., Anthony, Q., Albalak, A., et al. (2023). RWKV: Reinventing RNNs for the Transformer Era. arXiv preprint arXiv:2305.13048 (read: v2, 11 December 2023). <https://arxiv.org/abs/2305.13048>
+
+[6] Dao, T., Gu, A. (2024). Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality. *Proceedings of the 41st International Conference on Machine Learning (ICML 2024)*. <https://arxiv.org/abs/2405.21060>
+
+[7] Yang, S., Wang, B., Zhang, Y., Shen, Y., Kim, Y. (2024). Parallelizing Linear Transformers with the Delta Rule over Sequence Length. *Advances in Neural Information Processing Systems 37 (NeurIPS 2024)*. <https://arxiv.org/abs/2406.06484>
+
+[8] Gu, A., Dao, T. (2023). Mamba: Linear-Time Sequence Modeling with Selective State Spaces. arXiv preprint arXiv:2312.00752. <https://arxiv.org/abs/2312.00752>

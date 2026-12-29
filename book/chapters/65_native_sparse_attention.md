@@ -29,20 +29,20 @@ The reader chooses which chapters to reopen using a conscious guess; NSA chooses
 
 ## The backstory
 
-For a sequence of $n$ tokens, ordinary attention computes $n^2/2$ query-key scores (the causal half). Doubling the context quadruples that. The NSA paper quotes theoretical estimates that softmax attention accounts for 70 to 80% of total latency when decoding 64k-length contexts.
+For a sequence of $n$ tokens, ordinary attention computes $n^2/2$ query-key scores (the causal half). Doubling the context quadruples that. The NSA paper [1] quotes theoretical estimates that softmax attention accounts for 70 to 80% of total latency when decoding 64k-length contexts.
 
-**Longformer (Beltagy, Peters, Cohan; April 2020)** was an early and influential answer, aimed at long documents for classification, question answering and coreference. Its pattern has three ingredients:
+**Longformer (Beltagy, Peters, Cohan; April 2020) [2]** was an early and influential answer, aimed at long documents for classification, question answering and coreference. Its pattern has three ingredients:
 
-- a **sliding window**: each token attends to $\tfrac12w$ tokens on each side, cost $O(n\times w)$, and stacking $\ell$ layers gives a receptive field of $\ell\times w$;
+- a **sliding window**: each token attends to $\tfrac12w$ tokens on each side, cost $O(n\times w)$, and stacking $\ell$ layers gives a receptive field of $\ell\times w$ (Section 3.1 of [2]);
 - optional **dilation**: the window has gaps of size $d$, so the receptive field becomes $\ell\times d\times w$ without more computation;
 - **global attention** on a few task-chosen tokens (the classification token, or the question tokens in question answering), symmetric: they attend to everything and everything attends to them.
 
-Longformer could be continued-pretrained from a RoBERTa checkpoint (window 512, positions extended to 4,096 by copying the 512 learned position embeddings), and the paper reports state-of-the-art character-level language-modelling results on text8 and enwik8 with bits-per-character of 1.10 and 1.00 for its small models.
+Longformer could be continued-pretrained from a RoBERTa checkpoint (window 512, positions extended to 4,096 by copying the 512 learned position embeddings), and the paper reports state-of-the-art character-level language-modelling results on text8 and enwik8 with bits-per-character of 1.10 and 1.00 for its small models [2].
 
-By 2025 the problem had changed: reasoning models produce very long chains of thought, and the cost that matters is **decoding**, where each new token must read the whole KV cache. The NSA paper (DeepSeek-AI with Peking University and the University of Washington; submitted 16 February 2025) criticises previous sparse methods on two grounds:
+By 2025 the problem had changed: reasoning models produce very long chains of thought, and the cost that matters is **decoding**, where each new token must read the whole KV cache. The NSA paper [1] (DeepSeek-AI with Peking University and the University of Washington; submitted 16 February 2025) criticises previous sparse methods on two grounds:
 
-- **The illusion of efficient inference.** Many methods save arithmetic in only one phase (decoding or prefilling), or they let each head choose its own tokens. With grouped-query attention the memory that must be read is the union of the choices of all heads in the group, so the saving evaporates.
-- **The myth of trainable sparsity.** Applying sparsity after pretraining pulls the model off the path it was trained on, and some selection steps (clustering, hashing) are not differentiable. Token-by-token selection also reads scattered memory, which clashes with FlashAttention-style contiguous blocks.
+- **The illusion of efficient inference.** Many methods save arithmetic in only one phase (decoding or prefilling), or they let each head choose its own tokens. With grouped-query attention the memory that must be read is the union of the choices of all heads in the group, so the saving evaporates (Section 2.1 of [1]).
+- **The myth of trainable sparsity.** Applying sparsity after pretraining pulls the model off the path it was trained on, and some selection steps (clustering, hashing) are not differentiable. Token-by-token selection also reads scattered memory, which clashes with FlashAttention-style contiguous blocks (Section 2.2 of [1]).
 
 NSA's answer is to make the sparse pattern part of the architecture from the first day of pretraining, in a hardware-friendly block form.
 
@@ -73,7 +73,7 @@ Three pictures of what is read, for 16 tokens (rows = query, columns = key):
 
 ## The math, simplified
 
-Notation is the NSA paper's. $\mathbf q_t$ is the query of token $t$, $\mathbf k_{:t}$ and $\mathbf v_{:t}$ the keys and values of tokens up to $t$, $d_k$ the key dimension.
+Notation is the NSA paper's [1]. $\mathbf q_t$ is the query of token $t$, $\mathbf k_{:t}$ and $\mathbf v_{:t}$ the keys and values of tokens up to $t$, $d_k$ the key dimension.
 
 ### Baseline attention (NSA equations 1 and 2)
 
@@ -106,7 +106,7 @@ $$
 **Reading it like a sentence:**
 
 - Each branch $c$ replaces the full key set by a smaller set $\tilde K^c_t$ built from the past and from the current query (compressed, selected, or the recent window).
-- $g^c_t\in[0,1]$ is a learned gate, computed from the input features "via an MLP and sigmoid activation". Because each gate is a separate sigmoid, the three gates do **not** have to sum to one.
+- $g^c_t\in[0,1]$ is a learned gate, computed from the input features "via an MLP and sigmoid activation" [1]. Because each gate is a separate sigmoid, the three gates do **not** have to sum to one.
 - $N_t$ is the total number of keys actually read. The design goal is $N_t\ll t$.
 - If you remove a branch you lose its view: without compression nothing far away is visible except through selection, without selection you lose exact detail, without the window you lose the precise recent context.
 
@@ -122,7 +122,7 @@ $$
 
 - Cut the past into overlapping blocks of $l$ keys, starting every $d$ tokens (the stride). Block $i$ covers keys $id+1$ to $id+l$.
 - $\varphi$ is a learnable MLP "with intra-block position encoding" that maps the $l$ keys of a block into **one** key. The paper does not give more architecture detail in the text I read.
-- The paper says it usually takes $d<l$ "to mitigate information fragmentation", so neighbouring blocks overlap.
+- The paper says it usually takes $d<l$ "to mitigate information fragmentation" [1], so neighbouring blocks overlap.
 - The same construction is applied to the values.
 - The count of compressed keys is about $\lfloor(t-l)/d\rfloor+1$, so roughly $t/d$.
 
@@ -164,7 +164,7 @@ $$
 **Reading it like a sentence:**
 
 - Just the last $w$ tokens (paper: $w=512$).
-- The authors argue that local patterns are learned fastest and could "dominate" learning, preventing the model from learning from compression and selection. So the window gets its **own** branch, and, importantly, "independent keys and values for three branches" to prevent gradient interference.
+- The authors argue that local patterns are learned fastest and could "dominate" learning, preventing the model from learning from compression and selection. So the window gets its **own** branch, and, importantly, "independent keys and values for three branches" to prevent gradient interference [1].
 - Without that separation, the easy local shortcut would starve the long-range branches of gradient.
 
 **In numbers.** A window of 512 against a context of 65,536 is $0.78\%$ of the keys. At context 300 the window is larger than the context, so the window branch becomes ordinary full attention (checked in the script).
@@ -192,12 +192,12 @@ $$
 
 **Claim.** In decoding, the speedup of NSA over full attention is about the ratio of KV tokens read, and for the paper configuration it approaches 16x for very long contexts.
 
-1. Decoding is memory-bound: each step generates one token but must load the cache, so arithmetic intensity is low (the paper's Section 3.1). Time is then proportional to the number of cache entries loaded.
+1. Decoding is memory-bound: each step generates one token but must load the cache, so arithmetic intensity is low (Section 3.1 of [1]). Time is then proportional to the number of cache entries loaded.
 2. Full attention loads $s$ entries, where $s$ is the cached length.
-3. NSA loads at most $\lfloor(s-l)/d\rfloor$ compressed tokens, $n\,l'$ selected tokens and $w$ window tokens (the paper's Section 5.2).
+3. NSA loads at most $\lfloor(s-l)/d\rfloor$ compressed tokens, $n\,l'$ selected tokens and $w$ window tokens (Section 5.2 of [1]).
 4. With $l=32$, $d=16$, $n\,l'=1024$, $w=512$: loaded $=\lfloor(s-32)/16\rfloor+1536$.
 5. Speedup $\approx s/\big(\lfloor(s-32)/16\rfloor+1536\big)$. At $s=8192$: $8192/2046=4.00$. At $s=16384$: $16384/2558=6.41$. At $s=32768$: $9.15$. At $s=65536$: $65536/5630=11.64$.
-6. The paper's Table 4 lists 2,048, 2,560, 3,584 and 5,632 tokens and expected speedups $4\times$, $6.4\times$, $9.1\times$, $11.6\times$; my counts are within 2 tokens of those (the table rounds).
+6. The paper's Table 4 [1] lists 2,048, 2,560, 3,584 and 5,632 tokens and expected speedups $4\times$, $6.4\times$, $9.1\times$, $11.6\times$; my counts are within 2 tokens of those (the table rounds).
 7. As $s\to\infty$ the constant 1536 becomes negligible and the compressed term dominates: speedup $\to s/(s/16)=16=d$. With the same configuration at $s=131{,}072$ the ratio is $13.5$ and at $s=1{,}048{,}576$ it is $15.6$ (my extrapolation with the same settings, not a paper number). So in this design the stride $d$ bounds the asymptotic gain; making compression coarser raises the bound but loses information.
 
 **Units check.** Both sides count tokens (cache entries); speedup is dimensionless.
@@ -232,12 +232,12 @@ The point of the toy is the mechanics; savings need length.
 | Keys read per query | all $t$ | $w$ (+ global tokens) | compressed + $n\,l'$ + $w$ |
 | Long-range access | direct | through stacked layers (receptive field $\ell w$), plus global tokens | coarse map of everything plus exact selected blocks |
 | Selection of what to read | none | fixed pattern, task-chosen global tokens | learned, per query, by block scores |
-| Trained with sparsity from the start | n/a | yes (windowed pretraining from RoBERTa) | yes, "natively trainable" |
+| Trained with sparsity from the start | n/a | yes (windowed pretraining from RoBERTa) [2] | yes, "natively trainable" |
 | Designed for decoding memory reads | no | not primarily (mainly an encoder design) | yes, group-shared blocks |
 
-Reported results (the paper's, not independently verified by me):
+Reported results (the paper's [1], not independently verified by me):
 
-- **Setup.** A 27B-parameter backbone with 3B active parameters, 30 layers, hidden size 2560, GQA with 4 groups and 64 heads, DeepSeekMoE with 72 routed and 2 shared experts and top-6; pretraining with 8k-length texts (the paper says 260B tokens in its introduction and 270B in Section 4.1, an inconsistency I note), then 32k with YaRN.
+- **Setup.** A 27B-parameter backbone with 3B active parameters, 30 layers, hidden size 2560, GQA with 4 groups and 64 heads, DeepSeekMoE with 72 routed and 2 shared experts and top-6; pretraining with 8k-length texts (the paper says 260B tokens in its introduction and 270B in Section 4.1, an inconsistency I confirmed in the paper text), then 32k with YaRN.
 - **General benchmarks (Table 1).** NSA average $0.456$ against Full Attention $0.443$; the paper says NSA is best on 7 of 9 metrics, with gains on DROP ($+0.042$) and GSM8K ($+0.034$).
 - **LongBench (Table 2).** NSA average $0.469$ against $0.437$ for Full Attention (+0.032) and $0.423$ for Exact-Top; the sparse baselines were given the same budget of 2,560 tokens per query.
 - **Needle-in-a-haystack.** Perfect retrieval at all positions in 64k context.
@@ -353,8 +353,14 @@ $2gn$ with $g=1$ (the token attends to everything and everything attends to it) 
 
 Read in this order: Longformer Section 3.1 (two pages), then NSA Section 2 (why), Section 3.2 and 3.3 (what), Section 5 (the speed numbers), then Chapter 59's DSA entry to compare.
 
-Not verified by me: the exact architecture of the compression MLP $\varphi$ and of the gate MLP; the equation 9 index convention (see caveat above); how the forced initial and local blocks are chosen precisely (my toy takes the first block and the last two blocks); the 260B versus 270B token count; the kernel-level speedups (I did not run any GPU code); whether the independent keys and values triple the KV cache (I did not find a cache-size number).
+Not verified by me: the exact architecture of the compression MLP $\varphi$ and of the gate MLP; the equation 9 index convention (see caveat above); how the forced initial and local blocks are chosen precisely (my toy takes the first block and the last two blocks); the 260B versus 270B token count (the paper itself says 260B in the introduction and 270B in Section 4.1 and does not reconcile them); the kernel-level speedups (I did not run any GPU code); whether the independent keys and values triple the KV cache (I did not find a cache-size number).
 
 ## What's next
 
 To see how the reasoning models that need such long contexts are trained, read Chapters 50 and 51; for the feed-forward half of the same transformer block, Chapter 64.
+
+## References
+
+[1] Yuan, J., Gao, H., Dai, D., Luo, J., Zhao, L., Zhang, Z., et al. (2025). Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention. *Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)*, pp. 23078-23097. arXiv:2502.11089. <https://arxiv.org/abs/2502.11089>
+
+[2] Beltagy, I., Peters, M. E., Cohan, A. (2020). Longformer: The Long-Document Transformer. arXiv preprint arXiv:2004.05150. <https://arxiv.org/abs/2004.05150>

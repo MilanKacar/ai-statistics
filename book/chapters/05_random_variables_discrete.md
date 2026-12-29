@@ -51,7 +51,7 @@ So there's a 37.5% chance of exactly 2 heads in 4 flips - the single most likely
 
 ### The backstory - Jacob Bernoulli and "the art of conjecturing"
 
-The Swiss mathematician Jacob Bernoulli spent roughly two decades (working mostly in the 1680s-1700s, published posthumously in 1713 in *Ars Conjectandi*, "The Art of Conjecturing") trying to rigorously answer a very practical question: if you repeat a yes/no trial with a known success probability $p$ many times, how does the *number* of successes behave, and - crucially for him - how many trials do you need before the observed proportion of successes reliably tells you the true $p$? (This question is literally the seed of what became the Law of Large Numbers, which you already simulated in Chapter 3.) To answer it, he first needed to count: "in how many distinct ways can exactly $k$ successes occur among $n$ trials?" This counting question is a pure combinatorics problem unrelated to probability itself, and the answer he (and others working in combinatorics around the same time, building on Pascal's and Fermat's earlier work on gambling problems) landed on is exactly the "n choose k" formula: think of it as filling $k$ of $n$ ordered slots with "success" labels - the number of ways to choose *which* $k$ slots get the label, out of $n$ total slots, is $\binom{n}{k}$. Once you have that counting tool, multiplying by $p^k(1-p)^{n-k}$ (the chance of any *one* specific arrangement, via independence from Chapter 3) was the easy part - the real intellectual labor was the combinatorics, not the probability.
+The Swiss mathematician Jacob Bernoulli spent roughly two decades (working mostly in the 1680s-1700s, published posthumously in 1713 in *Ars Conjectandi*, "The Art of Conjecturing") [1] trying to rigorously answer a very practical question: if you repeat a yes/no trial with a known success probability $p$ many times, how does the *number* of successes behave, and - crucially for him - how many trials do you need before the observed proportion of successes reliably tells you the true $p$? (This question is literally the seed of what became the Law of Large Numbers, which you already simulated in Chapter 3.) To answer it, he first needed to count: "in how many distinct ways can exactly $k$ successes occur among $n$ trials?" This counting question is a pure combinatorics problem unrelated to probability itself, and the answer he (and others working in combinatorics around the same time, building on Pascal's and Fermat's earlier work on gambling problems) landed on is exactly the "n choose k" formula: think of it as filling $k$ of $n$ ordered slots with "success" labels - the number of ways to choose *which* $k$ slots get the label, out of $n$ total slots, is $\binom{n}{k}$. Once you have that counting tool, multiplying by $p^k(1-p)^{n-k}$ (the chance of any *one* specific arrangement, via independence from Chapter 3) was the easy part - the real intellectual labor was the combinatorics, not the probability.
 
 ### Deeper intuition for the binomial coefficient itself
 
@@ -75,11 +75,11 @@ A website averages $\lambda = 3$ server errors per hour. What's the probability 
 
 $$P(X=5) = \frac{3^5 e^{-3}}{5!} = \frac{243 \times 0.0498}{120} = \frac{12.10}{120} \approx 0.1008$$
 
-About a 10% chance. Note a key Poisson property: both its mean *and* its variance equal $\lambda$ - a distinctive fingerprint you can check against real count data to see if Poisson is actually a reasonable model (if real-world variance is much larger than the mean, the data is "overdispersed" and Poisson is probably the wrong model - this exact diagnostic is used routinely in analyzing event-log/error-count data).
+About a 10% chance. Note a key Poisson property: both its mean *and* its variance equal $\lambda$ (Chapter 3 of [2]) - a distinctive fingerprint you can check against real count data to see if Poisson is actually a reasonable model (if real-world variance is much larger than the mean, the data is "overdispersed" and Poisson is probably the wrong model - this exact diagnostic is used routinely in analyzing event-log/error-count data).
 
-## The backstory - Poisson, and the Prussian cavalry horse-kick data
+## The backstory - Poisson, and the Prussian army horse-kick data
 
-Siméon Denis Poisson derived this distribution in 1837 as a mathematical limit of the Binomial (sketched above) while studying legal/criminal statistics - he was interested in rare miscarriages-of-justice-type events. But the result that *cemented* the distribution's fame came almost 60 years later: the statistician Ladislaus Bortkiewicz (1898) studied an almost comically narrow dataset - the number of Prussian cavalry soldiers kicked to death by horses each year, across 14 army corps over 20 years (280 corps-years of data). Each individual soldier had a tiny, independent chance of being fatally kicked in a given year (a "rare event"), and there was no natural fixed "number of trials" the way flipping a coin $n$ times is fixed - just an average rate of incidents per corps per year. Bortkiewicz showed the actual observed frequencies of 0, 1, 2, 3+ deaths per corps-year matched the Poisson formula's predictions remarkably well, making this grim dataset the textbook proof-of-concept for the distribution ever since. The derivation sketch promised earlier: start with Binomial($n, p$) with $np=\lambda$ fixed, and literally take the limit as $n\to\infty$ and $p = \lambda/n \to 0$ term by term in the Binomial PMF formula - the $\binom{n}{k}p^k(1-p)^{n-k}$ expression algebraically collapses down to $\frac{\lambda^k e^{-\lambda}}{k!}$ (the $e^{-\lambda}$ emerges specifically from the limit $(1-\lambda/n)^n \to e^{-\lambda}$, the same limit definition of $e$ that shows up in continuously-compounded interest). You don't need to redo this limit yourself, but knowing it exists tells you precisely *when* Poisson is the right approximation to reach for: many independent trials, each individually unlikely, with a fixed overall average rate.
+Siméon Denis Poisson derived this distribution in 1837 [3] as a mathematical limit of the Binomial (sketched above) while studying legal/criminal statistics - he was interested in rare miscarriages-of-justice-type events. But the result that *cemented* the distribution's fame came almost 60 years later: the statistician Ladislaus Bortkiewicz (1898) studied an almost comically narrow dataset - the number of Prussian soldiers kicked to death by horses each year, across 14 army corps over 20 years (280 corps-years of data) [4]. Each individual soldier had a tiny, independent chance of being fatally kicked in a given year (a "rare event"), and there was no natural fixed "number of trials" the way flipping a coin $n$ times is fixed - just an average rate of incidents per corps per year. Bortkiewicz showed the actual observed frequencies of 0, 1, 2, 3+ deaths per corps-year matched the Poisson formula's predictions remarkably well, making this grim dataset the textbook proof-of-concept for the distribution ever since. The derivation sketch promised earlier: start with Binomial($n, p$) with $np=\lambda$ fixed, and literally take the limit as $n\to\infty$ and $p = \lambda/n \to 0$ term by term in the Binomial PMF formula - the $\binom{n}{k}p^k(1-p)^{n-k}$ expression algebraically collapses down to $\frac{\lambda^k e^{-\lambda}}{k!}$ (the $e^{-\lambda}$ emerges specifically from the limit $(1-\lambda/n)^n \to e^{-\lambda}$, the same limit definition of $e$ that shows up in continuously-compounded interest). You don't need to redo this limit yourself, but knowing it exists tells you precisely *when* Poisson is the right approximation to reach for: many independent trials, each individually unlikely, with a fixed overall average rate.
 
 ### Reconstructing it yourself - actually walking through Poisson's limit
 
@@ -145,7 +145,7 @@ document.addEventListener('DOMContentLoaded', function(){
     var meanV, varV, hint='';
     if(dist==='bernoulli'){
       var p = getParam('p'); meanV=p; varV=p*(1-p);
-      plot.setDomain([-0.5,1.5],[0,1]); plot.clear(); plot.axes('outcome (0 or 1)','probability');
+      plot.setDomain([-0.5,1.5],[0,1.0]); plot.clear(); plot.axes('outcome (0 or 1)','probability');
       plot.bars([[0,1-p],[1,p]], SL.colors.accent, 0.3);
       hint = 'A single yes/no trial. Mean = p, variance = p(1-p), maximized at p=0.5.';
     } else if(dist==='binomial'){
@@ -201,7 +201,7 @@ python book/code/ch05_discrete_distributions.py
 
 - **A/B test conversion counts**: the number of conversions among n shown visitors is a Binomial random variable -- the generative model underneath every conversion-rate significance test.
 - **Rare-event / anomaly monitoring**: modeling the number of fraud cases, server errors, or security incidents per day as Poisson is standard practice in production ML monitoring and anomaly detection.
-- **Dropout in neural networks is a Bernoulli draw per unit**: each activation is independently dropped (set to zero) with probability $p$ on every forward pass, which is exactly a Bernoulli random variable applied once per neuron -- and the binomial mean/variance fingerprint tells you how many units survive per layer on average.
+- **Dropout in neural networks is a Bernoulli draw per unit**: each activation is independently dropped (set to zero) with probability $p$ on every forward pass [5], which is exactly a Bernoulli random variable applied once per neuron -- and the binomial mean/variance fingerprint tells you how many units survive per layer on average.
 - **Perplexity and token-count analyses in LLMs use Poisson-style count reasoning**: counting how many runs of a rare failure mode, hallucination, or exact-match token occur per evaluation batch is a count-over-a-window problem, so production eval harnesses rely on the Poisson mean-equals-variance diagnostic to flag overdispersed, bursty failures.
 
 **In everyday, non-AI life:**
@@ -264,3 +264,15 @@ Decide whether Binomial or Poisson fits each case, and why: (a) number of heads 
 ## What's next
 
 Chapter 6 extends this to **continuous** random variables - quantities that can take any value in a range, not just discrete counts - and introduces the single most important distribution in all of statistics: the Normal (Gaussian) distribution, along with the intuition for *why* it shows up absolutely everywhere in nature and in ML.
+
+## References
+
+[1] Hald, A. (1990). James Bernoulli and *Ars Conjectandi*, 1713. Chapter 15 in *A History of Probability and Statistics and Their Applications before 1750*. Wiley. <https://doi.org/10.1002/0471725161.ch15>
+
+[2] Casella, G., Berger, R. L. (2002). *Statistical Inference*, 2nd ed. Duxbury/Thomson Learning. ISBN 978-0-534-24312-8. <https://openlibrary.org/books/OL3943908M>
+
+[3] Poisson, S.-D. (1837). *Recherches sur la probabilité des jugements en matière criminelle et en matière civile, précédées des règles générales du calcul des probabilités*. Bachelier, Paris. <https://archive.org/details/recherchessurlap00pois>
+
+[4] Bortkiewicz, L. von (1898). *Das Gesetz der kleinen Zahlen*. Teubner, Leipzig. <https://archive.org/details/dasgesetzderklei00bortrich>
+
+[5] Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., Salakhutdinov, R. (2014). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. *Journal of Machine Learning Research* 15, 1929-1958. <https://jmlr.org/papers/v15/srivastava14a.html>

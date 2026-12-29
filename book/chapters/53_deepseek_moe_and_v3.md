@@ -26,14 +26,14 @@ The hospital picture gets the sparsity right: a token only ever meets a few expe
 
 ## The backstory
 
-A dense transformer uses all its parameters for every token. A **Mixture-of-Experts (MoE)** layer replaces the single feed-forward network (FFN) by many small FFNs ("experts") and a router that picks a few per token. You get a large parameter count for the compute cost of a small model. DeepSeek-V3 has 671B total parameters, of which 37B are activated for each token (so roughly 5.5% are used; the arithmetic is mine, the two numbers are from the V3 abstract).
+A dense transformer uses all its parameters for every token. A **Mixture-of-Experts (MoE)** layer replaces the single feed-forward network (FFN) by many small FFNs ("experts") and a router that picks a few per token. You get a large parameter count for the compute cost of a small model. DeepSeek-V3 has 671B total parameters, of which 37B are activated for each token (so roughly 5.5% are used; the arithmetic is mine, the two numbers are from the V3 abstract [1]).
 
-Classical MoE (GShard, Switch Transformer) has two known troubles:
+Classical MoE (GShard [2], Switch Transformer [3]) has two known troubles:
 
-- **Routing collapse.** The router can learn to love a few experts; the others never get trained. The V3 report refers to this (citing Shazeer et al., 2017) as routing collapse that also "diminish[es] computational efficiency in scenarios with expert parallelism".
-- **The auxiliary-loss tax.** The standard fix adds a balance loss. The V3 report says "too large an auxiliary loss will impair the model performance" (citing Wang et al., 2024a).
+- **Routing collapse.** The router can learn to love a few experts; the others never get trained. The V3 report refers to this (citing Shazeer et al., 2017 [4]) as routing collapse that also "diminish[es] computational efficiency in scenarios with expert parallelism" [1].
+- **The auxiliary-loss tax.** The standard fix adds a balance loss. The V3 report says "too large an auxiliary loss will impair the model performance" [1] (citing Wang et al., 2024a [5]).
 
-DeepSeekMoE (Dai et al., 2024, cited by both reports) contributes two ideas: finer-grained experts and shared experts. V2 (arXiv 2405.04434) used them with softmax routing and three auxiliary losses; V3 (arXiv 2412.19437) swaps in sigmoid routing, a bias-based **auxiliary-loss-free** balancing strategy, and adds multi-token prediction.
+DeepSeekMoE (Dai et al., 2024 [6], cited by both reports) contributes two ideas: finer-grained experts (Section 3.1 of [6]) and shared experts (Section 3.2 of [6]). V2 (arXiv 2405.04434) [7] used them with softmax routing and three auxiliary losses; V3 (arXiv 2412.19437) [1] swaps in sigmoid routing, a bias-based **auxiliary-loss-free** balancing strategy [5], and adds multi-token prediction.
 
 ## The core idea in plain words
 
@@ -100,9 +100,9 @@ $$
 
 - The first $\mathbf u_t$ is the residual connection: the layer adds its work to the input instead of replacing it.
 - The shared experts $\operatorname{FFN}^{(s)}$ run on every token with weight 1. Remove them and the routed experts must each relearn common patterns.
-- $s_{i,t}$ is the **affinity**: a number in $(0,1)$ saying how well token $t$ matches expert $i$. V2 used a softmax over experts (eq. 22 there); V3 uses a sigmoid per expert, so the affinities do not compete inside the normaliser.
+- $s_{i,t}$ is the **affinity**: a number in $(0,1)$ saying how well token $t$ matches expert $i$. V2 used a softmax over experts (eq. 22 there [7]); V3 uses a sigmoid per expert [1], so the affinities do not compete inside the normaliser.
 - $g'_{i,t}$ keeps the affinity only for the top $K_r$ experts, zero elsewhere. That is the sparsity.
-- $g_{i,t}$ renormalises the kept affinities so the gates sum to one. V3 says "applies a normalization among all selected affinity scores". With sigmoid scores this step matters: without it the gate total would swing with the raw scores.
+- $g_{i,t}$ renormalises the kept affinities so the gates sum to one. V3 says "applies a normalization among all selected affinity scores" [1]. With sigmoid scores this step matters: without it the gate total would swing with the raw scores.
 
 **In numbers.** Four experts, $K_r=2$, token scores $\mathbf u^T\mathbf e=(2,0.5,-1,1.5)$. Sigmoids: $s=(0.8808,\,0.6225,\,0.2689,\,0.8176)$. Top two: experts 1 and 4. Gates: $0.8808/(0.8808+0.8176)=0.5186$ and $0.8176/1.6984=0.4814$. The layer output is $\mathbf u+\text{shared}(\mathbf u)+0.5186\,\text{FFN}_1(\mathbf u)+0.4814\,\text{FFN}_4(\mathbf u)$. Real scale (paper config): $N_r=256$, $K_r=8$, so $8/256=3.125\%$ of routed experts run per token. If an expert is a three-matrix gated FFN with width $7168$ and intermediate size $2048$ (my assumption), it has $3\cdot7168\cdot2048=44{,}040{,}192$ weights; a layer holds $256\cdot44.04\text{M}=11.27$B routed weights and a token touches $352$M of them. Over the 58 MoE layers that makes $\approx654$B routed weights, consistent with the reported 671B total; the 9 expert FFNs a token uses (8 routed plus 1 shared) in 58 layers are $\approx23$B, and the reported 37B active parameters would also include attention, the three dense layers, the embedding and head (breakdown not in the text I read). **Shape check:** $\mathbf e_i\in\mathbb R^{7168}$, scores $\in\mathbb R^{256}$.
 
@@ -115,10 +115,10 @@ $$
 **Reading it like a sentence:**
 
 - Each routed expert carries a bias $b_i$ that is added to its affinity *only* when ranking experts for the top-$K_r$ selection.
-- The value that multiplies the expert's output is still the raw $s_{i,t}$ (then normalised). The paper: "the bias term is only used for routing".
-- The update rule is in words in the paper: at the end of each step, monitor expert load over the whole batch; "decrease the bias term by $\gamma$ if its corresponding expert is overloaded, and increase it by $\gamma$ if its corresponding expert is underloaded". $\gamma$ is "the bias update speed".
+- The value that multiplies the expert's output is still the raw $s_{i,t}$ (then normalised). The paper: "the bias term is only used for routing" [1].
+- The update rule is in words in the paper: at the end of each step, monitor expert load over the whole batch; "decrease the bias term by $\gamma$ if its corresponding expert is overloaded, and increase it by $\gamma$ if its corresponding expert is underloaded". $\gamma$ is "the bias update speed" [1].
 - Written as a formula (my notation): $b_i\leftarrow b_i-\gamma$ if $\text{load}_i>\overline{\text{load}}$, and $b_i\leftarrow b_i+\gamma$ if $\text{load}_i<\overline{\text{load}}$. The paper does not spell out the exact threshold for "overloaded", I use the mean load, which is the natural reading.
-- If $\gamma$ is too large the routing jitters; if it is $0$ no balancing happens. V3 reports $\gamma=0.001$ for the first 14.3T tokens and $0.0$ for the remaining 500B.
+- If $\gamma$ is too large the routing jitters; if it is $0$ no balancing happens. V3 reports $\gamma=0.001$ for the first 14.3T tokens and $0.0$ for the remaining 500B [1].
 - The bias is a controller, not a learned parameter: it receives no gradient from the loss.
 
 **In numbers.** Scores $s=(0.9,0.6,0.3,0.8)$ with bias $b=(-0.35,0,0,0)$ rank as $(0.55,0.6,0.3,0.8)$, so experts 4 and 2 are chosen (not 1 and 4) and the gates are $0.8/1.4=0.5714$ and $0.6/1.4=0.4286$. With $\gamma=0.001$ it takes 100 steps of the same sign to move a bias by $0.1$, so the controller is slow and smooth. After a step with loads $(60,20,10,10)$ (mean 25) the biases become $(-0.001,+0.001,+0.001,+0.001)$. Real-scale: in the paper's setting, if the batch is 15360 sequences of 4096 tokens (my assumption that the batch size counts sequences), that is $62{,}914{,}560$ tokens, and perfect balance means each expert receives $1{,}966{,}080$ routed token slots per MoE layer per step. The bias update looks at those counts once per step.
@@ -140,8 +140,8 @@ $$
 - $f_i$ is the fraction of that sequence's routing slots that landed on expert $i$, scaled so that perfect balance gives $f_i=1$.
 - $P_i$ is the average normalised affinity for expert $i$ over the sequence: how much the router *wants* it.
 - The product $f_iP_i$ is large only if the expert is both often chosen and strongly wanted, and the sum is smallest (value 1) when both are spread evenly. Because $f_i$ is a hard count, the gradient flows through $P_i$.
-- $\alpha$ is "extremely small": V3 sets $\alpha=0.0001$ "just to avoid extreme imbalance within any single sequence". Set $\alpha=0$ and you rely on the bias alone, which balances whole batches but not each sequence.
-- It has the same $f_iP_i$ shape as the V2 expert-level balance loss (V2 eqs. 23-25); V3 normalises the affinities in $P_i$ because they come from sigmoids.
+- $\alpha$ is "extremely small": V3 sets $\alpha=0.0001$ "just to avoid extreme imbalance within any single sequence" [1]. Set $\alpha=0$ and you rely on the bias alone, which balances whole batches but not each sequence.
+- It has the same $f_iP_i$ shape as the V2 expert-level balance loss (V2 eqs. 23-25 [7]); V3 normalises the affinities in $P_i$ because they come from sigmoids.
 
 
 
@@ -171,13 +171,13 @@ $$
 
 **Reading it like a sentence:**
 
-- $M_k\in\mathbb R^{d\times2d}$ glues two things: "what I already know at this position" ($\mathbf h^{k-1}_i$) and "the token that sits $k$ places ahead" ($\operatorname{Emb}(t_{i+k})$). Feeding the true token in keeps the **causal chain** intact at each depth. The paper contrasts this with Gloeckle et al. (2024), who predict $D$ additional tokens in parallel with independent output heads; V3 predicts them sequentially and keeps the complete causal chain at each depth.
+- $M_k\in\mathbb R^{d\times2d}$ glues two things: "what I already know at this position" ($\mathbf h^{k-1}_i$) and "the token that sits $k$ places ahead" ($\operatorname{Emb}(t_{i+k})$). Feeding the true token in keeps the **causal chain** intact at each depth. The paper contrasts this with Gloeckle et al. (2024) [8], who predict $D$ additional tokens in parallel with independent output heads; V3 predicts them sequentially and keeps the complete causal chain at each depth.
 - The embedding layer and output head are shared with the main model. Only the Transformer block $\operatorname{TRM}_k$ and the matrix $M_k$ are new.
 - $\mathcal L^k_{\mathrm{MTP}}$ is an ordinary cross-entropy against the ground-truth token at depth $k$.
-- $\lambda/D$ averages over depths and weights the extra loss relative to the main next-token loss. V3 uses $D=1$ and $\lambda=0.3$ for the first 10T tokens, then $0.1$ for the remaining 4.8T.
+- $\lambda/D$ averages over depths and weights the extra loss relative to the main next-token loss. V3 uses $D=1$ and $\lambda=0.3$ for the first 10T tokens, then $0.1$ for the remaining 4.8T [1].
 - At inference the MTP modules can simply be discarded: the main model works on its own. They can also be reused for speculative decoding.
 
-**In numbers.** Sentence "the cat sat on mat", $t_1..t_5$ = the, cat, sat, on, mat, depth $k=1$. At position $i=2$ ("cat") the main model predicts $t_3$ = "sat". The MTP module takes $\mathbf h_2^{0}$ and $\operatorname{Emb}(t_3)$ = "sat", and must predict $t_4$ = "on". If the main model gives "sat" probability $0.5$ its loss is $-\ln0.5=0.693$; if the module gives "on" probability $0.25$ then $\mathcal L^1=-\ln0.25=1.386$ (before averaging over positions) and $\mathcal L_{\text{MTP}}=0.3\cdot1.386=0.416$. The combined toy loss is $0.693+0.416=1.109$ (my addition; the paper calls MTP "an additional training objective"). Real scale: with $d=7168$ the matrix $M_k\in\mathbb R^{d\times2d}$ has $7168\cdot14336=102{,}760{,}448$ entries. If the second token is accepted 85-90% of the time (the paper's reported range), then roughly $1.85$-$1.9$ tokens are produced per decoding step (my arithmetic); the paper reports $1.8$ times tokens per second, consistent with some overhead. **Shape check:** $[\mathbf h;\mathrm{Emb}]\in\mathbb R^{2d}\to\mathbb R^{d}$.
+**In numbers.** Sentence "the cat sat on mat", $t_1..t_5$ = the, cat, sat, on, mat, depth $k=1$. At position $i=2$ ("cat") the main model predicts $t_3$ = "sat". The MTP module takes $\mathbf h_2^{0}$ and $\operatorname{Emb}(t_3)$ = "sat", and must predict $t_4$ = "on". If the main model gives "sat" probability $0.5$ its loss is $-\ln0.5=0.693$; if the module gives "on" probability $0.25$ then $\mathcal L^1=-\ln0.25=1.386$ (before averaging over positions) and $\mathcal L_{\text{MTP}}=0.3\cdot1.386=0.416$. The combined toy loss is $0.693+0.416=1.109$ (my addition; the paper calls MTP "an additional training objective"). Real scale: with $d=7168$ the matrix $M_k\in\mathbb R^{d\times2d}$ has $7168\cdot14336=102{,}760{,}448$ entries. If the second token is accepted 85-90% of the time (the paper's reported range [1]), then roughly $1.85$-$1.9$ tokens are produced per decoding step (my arithmetic); the paper reports $1.8$ times tokens per second [1], consistent with some overhead. **Shape check:** $[\mathbf h;\mathrm{Emb}]\in\mathbb R^{2d}\to\mathbb R^{d}$.
 
 {{diagram:53_mtp|The multi-token prediction module chain (depth k=1 shown) and how its loss joins the main loss.}}
 
@@ -251,7 +251,9 @@ So the bias moved one token off a busy expert, while the numbers multiplying the
 | Extra objective | none | multi-token prediction, depth $D=1$ |
 | Total / active params | 236B / 21B | 671B / 37B |
 
-Reported results (all from the V3 report, I did not reproduce them):
+Sources for the table: V2 [7], Sections 2.2.3, 2.2.4 and 3.1.2 and the abstract; V3 [1], Sections 2.1.2 and 4.2 and the abstract.
+
+Reported results (all from the V3 report [1], I did not reproduce them; the ablations are in its Section 4.5):
 
 - Auxiliary-loss-free balancing "consistently achieves better model performance on most of the evaluation benchmarks" than a purely auxiliary-loss baseline, in ablations at 15.7B and 228.7B total parameters.
 - A batch-wise auxiliary loss reaches similar quality to the bias method: validation loss $2.253$ for both on 1B MoE models, versus $2.258$ for a sequence-wise loss; at 3B, $2.080$ for both versus $2.085$. The authors read this as the benefit coming from the batch-wise (more flexible) balancing scope rather than from the bias trick as such. The authors also name efficiency risks of batch-wise balancing (imbalance inside certain sequences or small batches, and domain shift at inference) and describe mitigations.
@@ -261,7 +263,7 @@ Reported results (all from the V3 report, I did not reproduce them):
 
 ### FP8 training, briefly
 
-V3 trains mostly in 8-bit floating point. What I verified in Section 3.3:
+V3 trains mostly in 8-bit floating point. What I verified in Section 3.3 of [1]:
 
 - The three matrix multiplications of each linear layer (forward, activation gradient, weight gradient) run in FP8; embeddings, the output head, MoE gating, normalisation and attention operators stay in BF16 or FP32.
 - Scales are per $1\times128$ tile for activations and $128\times128$ block for weights, to cope with outliers.
@@ -358,8 +360,26 @@ The bias is updated from loads over a whole training batch, so it balances the b
 
 Read in this order: V2 Section 2.2 (the baseline design), then V3 2.1.2, then V3 2.2, then Section 4.5 for the ablations, and last Section 3.3 on FP8.
 
-Not verified by me: the benchmark tables themselves, the original DeepSeekMoE paper (Dai et al., 2024) and the cited auxiliary-loss-free balancing paper (Wang et al., 2024a).
+Not verified by me: the benchmark tables themselves. I did check the two ideas attributed to the DeepSeekMoE paper (Dai et al., 2024 [6]: fine-grained expert segmentation and shared expert isolation) and that the auxiliary-loss-free balancing paper (Wang et al., 2024a [5]) adds an expert-wise bias to the routing scores before top-K selection; I did not read either paper's results.
 
 ## What's next
 
 Chapter 52 covered the attention half of this architecture. For the training objectives that sit on top of such models, see Chapter 39 (reinforcement learning with verifiable rewards).
+
+## References
+
+[1] DeepSeek-AI, Liu, A., Feng, B., Xue, B., Wang, B., Wu, B., et al. (2024). DeepSeek-V3 Technical Report. arXiv preprint arXiv:2412.19437 (version 2, 18 February 2025). <https://arxiv.org/abs/2412.19437>
+
+[2] Lepikhin, D., Lee, H., Xu, Y., Chen, D., Firat, O., Huang, Y., et al. (2021). GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding. *International Conference on Learning Representations (ICLR 2021)*. <https://arxiv.org/abs/2006.16668>
+
+[3] Fedus, W., Zoph, B., Shazeer, N. (2022). Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity. *Journal of Machine Learning Research* 23(120). <https://arxiv.org/abs/2101.03961>
+
+[4] Shazeer, N., Mirhoseini, A., Maziarz, K., Davis, A., Le, Q., Hinton, G., Dean, J. (2017). Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer. *International Conference on Learning Representations (ICLR 2017)*. <https://arxiv.org/abs/1701.06538>
+
+[5] Wang, L., Gao, H., Zhao, C., Sun, X., Dai, D. (2024). Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts. arXiv preprint arXiv:2408.15664. <https://arxiv.org/abs/2408.15664>
+
+[6] Dai, D., Deng, C., Zhao, C., Xu, R. X., Gao, H., Chen, D., et al. (2024). DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models. *Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (ACL 2024)*. <https://arxiv.org/abs/2401.06066>
+
+[7] DeepSeek-AI, Liu, A., Feng, B., Wang, B., Wang, B., Liu, B., et al. (2024). DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model. arXiv preprint arXiv:2405.04434 (version 5, 19 June 2024). <https://arxiv.org/abs/2405.04434>
+
+[8] Gloeckle, F., Idrissi, B. Y., Rozière, B., Lopez-Paz, D., Synnaeve, G. (2024). Better & Faster Large Language Models via Multi-token Prediction. *Proceedings of the 41st International Conference on Machine Learning (ICML 2024)*. <https://arxiv.org/abs/2404.19737>

@@ -12,7 +12,7 @@ Two practical problems appear at once. First, the receptionist can get lazy and 
 
 ## Where the analogy breaks
 
-The receptionist is a tiny learned network trained together with the doctors, not a human who knows medicine, and the doctors are not "the maths doctor" and "the poetry doctor". The Mixtral paper looked for topic specialisation (maths, biology, philosophy) and, in its own words, "surprisingly" found no obvious pattern by topic; the routing looked more syntactic than semantic. Also, the choice is made again for every token at every layer, so one sentence visits many different doctors. Finally, in the hospital the unused doctors cost nothing; in a real machine all eight experts must sit in memory even if only two run, which is a cost the analogy hides.
+The receptionist is a tiny learned network trained together with the doctors, not a human who knows medicine, and the doctors are not "the maths doctor" and "the poetry doctor". The Mixtral paper looked for topic specialisation (maths, biology, philosophy) and, in its own words, "surprisingly" found no obvious pattern by topic; the routing looked more syntactic than semantic [1]. Also, the choice is made again for every token at every layer, so one sentence visits many different doctors. Finally, in the hospital the unused doctors cost nothing; in a real machine all eight experts must sit in memory even if only two run, which is a cost the analogy hides.
 
 ## What you need first
 
@@ -26,11 +26,11 @@ The receptionist is a tiny learned network trained together with the doctors, no
 
 A transformer block has two sub-blocks: attention (tokens exchange information) and a feed-forward network, the FFN (each token is processed alone). The FFN holds most of the parameters. Scaling laws had shown that bigger models are better, but in a dense model "bigger" means each token pays for every weight.
 
-The idea of a sparsely gated mixture of experts predates both papers: the Switch paper credits Shazeer et al. (2017) with a natural-language MoE layer that routes a token to its top-$k$ experts, and GShard (Lepikhin et al., 2020) with a transformer version. The Switch paper's own framing is that parameter count, "independent of total computation performed, is a separately important axis on which to scale".
+The idea of a sparsely gated mixture of experts predates both papers: the Switch paper [2] credits Shazeer et al. (2017) [3] with a natural-language MoE layer that routes a token to its top-$k$ experts, and GShard (Lepikhin et al., 2020) [4] with a transformer version. The Switch paper's own framing is that parameter count, "independent of total computation performed, is a separately important axis on which to scale" [2].
 
-The Switch authors say MoE adoption was hindered by "complexity, communication costs, and training instability". Earlier MoE work conjectured that routing to more than one expert ($k>1$) was needed to get useful gradients to the router. The Switch paper contradicts this: it routes to a **single** expert and says this preserves quality, cuts routing computation and "performs better". Its abstract says the design gives up to 7x pre-training speedups with the same computational resources on T5-Base and T5-Large based models, and pre-training of models up to a trillion parameters with a 4x speedup over T5-XXL.
+The Switch authors say MoE adoption was hindered by "complexity, communication costs, and training instability" [2]. Earlier MoE work conjectured that routing to more than one expert ($k>1$) was needed to get useful gradients to the router. The Switch paper contradicts this [2]: it routes to a **single** expert and says this preserves quality, cuts routing computation and "performs better". Its abstract says the design gives up to 7x pre-training speedups with the same computational resources on T5-Base and T5-Large based models, and pre-training of models up to a trillion parameters with a 4x speedup over T5-XXL [2].
 
-Three years later Mixtral 8x7B (Mistral AI, 8 January 2024) made the idea mainstream because it was open: same architecture as Mistral 7B, but every FFN replaced by 8 experts and a top-2 router, released under Apache 2.0.
+Three years later Mixtral 8x7B (Mistral AI, 8 January 2024) made the idea mainstream because it was open: same architecture as Mistral 7B, but every FFN replaced by 8 experts and a top-2 router, released under Apache 2.0 [1].
 
 ## The core idea in plain words
 
@@ -68,7 +68,7 @@ Switch uses $K=1$; Mixtral uses $K=2$. Everything else in the two papers is abou
 
 ### The general MoE layer (Switch equations 1 and 2)
 
-Notation is the Switch paper's: $x$ a token representation, $N$ experts $\{E_i\}$, router weights $W_r$.
+Notation is the Switch paper's [2]: $x$ a token representation, $N$ experts $\{E_i\}$, router weights $W_r$.
 
 $$
 \begin{aligned}
@@ -91,7 +91,7 @@ Here $\mathcal T$ is the set of the top-$k$ expert indices. The paper writes the
 
 ### Mixtral's version (Mixtral Section 2.1)
 
-Mixtral takes the softmax **after** keeping the top logits:
+Mixtral takes the softmax **after** keeping the top logits [1]:
 
 $$
 \begin{aligned}
@@ -106,7 +106,7 @@ $$
 - Rank the logits, keep the best $K$ (here 2), blank out the others with $-\infty$.
 - A softmax over a vector containing $-\infty$ gives those entries probability 0 (because $e^{-\infty}=0$), so the weights live only on the survivors and sum to 1.
 - This is the same as taking the usual softmax over all logits and then **renormalising** the two largest probabilities (checked in the script). So the two gates always sum to 1, whereas in Switch the single gate is an un-renormalised probability.
-- Each expert is a SwiGLU feed-forward block; there is no capacity limit mentioned in the Mixtral paper, because it computes with variable-size batches (it mentions the Megablocks kernels, which handle "a variable number of tokens assigned to them").
+- Each expert is a SwiGLU feed-forward block; there is no capacity limit mentioned in the Mixtral paper, because it computes with variable-size batches (it mentions the Megablocks kernels, which handle "a variable number of tokens assigned to them" [1]).
 - Units/shape check: $x\in\mathbb R^{d}$, $W_g\in\mathbb R^{d\times n}$, logits in $\mathbb R^{n}$, two nonzero gates, output in $\mathbb R^{d}$.
 
 **In numbers.** Eight experts, logits $(2.1,-0.3,0.4,3.0,0.0,-1.0,1.2,0.1)$. The two largest are 3.0 (expert 3) and 2.1 (expert 0). Softmax over just these: $e^{3.0}=20.09$, $e^{2.1}=8.17$, total $28.26$, so gates $0.711$ and $0.289$. If $E_3(x)=(1,-2)$ and $E_0(x)=(3,0)$ then $y=0.711\cdot(1,-2)+0.289\cdot(3,0)=(1.578,-1.422)$. Check the equivalence: full softmax probabilities of experts 3 and 0 are in ratio $20.09:8.17$, and renormalising them gives the same $0.711,0.289$.
@@ -123,8 +123,8 @@ $$
 
 - Tokens divided by experts is the fair share each expert would get if routing were perfectly even.
 - The capacity factor ($CF$) is a safety margin on top. $CF=1.0$ gives each expert exactly its fair share; $CF=1.25$ gives 25% extra room.
-- If more tokens choose an expert than it has room for, the extras are **dropped**: the paper says "computation is skipped and the token representation is passed directly to the next layer through the residual connection".
-- A high $CF$ wastes memory and compute on empty slots; a low one drops tokens. The paper says it found low dropped-token rates important for scaling, and that in its experiments dropped tokens were typically under 1%.
+- If more tokens choose an expert than it has room for, the extras are **dropped**: the paper says [2] "computation is skipped and the token representation is passed directly to the next layer through the residual connection".
+- A high $CF$ wastes memory and compute on empty slots; a low one drops tokens. The paper says it found low dropped-token rates important for scaling, and that in its experiments dropped tokens were typically under 1% [2].
 - The paper does not say how a fractional capacity is rounded, or which tokens survive an overflow; my script keeps the first arrivals and rounds down.
 
 **In numbers (toy).** Take the sentence "the cat sat on the mat and purred": $T=8$ tokens and $N=4$ experts, so the fair share is $8/4=2$. Suppose the router sends five tokens (the, cat, sat, the, and) to expert 0, one each to experts 1, 2, 3.
@@ -137,7 +137,7 @@ $$
 
 A bigger margin saves tokens but computes more empty slots.
 
-**In numbers (real scale).** Switch-Base uses 128 experts (paper Table 9). For an illustrative batch of 65,536 tokens (my own number) the fair share is $65{,}536/128=512$. With $CF=1.25$ the capacity is $640$ tokens per expert and $81{,}920$ slots in total, 25% more than the tokens present. Top-2 routing would need twice as many token-expert assignments, so for the same $CF$ Switch's per-expert batch is half of a top-2 model's, which is one of the three benefits the paper lists for $k=1$.
+**In numbers (real scale).** Switch-Base uses 128 experts (Table 9 of [2]). For an illustrative batch of 65,536 tokens (my own number) the fair share is $65{,}536/128=512$. With $CF=1.25$ the capacity is $640$ tokens per expert and $81{,}920$ slots in total, 25% more than the tokens present. Top-2 routing would need twice as many token-expert assignments, so for the same $CF$ Switch's per-expert batch is half of a top-2 model's, which is one of the three benefits the paper lists for $k=1$.
 
 {{diagram:64_switch_capacity|The Switch capacity picture: tokens pick one expert each, every expert has a fixed number of slots, empty slots are wasted compute, and overflow tokens are dropped and carried by the residual. Tap a block.}}
 
@@ -170,7 +170,7 @@ $$
 - $P_i$ is the **average router probability** given to expert $i$ (soft). The paper's footnote warns that $p_i(x)$ is per token and $P_i$ is the batch average.
 - The sum $\sum f_iP_i$ is large when the same experts are both frequently chosen and strongly wanted.
 - $N$ in front keeps the loss at the same size when you change the number of experts: under perfect balance $f_i=P_i=1/N$, so $\sum f_iP_i=1/N$ and $N\sum f_iP_i=1$.
-- $\alpha$ is the strength. The paper used $\alpha=10^{-2}$ after sweeping from $10^{-1}$ to $10^{-5}$ in powers of ten: large enough to balance the load quickly and small enough not to overwhelm the main cross-entropy loss.
+- $\alpha$ is the strength. The paper used $\alpha=10^{-2}$ after sweeping from $10^{-1}$ to $10^{-5}$ in powers of ten [2]: large enough to balance the load quickly and small enough not to overwhelm the main cross-entropy loss.
 - Remove the loss and the router drifts toward favouring a few experts; set $\alpha$ too large and balance beats language modelling.
 - The paper says only $P$ is differentiable ($f$ comes from an argmax). So the gradient flows through $P_i$, scaled by $f_i$.
 
@@ -186,7 +186,7 @@ $$
 2. Expand a squared deviation from uniform: $\sum_i(P_i-\tfrac1N)^2=\sum_iP_i^2-\tfrac2N\sum_iP_i+N\cdot\tfrac1{N^2}$.
 3. Substitute $\sum_iP_i=1$: this is $\sum_iP_i^2-\tfrac2N+\tfrac1N=\sum_iP_i^2-\tfrac1N$.
 4. A sum of squares is $\ge0$, so $\sum_iP_i^2\ge\tfrac1N$, with equality only when every $P_i=1/N$.
-5. Multiply by $N$: $N\sum_iP_i^2\ge1$, minimum 1 at uniform. That is the paper's statement that the loss "is minimized under a uniform distribution".
+5. Multiply by $N$: $N\sum_iP_i^2\ge1$, minimum 1 at uniform. That is the paper's statement that the loss "is minimized under a uniform distribution" [2].
 
 **A caveat I checked.** The real $f$ is a hard argmax count, so it is not identical to $P$. With two experts, 75% of tokens routed to expert 1 with probabilities $(0.5^+,0.5^-)$ and 25% to expert 2 with probabilities $(0,1)$, we get $f=(0.75,0.25)$, $P=(0.375,0.625)$ and $N\sum f_iP_i=0.875<1$. So "the minimum is at uniform" is the clean idealised statement, and the loss works in practice because of its gradient, which is the next claim. (This is my own check, not a statement from the paper.)
 
@@ -212,7 +212,7 @@ Without scrolling up: (a) write the three numbers $f$, $P$ and the loss for two 
 
 ### Making it stable (Switch Section 2.4)
 
-Sparse models are harder to train than dense ones: the routing choices are discrete, and low precision hurts the router's softmax. The paper lists these fixes, with its own measurements:
+Sparse models are harder to train than dense ones: the routing choices are discrete, and low precision hurts the router's softmax. The paper lists these fixes, with its own measurements [2]:
 
 - **Selective precision.** Keep the whole model in bfloat16 but cast the **router's** internal computation to float32 and cast the result back before communication. The paper's Table 2 (a 32-expert model early in training): float32 everywhere reaches $-1.718$ at 1,160 examples/second; bfloat16 everywhere diverges ($-3.780$) at 1,390; selective precision gets $-1.716$ at 1,390.
 - **Smaller initialisation.** Reduce the default initialisation scale by a factor of 10, which the paper says improves quality and lowers the chance of destabilised training.
@@ -244,15 +244,15 @@ Now the same router in Switch mode ($K=1$): softmax over all four logits gives $
 
 What the Switch paper reports (its own measurements, not mine):
 
-- In Table 1, with FLOPs matched to T5-Base, Switch-Base with $CF=1.25$ reaches $-1.553$ negative log perplexity after 100k steps at 910 examples/second, while T5-Large reaches $-1.550$ at 470 examples/second. T5-Base reaches $-1.731$ at 1,600 examples/second. So roughly T5-Large quality at about twice its throughput, in the paper's setup.
+- In Table 1 of [2], with FLOPs matched to T5-Base, Switch-Base with $CF=1.25$ reaches $-1.553$ negative log perplexity after 100k steps at 910 examples/second, while T5-Large reaches $-1.550$ at 470 examples/second. T5-Base reaches $-1.731$ at 1,600 examples/second. So roughly T5-Large quality at about twice its throughput, in the paper's setup.
 - Switch beats the top-2 MoE baseline at lower capacity factors (1.0 and 1.25), and with $CF=1.0$ it is $-1.561$ against MoE's $-1.572$.
-- Switch-C has 1,571B parameters and uses 890B FLOPs per sequence, against T5-XXL's 11B parameters and 6.3T FLOPs per sequence (Table 9). By my arithmetic that is $143\times$ the parameters for $0.14\times$ the FLOPs per sequence. Its architecture is different from T5-XXL (width, depth, experts at every layer), so this is not a clean one-variable comparison.
+- Switch-C has 1,571B parameters and uses 890B FLOPs per sequence, against T5-XXL's 11B parameters and 6.3T FLOPs per sequence (Table 9 of [2]). By my arithmetic that is $143\times$ the parameters for $0.14\times$ the FLOPs per sequence. Its architecture is different from T5-XXL (width, depth, experts at every layer), so this is not a clean one-variable comparison.
 
-What the Mixtral paper reports:
+What the Mixtral paper [1] reports:
 
 - Table 1 (architecture): $d=4096$, 32 layers, head dimension 128, hidden dimension 14,336, 32 heads, 8 key/value heads, context 32,768, vocabulary 32,000, 8 experts, top-2.
 - "Each token has access to 47B parameters, but only uses 13B active parameters during inference."
-- Table 2 (their re-evaluation): Mixtral 8x7B against Llama 2 70B, MMLU $70.6$ versus $69.9$, GSM8K $74.4$ versus $69.6$, HumanEval $40.2$ versus $29.3$, MATH $28.4$ versus $13.8$. The paper says Mixtral matches or beats Llama 2 70B on most benchmarks with 5x fewer active parameters. (Llama 2 70B was better on some reading-comprehension benchmarks.)
+- Table 2 (their re-evaluation, of [1]): Mixtral 8x7B against Llama 2 70B, MMLU $70.6$ versus $69.9$, GSM8K $74.4$ versus $69.6$, HumanEval $40.2$ versus $29.3$, MATH $28.4$ versus $13.8$. The paper says Mixtral matches or beats Llama 2 70B on most benchmarks with 5x fewer active parameters. (Llama 2 70B was better on some reading-comprehension benchmarks.)
 
 ### Active versus total parameters, with real numbers
 
@@ -265,7 +265,7 @@ This is my arithmetic from the paper's Table 1, to see where 47B and 13B come fr
 - **Total** $\approx46.70$B (the paper says 47B).
 - **Active** (2 experts instead of 8): $32\cdot2\cdot176{,}160{,}768=11.27$B of experts, plus $1.342+0.262$B: $\approx12.88$B (the paper says 13B).
 
-Real-world cost/benefit. At bf16 (2 bytes per parameter) the weights occupy about $93.4$ GB, and all of them must be resident because any token may need any expert. But a single token at batch size 1 only reads $\approx25.8$ GB of them, and arithmetic per token is about $2\times12.88$ GFLOPs versus $2\times70$ GFLOPs for Llama 2 70B, a factor of $5.4$. The paper itself says memory cost scales with the 47B total and warns that MoE layers are better suited to batched workloads, because with many tokens per batch all experts get work and arithmetic intensity rises.
+Real-world cost/benefit. At bf16 (2 bytes per parameter) the weights occupy about $93.4$ GB, and all of them must be resident because any token may need any expert. But a single token at batch size 1 only reads $\approx25.8$ GB of them, and arithmetic per token is about $2\times12.88$ GFLOPs versus $2\times70$ GFLOPs for Llama 2 70B, a factor of $5.4$. The paper itself says memory cost scales with the 47B total and warns that MoE layers are better suited to batched workloads, because with many tokens per batch all experts get work and arithmetic intensity rises [1].
 
 ## Run it yourself
 
@@ -376,3 +376,13 @@ Not verified by me: benchmark numbers beyond those quoted from the tables (I did
 ## What's next
 
 Chapter 65 stays inside the transformer block but moves from the feed-forward to the attention half: how to read fewer keys, from Longformer's sliding window to DeepSeek's Native Sparse Attention.
+
+## References
+
+[1] Jiang, A. Q., Sablayrolles, A., Roux, A., Mensch, A., Savary, B., Bamford, C., et al. (2024). Mixtral of Experts. arXiv preprint arXiv:2401.04088 (v1 read). <https://arxiv.org/abs/2401.04088>
+
+[2] Fedus, W., Zoph, B., Shazeer, N. (2022). Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity. *Journal of Machine Learning Research* 23, 1-40. arXiv:2101.03961. <https://arxiv.org/abs/2101.03961>
+
+[3] Shazeer, N., Mirhoseini, A., Maziarz, K., Davis, A., Le, Q., Hinton, G., Dean, J. (2017). Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer. arXiv preprint arXiv:1701.06538. <https://arxiv.org/abs/1701.06538>
+
+[4] Lepikhin, D., Lee, H., Xu, Y., Chen, D., Firat, O., Huang, Y., et al. (2020). GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding. arXiv preprint arXiv:2006.16668. <https://arxiv.org/abs/2006.16668>

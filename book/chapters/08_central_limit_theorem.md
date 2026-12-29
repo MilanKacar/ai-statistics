@@ -8,13 +8,13 @@ Here it is, stated plainly: **if you take the average of a large enough number o
 
 ## Stating it more precisely
 
-Suppose you have $n$ independent observations $X_1, X_2, \ldots, X_n$, each drawn from *the same* distribution (any distribution - skewed, lumpy, uniform, whatever - as long as it has a finite mean $\mu$ and variance $\sigma^2$). Define the sample mean $\bar{X} = \frac{1}{n}\sum X_i$. The CLT says that as $n$ grows large:
+Suppose you have $n$ independent observations $X_1, X_2, \ldots, X_n$, each drawn from *the same* distribution (any distribution - skewed, lumpy, uniform, whatever - as long as it has a finite mean $\mu$ and variance $\sigma^2$). Define the sample mean $\bar{X} = \frac{1}{n}\sum X_i$. The CLT says that as $n$ grows large [1]:
 
 $$\bar{X} \approx N\left(\mu, \frac{\sigma^2}{n}\right)$$
 
 Two separate claims are packed into this:
 1. **The shape becomes Normal** - regardless of the original distribution's shape, even if it's heavily skewed or even bimodal (two humps).
-2. **The spread shrinks as $1/\sqrt{n}$** - specifically, the standard deviation of $\bar{X}$ (called the **standard error**) is $\frac{\sigma}{\sqrt{n}}$. This is why you saw, back in Chapter 1's code, the sample-mean histograms getting narrower and narrower as sample size grew from 5 to 30 to 200 - that shrinkage follows this exact $\frac{\sigma}{\sqrt n}$ formula.
+2. **The spread shrinks as $1/\sqrt{n}$** - specifically, the standard deviation of $\bar{X}$ (called the **standard error**) is $\frac{\sigma}{\sqrt{n}}$ [1]. This is why you saw, back in Chapter 1's code, the sample-mean histograms getting narrower and narrower as sample size grew from 5 to 30 to 200 - that shrinkage follows this exact $\frac{\sigma}{\sqrt n}$ formula.
 
 ## Why does averaging make things *more* Normal? (the real intuition)
 
@@ -22,9 +22,9 @@ Here's the non-rigorous but genuinely correct intuition. Imagine you're averagin
 
 ## The backstory - from de Moivre's lucky accident to a universal law
 
-You already met the seed of this theorem in Chapter 6: de Moivre's 1733 discovery that Binomial probabilities, for large $n$, collapse into a bell-curve shape. For a long time this was treated as a quirky fact about the specific Binomial distribution, not a universal law. **Pierre-Simon Laplace**, around 1810, made the key generalizing leap: he showed that the *same* bell-curve-emerges-from-averaging phenomenon happens not just for Binomial sums, but for sums of essentially *any* independent random quantities with finite variance - a dramatically more powerful and surprising claim, because it says the *individual* ingredients being summed can look like almost anything (skewed, lumpy, bounded, whatever), and the sum/average still converges to the one universal Gaussian shape. This explains why the CLT felt almost magical to the mathematicians who proved its full generality later (notably Aleksandr Lyapunov in 1901, who nailed down precise technical conditions under which it holds) - it is a genuinely rare thing in mathematics for wildly different starting ingredients to all funnel toward one identical destination shape.
+You already met the seed of this theorem in Chapter 6: de Moivre's 1733 discovery that Binomial probabilities, for large $n$, collapse into a bell-curve shape [2]. For a long time this was treated as a quirky fact about the specific Binomial distribution, not a universal law. **Pierre-Simon Laplace**, around 1810, made the key generalizing leap: he showed that the *same* bell-curve-emerges-from-averaging phenomenon happens not just for Binomial sums, but for sums of a much wider class of independent random quantities [3] - a dramatically more powerful and surprising claim, because it says the *individual* ingredients being summed can look like almost anything (skewed, lumpy, bounded, whatever), and the sum/average still converges to the one universal Gaussian shape. This explains why the CLT felt almost magical to the mathematicians who proved its full generality later (notably Aleksandr Lyapunov in 1901, who nailed down precise technical conditions under which it holds [4]) - it is a genuinely rare thing in mathematics for wildly different starting ingredients to all funnel toward one identical destination shape.
 
-The name "Central Limit Theorem" itself is comparatively recent - coined by the Hungarian/German mathematician **George Pólya** in 1920, where "central" refers to the theorem's *central importance* to probability theory, not (as people sometimes assume) to the "center" of a distribution. Pólya's naming stuck precisely because, by the 1920s, statisticians had realized this single theorem was the load-bearing wall underneath nearly the entire edifice of inferential statistics being built around it (confidence intervals, hypothesis tests) - which is exactly the role it's playing for you in this book, three chapters before you formally meet those tools.
+The name "Central Limit Theorem" itself is comparatively recent - most likely coined by the Hungarian mathematician **George Pólya**, who used it in the title of a 1920 paper [5]; "central" is usually understood as the theorem's *central importance* to probability theory rather than the "center" of a distribution. Pólya's naming stuck precisely because, by the 1920s, statisticians had realized this single theorem was the load-bearing wall underneath nearly the entire edifice of inferential statistics being built around it (confidence intervals, hypothesis tests) - which is exactly the role it's playing for you in this book, three chapters before you formally meet those tools.
 
 ## Why "large enough n" and what that means practically
 
@@ -34,7 +34,7 @@ The CLT is an asymptotic statement (true in the *limit* as $n \to \infty$), but 
 
 This chapter has been using the standard error formula $SE = \sigma/\sqrt n$ without actually deriving it - let's fix that, using only Chapter 7's variance rules. **If your first guess is "averaging $n$ things should shrink the variance by a factor of $n$" - close, but watch exactly where the square root sneaks in.**
 
-Write the sample mean as a sum: $\bar X = \frac{1}{n}(X_1+X_2+\cdots+X_n)$, where each $X_i$ is an independent draw from the population (variance $\sigma^2$ each). Two facts from Chapter 7 do all the work:
+Write the sample mean as a sum: $\bar X = \frac{1}{n}(X_1+X_2+\cdots+X_n)$, where each $X_i$ is an independent draw from the population (variance $\sigma^2$ each). Two facts from Chapter 7 do all the work [1]:
 
 1. **Variance of a sum of independent variables adds**: $\text{Var}(X_1+\cdots+X_n) = \text{Var}(X_1)+\cdots+\text{Var}(X_n) = n\sigma^2$ (this itself follows from the covariance shortcut above - expand $\text{Var}(X+Y) = \text{Cov}(X+Y,X+Y)$ using the same bilinear expansion trick, and every cross term $\text{Cov}(X_i,X_j)$ for $i\ne j$ vanishes exactly because independent variables have zero covariance, leaving only the matching variance terms).
 2. **Variance scales with the square of a constant multiplier**: $\text{Var}(aX) = a^2\text{Var}(X)$ (already in this book's toolkit from Chapter 7).
@@ -156,7 +156,7 @@ python book/code/ch08_central_limit_theorem.py
 **In AI / machine learning:**
 
 - **Trusting a validation accuracy number**: a larger validation/test set gives a tighter, more trustworthy estimate of true model performance, directly because of the CLT's shrinking standard error.
-- **Ensembling**: averaging predictions from several semi-independent models reduces variance for the same $1/\sqrt n$ reason the sample mean's spread shrinks -- the statistical justification behind bagging and random forests.
+- **Ensembling**: averaging predictions from several semi-independent models reduces variance for the same $1/\sqrt n$ reason the sample mean's spread shrinks -- the statistical justification behind bagging [6] and random forests.
 - **Minibatch gradient noise is CLT-shaped**: the gradient estimated from a minibatch of $B$ examples is an average of $B$ per-example gradients, so its noise is approximately Normal with standard error shrinking as $\frac{1}{\sqrt B}$ -- this is why larger batches give smoother, more reliable updates and any learning-rate-to-batch-size scaling rule is grounded in the CLT.
 - **Benchmark leaderboard scores demand CLT-aware evaluation**: an LLM's reported pass@k or exact-match score on an eval set is a sample mean of 0/1 outcomes, so the $\frac{1}{\sqrt n}$ standard error dictates how many eval examples are needed before two models' scores are genuinely separable -- the exact reason serious model cards report confidence intervals rather than bare numbers.
 
@@ -218,3 +218,17 @@ For a proportion near $p \approx 0.9$, $\sigma = \sqrt{p(1-p)} = \sqrt{0.09} = 0
 ## What's next
 
 With the CLT in hand, Chapter 9 formally defines what an **estimator** is, what makes one "good" (bias, variance, consistency), and connects the sample mean's known behavior (from this chapter) to the general machinery of statistical estimation - the direct prerequisite for confidence intervals and hypothesis testing.
+
+## References
+
+[1] Casella, G., Berger, R. L. (2002). *Statistical Inference*, 2nd ed. Duxbury/Thomson Learning (now Cengage). ISBN 978-0-534-24312-8. <https://www.cengage.com/c/statistical-inference-2e-casella/9780534243128/>
+
+[2] de Moivre, A. (1738). A Method of approximating the Sum of the Terms of the Binomial $(a+b)^n$ expanded into a Series, from whence are deduced some practical Rules to estimate the Degree of Assent which is to be given to Experiments (English version of *Approximatio ad summam terminorum binomii*, first circulated privately on 12 November 1733). In *The Doctrine of Chances*, 2nd ed., pp. 235-243. Transcription edited by H. M. Walker: <https://www.york.ac.uk/depts/maths/histstat/demoivre.htm>
+
+[3] Laplace, P.-S. (1810). Mémoire sur les approximations des formules qui sont fonctions de très grands nombres, et sur leur application aux probabilités. *Mémoires de l'Institut de France*, 1st series, vol. X (volume dated 1809; read 9 April 1810); reprinted in *Oeuvres complètes*, vol. XII, pp. 301-353. English translation: <https://gtfp.cs.rhul.ac.uk/pulskamp/Laplace/approximations%20of%20formulas%201809.pdf>
+
+[4] Lyapunov theorem. *Encyclopedia of Mathematics*, EMS Press (states that the central limit theorem under the Lyapunov condition was stated and proved by A. M. Lyapunov in 1901). <https://encyclopediaofmath.org/wiki/Lyapunov_theorem>
+
+[5] Pólya, G. (1920). Über den zentralen Grenzwertsatz der Wahrscheinlichkeitsrechnung und das Momentenproblem. *Mathematische Zeitschrift* 8, 171-181. <https://doi.org/10.1007/BF01206525>
+
+[6] Breiman, L. (1996). Bagging predictors. *Machine Learning* 24, 123-140. <https://doi.org/10.1007/BF00058655>

@@ -10,7 +10,7 @@ Three small habits make the line run smoothly. Before each worker starts, a **sc
 
 **Where the analogy breaks.** A real station does not "decide" like a person; it multiplies tables of numbers. The "angle marks" are an actual rotation applied to the question and label vectors, not an annotation on the tray. And the trays of earlier words are not re-read from scratch at every step: their notes are kept in the cabinet (the KV cache) so that writing the next word costs one new tray, not the whole line again.
 
-**What problem did the authors have?** Meta wanted a model that was bigger, trained longer and on better data than Llama 2, with a context of up to 128K tokens, and that could be run affordably. Their answer in the architecture, remarkably, was to change very little.
+**What problem did the authors have?** Meta wanted a model that was bigger, trained longer and on better data than Llama 2, with a context of up to 128K tokens, and that could be run affordably [1]. Their answer in the architecture, remarkably, was to change very little.
 
 ## What you need first
 
@@ -22,9 +22,9 @@ Three small habits make the line run smoothly. Before each worker starts, a **sc
 
 ## The backstory
 
-Chapter 60 described the 2017 encoder-decoder. Two things happened in the following years. First, researchers found that a **decoder-only** stack, trained simply to predict the next token on huge text corpora, was enough to produce models that follow instructions, write code and reason. Second, people trained these models at a scale where small architectural inefficiencies cost millions of dollars, and so a series of small improvements to the original block accumulated: pre-normalization (GPT-3 style), RMSNorm, SwiGLU (from PaLM), rotary embeddings (from GPT-NeoX). Llama 1 (arXiv 2302.13971) collected these: "Pre-normalization [GPT3]... We use the RMSNorm normalizing function", "SwiGLU activation function [PaLM]... We use a dimension of $\frac23 4d$ instead of $4d$ as in PaLM", "Rotary Embeddings [GPTNeo]. We remove the absolute positional embeddings, and instead, add rotary positional embeddings".
+Chapter 60 described the 2017 encoder-decoder. Two things happened in the following years. First, researchers found that a **decoder-only** stack, trained simply to predict the next token on huge text corpora, was enough to produce models that follow instructions, write code and reason. Second, people trained these models at a scale where small architectural inefficiencies cost millions of dollars, and so a series of small improvements to the original block accumulated: pre-normalization (GPT-3 style), RMSNorm [2], SwiGLU [3] (from PaLM), rotary embeddings [4] (from GPT-NeoX). Llama 1 [5] (arXiv 2302.13971) collected these: "Pre-normalization [GPT3]... We use the RMSNorm normalizing function", "SwiGLU activation function [PaLM]... We use a dimension of $\frac23 4d$ instead of $4d$ as in PaLM", "Rotary Embeddings [GPTNeo]. We remove the absolute positional embeddings, and instead, add rotary positional embeddings".
 
-The Llama 3 paper (arXiv 2407.21783, "The Llama 3 Herd of Models", Meta) is candid: "Llama 3 uses a standard, dense Transformer architecture. It does not deviate significantly from Llama and Llama 2 in terms of model architecture; our performance gains are primarily driven by improvements in data quality and diversity as well as by increased training scale." It lists four small changes relative to Llama 2: grouped-query attention with 8 key-value heads, an attention mask that stops attention across document boundaries within a packed sequence, a 128K-token vocabulary, and a RoPE base frequency raised to 500,000.
+The Llama 3 paper [1] (arXiv 2407.21783, "The Llama 3 Herd of Models", Meta) is candid: "Llama 3 uses a standard, dense Transformer architecture. It does not deviate significantly from Llama and Llama 2 in terms of model architecture; our performance gains are primarily driven by improvements in data quality and diversity as well as by increased training scale." It lists four small changes relative to Llama 2: grouped-query attention [6] with 8 key-value heads, an attention mask that stops attention across document boundaries within a packed sequence, a 128K-token vocabulary, and a RoPE base frequency raised to 500,000.
 
 A point of honesty: the Llama 3 paper does not re-explain RMSNorm, pre-norm or SwiGLU; it lists SwiGLU in its Table 3 and otherwise inherits the block from Llama 1 and 2. I take the pre-norm and RMSNorm details from the Llama 1 paper and say so where it matters.
 
@@ -36,7 +36,7 @@ Take the Transformer decoder from Chapter 60 and make seven edits:
 2. **Normalize before each sub-layer, not after** (pre-norm), so the residual stream is a clean highway.
 3. **Use RMSNorm instead of LayerNorm**: no mean subtraction, no bias, cheaper and just as good in practice.
 4. **Put position into attention itself with RoPE** instead of adding sinusoids to the input.
-5. **Share key and value heads (GQA)** to shrink the KV cache.
+5. **Share key and value heads (GQA)** [6] to shrink the KV cache.
 6. **Use a gated feed-forward network (SwiGLU)** with three matrices.
 7. **Untie the output matrix** from the embedding and use a bigger vocabulary.
 
@@ -54,7 +54,7 @@ Every layer of the decoder stack, with one block expanded and all shapes taken f
 
 ### Walking through the diagram, layer by layer
 
-1. **Token ids.** The text becomes integers. The paper's vocabulary has 128K tokens (100K from tiktoken plus 28K for other languages) and compresses English to 3.94 characters per token versus 3.17 for Llama 2. The same text therefore needs about $3.17/3.94=80\%$ of the tokens (my division). Output: a vector of $T$ integers.
+1. **Token ids.** The text becomes integers. The paper's vocabulary has 128K tokens (100K from tiktoken plus 28K for other languages) and compresses English to 3.94 characters per token versus 3.17 for Llama 2 [1]. The same text therefore needs about $3.17/3.94=80\%$ of the tokens (my division). Output: a vector of $T$ integers.
 2. **Token embedding.** Each integer picks a row of a $128{,}000\times4096$ table (524 million numbers). Unlike Chapter 60, no position vector is added: the stream starts as pure meaning, shape $(T,4096)$.
 3. **RMSNorm** (inside the repeated block). The stream is rescaled to a standard size *for the sub-layer's input only*; the stream itself keeps its own scale and flows on along the dashed path.
 4. **Q, K, V projections.** Three matrices make 32 query heads but only 8 key heads and 8 value heads (128 numbers each). Shapes: $Q:(T,32,128)$, $K,V:(T,8,128)$.
@@ -112,11 +112,11 @@ $$
 - Unrolling the recursion: $x_L=x_0+\sum_{\ell}\big(\text{attention and FFN corrections}\big)$. The output is the embedding plus 64 corrections, so gradients reach the embedding by an unbroken addition path.
 - Shape check: all terms $(T,d)$.
 
-**In numbers.** One stream coordinate starts at $0.80$; attention in block 1 adds $-0.05$, the FFN adds $+0.10$: the coordinate is now $0.85$ and the original $0.80$ is still in there. In a post-norm model the same coordinate would be rescaled after each addition. The Llama 3 paper does not discuss this choice; the reason usually given (stable training of deep stacks) is from the literature, not from the paper.
+**In numbers.** One stream coordinate starts at $0.80$; attention in block 1 adds $-0.05$, the FFN adds $+0.10$: the coordinate is now $0.85$ and the original $0.80$ is still in there. In a post-norm model the same coordinate would be rescaled after each addition. The Llama 3 paper does not discuss this choice. Llama 1 states the purpose of pre-normalization as "to improve the training stability" [5]; the longer explanation usually given (stable training of deep stacks) is from the literature, not from either paper.
 
 ### Rotary position embedding (RoPE)
 
-For a head vector $x\in\mathbb R^{d_h}$ at position $p$, view it as $d_h/2$ pairs and rotate pair $i$ by the angle $p\,\omega_i$:
+For a head vector $x\in\mathbb R^{d_h}$ at position $p$, view it as $d_h/2$ pairs and rotate pair $i$ by the angle $p\,\omega_i$ [4]:
 
 $$
 \begin{aligned}
@@ -132,7 +132,7 @@ $$
 - Each pair of numbers is a point in the plane that is turned by an angle proportional to the position. Early pairs ($i$ small) turn fast, late pairs turn slowly, like the hands of a clock.
 - The rotation does not change the length of the vector, only its direction.
 - It is applied to queries and keys at every layer, not once at the input. Values are untouched.
-- $\theta$ sets the slowest turning speed. The Llama 3 paper raised it to 500,000 "to better support longer contexts".
+- $\theta$ sets the slowest turning speed. The Llama 3 paper raised it to 500,000, which it says "enables us to better support longer contexts" [1].
 - Shape check: $(T,H,d_h)\to(T,H,d_h)$.
 
 **In numbers.** Take one pair with $\omega=1$ and the vector $(1,0)$. At position 1 it becomes $(\cos1,\sin1)=(0.540,0.841)$; at position 2, $(-0.416,0.909)$; at position 3, $(-0.990,0.141)$. Real scale: with $d_h=128$ there are 64 pairs; the slowest has $\omega=500000^{-126/128}\approx2.46\cdot10^{-6}$, so its wavelength $2\pi/\omega$ is about 2.56 million positions, against about 54,000 for the older base 10,000 (my computation). With $\theta=500{,}000$ even the slowest pair turns by only about $0.3$ radians over a 128K context ($131072\cdot2.46\cdot10^{-6}=0.32$), so it still distinguishes far-apart positions.
@@ -173,7 +173,7 @@ $$
 | 70B | 80 | 64 / 8 | 320 KiB | 2.5 GiB | 40 GiB | 320 GiB |
 | 405B | 126 | 128 / 8 | 504 KiB | 3.9 GiB | 63 GiB | 1,008 GiB |
 
-For the 8B model: $2\cdot32\cdot8\cdot128\cdot2=131{,}072$ bytes per token. In plain English: a single 128K-token conversation with the 8B model needs a cache about as large as the model itself (the weights take 15 GiB in bf16), and without GQA it would need four times that. For the 405B the paper notes that bf16 weights do not fit in one 8-GPU H100 machine, so inference uses 16 GPUs on two machines with pipeline parallelism; the cache comes on top.
+For the 8B model: $2\cdot32\cdot8\cdot128\cdot2=131{,}072$ bytes per token. In plain English: a single 128K-token conversation with the 8B model needs a cache about as large as the model itself (the weights take 15 GiB in bf16), and without GQA it would need four times that. For the 405B the paper notes that bf16 weights do not fit in one 8-GPU H100 machine, so inference uses 16 GPUs on two machines with pipeline parallelism (Section 6.1 of [1]); the cache comes on top.
 
 ### SwiGLU feed-forward network
 
@@ -185,7 +185,7 @@ $$
 
 - $xW_1$ is the **gate**, $xW_3$ the **content**; SiLU is a smooth version of ReLU that lets small negative values through. The elementwise product lets the gate switch each of the 14,336 channels up or down depending on the input.
 - $W_2$ projects back to the stream width.
-- Three matrices instead of two. Classic FFN: $2\cdot d\cdot4d=8d^2$ weights. SwiGLU with hidden width $\frac83d$: $3\cdot d\cdot\frac83d=8d^2$, the same. Llama 1 used $\frac23\cdot4d$ for exactly this reason. Llama 3 8B uses 14,336 $=3.5d$ (paper Table 3), a little more than $\frac83d=10{,}923$.
+- Three matrices instead of two. Classic FFN: $2\cdot d\cdot4d=8d^2$ weights. SwiGLU with hidden width $\frac83d$: $3\cdot d\cdot\frac83d=8d^2$, the same. Llama 1 used $\frac23\cdot4d$ for exactly this reason [5]. Llama 3 8B uses 14,336 $=3.5d$ (Table 3 of [1]), a little more than $\frac83d=10{,}923$.
 - Shape check: $(T,d)\to(T,d_{ff})$ twice $\to(T,d_{ff})\to(T,d)$.
 
 **In numbers (toy).** $x=(1,-2)$; with the small matrices in the script, gate $xW_1=(0,-1.5,-5)$, $\mathrm{SiLU}=(0,-0.274,-0.034)$, content $xW_3=(2,-1,-2)$, product $(0,0.274,0.067)$ and output $(0.067,0.341)$ after $W_2$. Note that the first channel is shut completely (gate 0) even though its content is 2. Real scale (paper config): each matrix has $4096\cdot14336=58{,}720{,}256$ weights, so the FFN holds $176{,}160{,}768$ per layer, 4.2 times the attention part ($41{,}943{,}040$), and $32\cdot176{,}160{,}768=5.64$ billion of the 8.03 billion parameters, about 70%.
@@ -208,9 +208,9 @@ $$
 | 70B | 80 | 8192 | 28,672 | 64 / 8 | 70.55 B | 70B |
 | 405B | 126 | 16,384 | 53,248 | 128 / 8 | 405.85 B | 405B |
 
-So the formula **reproduces the paper's headline sizes** (to within rounding of the names). Using the vocabulary size 128,256 of the released checkpoints, which is not stated in the paper, changes the totals by about 0.2%. If the output matrix were tied to the embedding the 8B model would drop to about 7.5 B, so the "8B" name only fits the untied version (my inference). The paper's other Table 3 entries are: peak learning rate $3\cdot10^{-4}$, $1.5\cdot10^{-4}$, $8\cdot10^{-5}$ for 8B, 70B, 405B; SwiGLU activation; RoPE with $\theta=500{,}000$.
+So the formula **reproduces the paper's headline sizes** (to within rounding of the names). Using the vocabulary size 128,256 of the released checkpoints, which is not stated in the paper, changes the totals by about 0.2%. If the output matrix were tied to the embedding the 8B model would drop to about 7.5 B, so the "8B" name only fits the untied version (my inference). The paper's other Table 3 entries [1] are: peak learning rate $3\cdot10^{-4}$, $1.5\cdot10^{-4}$, $8\cdot10^{-5}$ for 8B, 70B, 405B; SwiGLU activation; RoPE with $\theta=500{,}000$.
 
-**Training cost check.** The paper pre-trained the 405B model with $3.8\cdot10^{25}$ FLOPs on 15.6T tokens. The common estimate $6ND$ gives $6\cdot405\cdot10^{9}\cdot15.6\cdot10^{12}=3.79\cdot10^{25}$, matching their figure (my arithmetic, using the standard rule of thumb of 6 FLOPs per parameter per token for forward plus backward).
+**Training cost check.** The paper pre-trained the 405B model with $3.8\cdot10^{25}$ FLOPs on 15.6T tokens [1]. The common estimate $6ND$ gives $6\cdot405\cdot10^{9}\cdot15.6\cdot10^{12}=3.79\cdot10^{25}$, matching their figure (my arithmetic, using the standard rule of thumb of 6 FLOPs per parameter per token for forward plus backward, which Kaplan et al. write as $C\approx6NBS$ for non-embedding parameters $N$ [7]).
 
 ## Derive it step by step
 
@@ -253,7 +253,7 @@ A one-head, 2-dimensional attention step with RoPE for the tokens "the cat" at p
 | Context | sentence length | 8K during most of pre-training, then six stages to 128K (about 800B tokens for that phase) |
 | Size | 65M / 213M | 8B / 70B / 405B |
 
-Training facts from the paper for the 405B model: AdamW with peak learning rate $8\cdot10^{-5}$, 8,000 warmup steps, cosine decay to $8\cdot10^{-7}$ over 1.2 million steps; batch size 4M tokens at length 4,096 doubled to 8M at length 8,192 after 252M tokens, then 16M after 2.87T tokens.
+Training facts from the paper [1] for the 405B model: AdamW with peak learning rate $8\cdot10^{-5}$, 8,000 warmup steps, cosine decay to $8\cdot10^{-7}$ over 1.2 million steps; batch size 4M tokens at length 4,096 doubled to 8M at length 8,192 after 252M tokens, then 16M after 2.87T tokens.
 
 ## Run it yourself
 
@@ -333,10 +333,26 @@ $6\cdot8.03\cdot10^9\cdot15\cdot10^{12}=7.2\cdot10^{23}$. The 405B model's $3.8\
 
 - arXiv 2407.21783, "The Llama 3 Herd of Models", Llama Team, AI @ Meta. Submitted 31 Jul 2024 (v1, the version read here via the arXiv HTML rendering). Used: section 3.2 (architecture, Table 3), 3.4 (training recipe, context extension), 6 (inference, pipeline parallelism).
 - arXiv 2302.13971, "LLaMA: Open and Efficient Foundation Language Models", Touvron et al., 27 Feb 2023: source of the pre-norm, RMSNorm, SwiGLU and RoPE statements.
-- Not verified in the papers: the RMSNorm and pre-norm choices for Llama 3 specifically (inherited, not restated), the vocabulary size 128,256 of the released checkpoints, the exact 8.03 / 70.55 / 405.85 billion counts (my calculation from Table 3, which rounds to the paper's names), and any claim about why pre-norm trains more stably.
+- Not verified in the papers: the RMSNorm and pre-norm choices for Llama 3 specifically (inherited, not restated), the vocabulary size 128,256 of the released checkpoints, the exact 8.03 / 70.55 / 405.85 billion counts (my calculation from Table 3, which rounds to the paper's names), and any explanation of why pre-norm trains more stably beyond Llama 1's one-line statement.
 
 Reading order: the abstract, Table 3 and section 3.2, then section 3.4 (context-length stages), then section 6 on inference; for the individual components read the Llama 1 paper's architecture paragraph.
 
 ## What's next
 
 Chapters 52-54 build on this block: see Chapter 52 (MLA) for a different answer to the KV-cache problem, Chapter 53 (MoE) for replacing the dense FFN with experts, and Chapter 54 (FlashAttention) for running this attention efficiently.
+
+## References
+
+[1] Llama Team, AI @ Meta (Grattafiori, A., Dubey, A., Jauhri, A., Pandey, A., Kadian, A., Al-Dahle, A., et al.) (2024). The Llama 3 Herd of Models. arXiv:2407.21783 (v1 31 Jul 2024; v3 23 Nov 2024; HTML text of the latest version read). <https://arxiv.org/abs/2407.21783>
+
+[2] Zhang, B., Sennrich, R. (2019). Root Mean Square Layer Normalization. arXiv:1910.07467. <https://arxiv.org/abs/1910.07467>
+
+[3] Shazeer, N. (2020). GLU Variants Improve Transformer. arXiv:2002.05202. <https://arxiv.org/abs/2002.05202>
+
+[4] Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., Liu, Y. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding. arXiv:2104.09864 (v1 20 Apr 2021). <https://arxiv.org/abs/2104.09864>
+
+[5] Touvron, H., Lavril, T., Izacard, G., Martinet, X., Lachaux, M.-A., Lacroix, T., et al. (2023). LLaMA: Open and Efficient Foundation Language Models. arXiv:2302.13971 (27 Feb 2023). <https://arxiv.org/abs/2302.13971>
+
+[6] Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebrón, F., Sanghai, S. (2023). GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints. arXiv:2305.13245. <https://arxiv.org/abs/2305.13245>
+
+[7] Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Chess, B., Child, R., et al. (2020). Scaling Laws for Neural Language Models. arXiv:2001.08361 (Section 2.1, $C\approx6NBS$). <https://arxiv.org/abs/2001.08361>

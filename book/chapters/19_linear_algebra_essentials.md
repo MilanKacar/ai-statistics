@@ -56,7 +56,7 @@ The diagonal entries are sums of squares, the off-diagonals are sums of cross-pr
 
 $$X^Ty = \begin{bmatrix}1\cdot5 + 1\cdot10 + 1\cdot3\\2\cdot5 + 0\cdot10 + 4\cdot3\\1\cdot5 + 3\cdot10 + 2\cdot3\end{bmatrix} = \begin{bmatrix}18\\22\\41\end{bmatrix}$$
 
-The least-squares estimate solves $(X^TX)\hat\beta = X^Ty$. We can check our earlier guess $\beta = [4,-1,2]$ against this: $X^TX \cdot [4,-1,2] = [3(4)+6(-1)+6(2),\ 6(4)+20(-1)+10(2),\ 6(4)+10(-1)+14(2)] = [12-6+12,\ 24-20+20,\ 24-10+28] = [18, 24, 42]$. Compare to $X^Ty = [18,22,41]$ - close but *not equal*, which confirms $[4,-1,2]$ was a hand-picked guess, not the true least-squares solution. The true $\hat\beta$ is whatever satisfies the equation exactly, and inverting the 3×3 $X^TX$ is precisely the by-hand (or software) step that finds it.
+The least-squares estimate solves $(X^TX)\hat\beta = X^Ty$ [1]. We can check our earlier guess $\beta = [4,-1,2]$ against this: $X^TX \cdot [4,-1,2] = [3(4)+6(-1)+6(2),\ 6(4)+20(-1)+10(2),\ 6(4)+10(-1)+14(2)] = [12-6+12,\ 24-20+20,\ 24-10+28] = [18, 24, 42]$. Compare to $X^Ty = [18,22,41]$ - close but *not equal*, which confirms $[4,-1,2]$ was a hand-picked guess, not the true least-squares solution. The true $\hat\beta$ is whatever satisfies the equation exactly, and inverting the 3×3 $X^TX$ is precisely the by-hand (or software) step that finds it.
 
 **Takeaway: a matrix-vector product is just a stack of dot products producing all predictions at once, and the normal-equations machinery is nothing more than stuffing the right sums-of-squares and sums-of-cross-products into a grid and solving the resulting linear system.**
 
@@ -94,7 +94,7 @@ For $\lambda=3$: solve $(A-3I)\mathbf v=0$, i.e. $\begin{bmatrix}-1&1\\1&-1\end{
 
 ## The backstory - linear algebra's slow convergence from several unrelated sources
 
-Unlike most topics in this book, linear algebra doesn't trace back to one or two named inventors with one motivating problem - it coalesced from several independent threads: solving systems of linear equations (a problem going back to ancient Chinese and Babylonian mathematics, millennia before "matrices" were formalized as objects), the 19th-century development of matrix notation itself by **Arthur Cayley** (1850s, largely as a bookkeeping convenience for representing systems of linear equations more compactly), and the eigenvalue concept's origins in solving differential equations describing vibrating physical systems (18th-19th century physics - eigenvectors there describe a vibrating system's natural "modes," the stable patterns of vibration that don't change shape, just amplitude - a strikingly direct physical analog to the "doesn't change direction" statistical intuition above). Linear algebra only became the unified, abstract field taught today in the late 19th/early 20th century, and its explosive relevance to statistics and computing specifically exploded again in the mid-20th century once digital computers made large matrix computations (regression on real datasets, image transformations, and eventually neural networks) practically feasible at scale.
+Unlike most topics in this book, linear algebra doesn't trace back to one or two named inventors with one motivating problem - it coalesced from several independent threads: solving systems of linear equations (a problem going back to ancient Chinese and Babylonian mathematics, millennia before "matrices" were formalized as objects), the 19th-century development of matrix notation itself by **Arthur Cayley** (1850s [2], largely as a bookkeeping convenience for representing systems of linear equations more compactly), and the eigenvalue concept's origins in solving differential equations describing vibrating physical systems (18th-19th century physics - eigenvectors there describe a vibrating system's natural "modes," the stable patterns of vibration that don't change shape, just amplitude - a strikingly direct physical analog to the "doesn't change direction" statistical intuition above). Linear algebra only became the unified, abstract field taught today in the late 19th/early 20th century, and its explosive relevance to statistics and computing specifically exploded again in the mid-20th century once digital computers made large matrix computations (regression on real datasets, image transformations, and eventually neural networks) practically feasible at scale.
 
 ## Figures
 
@@ -120,8 +120,8 @@ python book/code/ch19_linear_algebra_essentials.py
 
 - **Every single neural network forward pass**: a layer's computation is literally a matrix-vector multiplication (this chapter's core operation) followed by a nonlinearity -- there is no deep learning without this chapter.
 - **Word/image embeddings**: representing words, images, or users as vectors, and measuring their similarity via the dot product/cosine similarity from this chapter, underlies search, recommendation, and language models alike.
-- **Attention in transformers**: the scaled dot-product attention that powers GPT-style models is, at its core, exactly this chapter's dot product applied to query and key vectors to measure how aligned they are, then used to weight a sum of value vectors - correlation-as-cosine, operationalized at massive scale.
-- **Low-rank matrix structure in LoRA and model compression**: fine-tuning techniques like LoRA exploit the fact that effective weight updates are approximately low-rank, and SVD-style eigen/singular decompositions of large weight matrices are the standard tools for pruning and compressing modern vision and language models.
+- **Attention in transformers**: the scaled dot-product attention [3] that powers GPT-style models is, at its core, exactly this chapter's dot product applied to query and key vectors to measure how aligned they are, then used to weight a sum of value vectors - correlation-as-cosine, operationalized at massive scale.
+- **Low-rank matrix structure in LoRA and model compression**: fine-tuning techniques like LoRA [4] exploit the fact that effective weight updates are approximately low-rank, and SVD-style eigen/singular decompositions of large weight matrices are the standard tools for pruning and compressing modern vision and language models.
 
 **In everyday, non-AI life:**
 
@@ -185,3 +185,13 @@ So the two original variables (X and Y) are strongly *positively correlated*: wh
 ## What's next
 
 Chapter 20 puts this linear algebra directly to work: building the **covariance matrix** for many variables at once, extending the Normal distribution to multiple dimensions, and using eigenvectors/eigenvalues to perform **Principal Component Analysis (PCA)** - the standard technique for understanding and reducing the dimensionality of real, multi-feature datasets.
+
+## References
+
+[1] Strang, G. (2009). *Introduction to Linear Algebra*, 4th ed. Wellesley-Cambridge Press. ISBN 978-0-9802327-1-4. <https://openlibrary.org/books/OL33879431M/Introduction_to_Linear_Algebra>
+
+[2] Cayley, A. (1858). A Memoir on the Theory of Matrices. *Philosophical Transactions of the Royal Society of London*, 148, 17-37. <https://doi.org/10.1098/rstl.1858.0002>
+
+[3] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., et al. (2017). Attention Is All You Need. *Advances in Neural Information Processing Systems 30 (NeurIPS 2017)*. <https://arxiv.org/abs/1706.03762>
+
+[4] Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., et al. (2022). LoRA: Low-Rank Adaptation of Large Language Models. *International Conference on Learning Representations (ICLR 2022)*. <https://arxiv.org/abs/2106.09685>

@@ -8,7 +8,7 @@ This is the synthesis chapter - no fundamentally new statistical machinery, but 
 
 ## Loss functions are negative log-likelihoods (Chapter 10, Chapter 21)
 
-Every standard neural network loss function is a direct instance of Chapter 10's MLE recipe, just with the model's parameters being millions of network weights instead of a handful of regression coefficients:
+Every standard neural network loss function is a direct instance of Chapter 10's MLE recipe, just with the model's parameters being millions of network weights instead of a handful of regression coefficients [1]:
 
 - **Mean squared error** (regression networks) = negative log-likelihood under an assumed Gaussian error distribution (derived explicitly in Chapter 10).
 - **Binary cross-entropy** (binary classifiers) = negative log-likelihood under a Bernoulli label distribution (derived explicitly in Chapter 10, reframed via entropy in Chapter 21).
@@ -22,15 +22,15 @@ A multi-class classifier's final layer typically outputs raw scores ("logits") t
 
 ## Weight initialization is literally choosing a prior (Chapter 4, Chapter 6, Chapter 17)
 
-Before training starts, a neural network's weights must be set to *some* initial values, and the standard practice is drawing them randomly from a Normal (or closely related) distribution with a carefully chosen variance (e.g., "Xavier/Glorot initialization" and "He initialization" are specific variance formulas, chosen based on the number of inputs/outputs of each layer, designed so signal magnitude neither explodes nor vanishes as it passes through many layers - a direct, practical echo of the variance-scaling rule $\text{Var}(aX)=a^2\text{Var}(X)$ from Chapter 7). This is, structurally, **exactly a Bayesian prior** (Chapter 17): before any data is seen, you're expressing a belief distribution over plausible initial weight values, chosen specifically to keep early training numerically well-behaved. Unlike Chapter 17's explicit Bayesian MAP estimation (where the prior stays mathematically present throughout fitting), this initial "prior" mostly just sets the starting point for an otherwise non-Bayesian (plain MLE-via-gradient-descent) optimization - but the conceptual lineage is unmistakable, and some genuinely Bayesian deep learning methods keep a prior's influence active throughout training in a more literal, Chapter-17-style way.
+Before training starts, a neural network's weights must be set to *some* initial values, and the standard practice is drawing them randomly from a Normal (or closely related) distribution with a carefully chosen variance (e.g., "Xavier/Glorot initialization" [2] and "He initialization" [3] are specific variance formulas, chosen based on the number of inputs/outputs of each layer, designed so signal magnitude neither explodes nor vanishes as it passes through many layers - a direct, practical echo of the variance-scaling rule $\text{Var}(aX)=a^2\text{Var}(X)$ from Chapter 7). This is, structurally, **exactly a Bayesian prior** (Chapter 17): before any data is seen, you're expressing a belief distribution over plausible initial weight values, chosen specifically to keep early training numerically well-behaved. Unlike Chapter 17's explicit Bayesian MAP estimation (where the prior stays mathematically present throughout fitting), this initial "prior" mostly just sets the starting point for an otherwise non-Bayesian (plain MLE-via-gradient-descent) optimization - but the conceptual lineage is unmistakable, and some genuinely Bayesian deep learning methods keep a prior's influence active throughout training in a more literal, Chapter-17-style way.
 
 ## Regularization in deep learning is still Chapter 16/17's same idea
 
-**Weight decay** (an L2 penalty added directly to a neural network's loss, exactly Chapter 16's Ridge penalty) and **Dropout** (randomly "turning off" a fraction of neurons during each training step) both serve the same bias-variance-tradeoff purpose as Chapter 16's regularization: preventing the enormous flexibility of a many-millions-of-parameters model from simply memorizing training-set noise (exactly the overfitting mechanism demonstrated concretely in Chapters 15 and 22). Dropout has a neat probabilistic interpretation worth knowing: it can be shown to approximate training an enormous *ensemble* of many smaller sub-networks simultaneously and averaging their predictions - directly invoking the CLT-style variance-reduction-through-averaging logic from Chapter 8's ensembling preview.
+**Weight decay** (an L2 penalty added directly to a neural network's loss, exactly Chapter 16's Ridge penalty) and **Dropout** (randomly "turning off" a fraction of neurons during each training step) both serve the same bias-variance-tradeoff purpose as Chapter 16's regularization: preventing the enormous flexibility of a many-millions-of-parameters model from simply memorizing training-set noise (exactly the overfitting mechanism demonstrated concretely in Chapters 15 and 22). Dropout has a neat probabilistic interpretation worth knowing: it can be shown to approximate training an enormous *ensemble* of many smaller sub-networks simultaneously and averaging their predictions [4] - directly invoking the CLT-style variance-reduction-through-averaging logic from Chapter 8's ensembling preview.
 
 ## Batch normalization is literally Chapter 6's z-score standardization, applied mid-network
 
-**Batch normalization** takes the activations flowing through an intermediate layer and standardizes them - subtracting the batch's mean, dividing by the batch's standard deviation - exactly reproducing Chapter 6's z-score formula, $z=\frac{x-\mu}{\sigma}$, except computed using a mini-batch of training examples' statistics rather than a known population $\mu,\sigma$ (making it, in effect, an online, repeatedly-re-estimated application of Chapter 9's estimator machinery, recomputed fresh at every training step). The motivation is precisely the same as standardizing input features before training a classical regression model (mentioned back in Chapter 6): keeping values on a consistent, well-behaved scale makes optimization dramatically easier and more stable, now applied not just to the raw input data but to every intermediate layer's outputs throughout a deep network.
+**Batch normalization** takes the activations flowing through an intermediate layer and standardizes them - subtracting the batch's mean, dividing by the batch's standard deviation [5] - exactly reproducing Chapter 6's z-score formula, $z=\frac{x-\mu}{\sigma}$, except computed using a mini-batch of training examples' statistics rather than a known population $\mu,\sigma$ (making it, in effect, an online, repeatedly-re-estimated application of Chapter 9's estimator machinery, recomputed fresh at every training step). The motivation is precisely the same as standardizing input features before training a classical regression model (mentioned back in Chapter 6): keeping values on a consistent, well-behaved scale makes optimization dramatically easier and more stable, now applied not just to the raw input data but to every intermediate layer's outputs throughout a deep network.
 
 ## Training itself is MLE via an iterative optimization procedure
 
@@ -38,7 +38,7 @@ Chapter 10 derived the Normal-distribution MLE by setting a derivative to exactl
 
 ## Why a classifier's softmax output can be interpreted as a confidence - and why that confidence can be miscalibrated
 
-Because softmax outputs are trained (via cross-entropy loss, Chapter 21) to approximate the true conditional probability $P(\text{class}\mid\text{input})$, it's tempting to read a network's output of "0.93 for cat" as a literal, trustworthy probability - but this interpretation can be badly wrong in practice, a phenomenon called **miscalibration**. A perfectly calibrated classifier should be correct roughly 93% of the time whenever it outputs 0.93 confidence - modern, very large/flexible networks are empirically known to often be systematically **overconfident** relative to this ideal, a direct, measurable consequence of the same model-capacity-versus-generalization tension formalized in Chapter 22's statistical learning theory, and a very active area of applied ML research (calibration techniques like "temperature scaling" exist specifically to correct this gap after training, by rescaling the softmax logits to better match Chapter 12's and Chapter 17's notions of what a trustworthy probability statement ought to mean).
+Because softmax outputs are trained (via cross-entropy loss, Chapter 21) to approximate the true conditional probability $P(\text{class}\mid\text{input})$, it's tempting to read a network's output of "0.93 for cat" as a literal, trustworthy probability - but this interpretation can be badly wrong in practice, a phenomenon called **miscalibration**. A perfectly calibrated classifier should be correct roughly 93% of the time whenever it outputs 0.93 confidence - modern, very large/flexible networks are empirically known to often be systematically **overconfident** relative to this ideal [6], a direct, measurable consequence of the same model-capacity-versus-generalization tension formalized in Chapter 22's statistical learning theory, and a very active area of applied ML research (calibration techniques like "temperature scaling" exist specifically to correct this gap after training, by rescaling the softmax logits to better match Chapter 12's and Chapter 17's notions of what a trustworthy probability statement ought to mean).
 
 ## Figures
 
@@ -69,7 +69,7 @@ python book/code/ch25_statistics_in_neural_networks.py
 - **This entire chapter IS the AI application**: softmax, weight initialization, batch normalization, weight decay, dropout, and training itself are all direct, named instances of the statistics covered across this whole book.
 - **Model calibration in high-stakes deployments**: ensuring a medical-diagnosis or self-driving-car model's stated confidence actually matches its real accuracy (this chapter's reliability diagram) is a genuine, actively-managed real-world safety concern.
 - **Dropout and weight decay in transformer training**: the L2 regularization and stochastic dropout this chapter describes are standard ingredients in every frontier LLM training run, directly instantiating Chapter 16's bias-variance penalty at billions-of-parameters scale.
-- **Jensen-Shannon/temperature tricks in RLHF and distillation**: the KL-style penalties that keep a fine-tuned model from drifting away from its reference policy are the probabilistic-distribution view of this chapter's softmax and cross-entropy machinery, applied to align generative models without destroying their calibrated behavior.
+- **Jensen-Shannon/temperature tricks in RLHF and distillation**: the KL-style penalties that keep a fine-tuned model from drifting away from its reference policy [7] are the probabilistic-distribution view of this chapter's softmax and cross-entropy machinery, applied to align generative models without destroying their calibrated behavior.
 
 **In everyday, non-AI life:**
 
@@ -128,7 +128,7 @@ The $T=2$ distribution is *flatter* - less confident. Since large networks are t
 </details>
 
 ### Exercise 3 - Why initialization scaling matters
-Xavier initialization sets weight variance $\text{Var}(w) = 1/n_{\text{in}}$ for a layer with $n_{\text{in}}$ inputs. If activations have variance 1 and there are $n_{\text{in}}$ independent weighted inputs, compute the output variance. What happens if the variance is instead set to $2/n_{\text{in}}$, and why does that cause exploding activations with depth?
+A fan-in variance rule, the simplified form of Xavier initialization, sets weight variance $\text{Var}(w) = 1/n_{\text{in}}$ for a layer with $n_{\text{in}}$ inputs. If activations have variance 1 and there are $n_{\text{in}}$ independent weighted inputs, compute the output variance. What happens if the variance is instead set to $2/n_{\text{in}}$, and why does that cause exploding activations with depth?
 
 <details><summary>Show solution</summary>
 
@@ -141,3 +141,19 @@ If instead $\text{Var}(w) = 2/n_{\text{in}}$, then each layer multiplies the var
 ## What's next
 
 Chapter 26, the final chapter, is a short map of where to go next - causal inference, time series analysis, experimental design/A-B testing at scale, and pointers for deepening any single thread of this book further - now that you have the full statistical vocabulary to understand what each of those next steps is actually for.
+
+## References
+
+[1] Goodfellow, I., Bengio, Y., Courville, A. (2016). *Deep Learning*. MIT Press. <https://www.deeplearningbook.org/>
+
+[2] Glorot, X., Bengio, Y. (2010). Understanding the difficulty of training deep feedforward neural networks. *Proceedings of the 13th International Conference on Artificial Intelligence and Statistics (AISTATS)*, PMLR 9, 249-256. <https://proceedings.mlr.press/v9/glorot10a.html>
+
+[3] He, K., Zhang, X., Ren, S., Sun, J. (2015). Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification. *IEEE International Conference on Computer Vision (ICCV 2015)*. <https://arxiv.org/abs/1502.01852>
+
+[4] Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., Salakhutdinov, R. (2014). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. *Journal of Machine Learning Research*, 15(56), 1929-1958. <https://jmlr.org/papers/v15/srivastava14a.html>
+
+[5] Ioffe, S., Szegedy, C. (2015). Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift. *Proceedings of the 32nd International Conference on Machine Learning (ICML 2015)*. <https://arxiv.org/abs/1502.03167>
+
+[6] Guo, C., Pleiss, G., Sun, Y., Weinberger, K. Q. (2017). On Calibration of Modern Neural Networks. *Proceedings of the 34th International Conference on Machine Learning (ICML 2017)*. <https://arxiv.org/abs/1706.04599>
+
+[7] Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C. L., Mishkin, P., et al. (2022). Training language models to follow instructions with human feedback. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. <https://arxiv.org/abs/2203.02155>

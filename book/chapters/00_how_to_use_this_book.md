@@ -51,7 +51,7 @@ A derivative answers: "if I nudge the input a tiny bit, how much does the output
 
 ## Where this notation itself came from (so it stops feeling arbitrary)
 
-Even notation has a discovery story, and knowing it removes some of the "why does math look like THIS" mystery. The capital Greek sigma $\sum$ for summation was introduced by Leonhard Euler in 1755 - he simply picked the Greek letter matching the first sound of "sum," the same naming logic a programmer uses when they write a variable called `sum_total` instead of `x7`. The $\int$ integral sign, which you won't need in this book but will see referenced, is literally an elongated "S" for "Summa" (Latin for sum) - Leibniz drew it that way in 1675 because an integral is, at heart, a sum of infinitely many infinitesimally thin slices, and he wanted the symbol itself to remind you of that fact every time you saw it. The equals sign "=" was invented by Robert Recorde in 1557, who explicitly justified it by saying no two things could be more equal than a pair of parallel lines - a deliberately intuitive visual pun, not an arbitrary squiggle. The lesson worth carrying forward: **every piece of math notation in this book was invented by a specific person trying to make a specific idea easier to write down and think about - if a symbol ever feels like decoration, you're missing the shorthand it was built to provide, and it's worth pausing to ask what work it's actually doing.**
+Even notation has a discovery story, and knowing it removes some of the "why does math look like THIS" mystery. The capital Greek sigma $\sum$ for summation was introduced by Leonhard Euler in 1755 [1] - he simply picked the Greek letter matching the first sound of "sum," the same naming logic a programmer uses when they write a variable called `sum_total` instead of `x7`. The $\int$ integral sign, which you won't need in this book but will see referenced, is literally an elongated "S" for "Summa" (Latin for sum) - Leibniz drew it that way in 1675 [2] because an integral is, at heart, a sum of infinitely many infinitesimally thin slices, and he wanted the symbol itself to remind you of that fact every time you saw it. The equals sign "=" was invented by Robert Recorde in 1557 [3], who explicitly justified it by saying no two things could be more equal than a pair of parallel lines - a deliberately intuitive visual pun, not an arbitrary squiggle. The lesson worth carrying forward: **every piece of math notation in this book was invented by a specific person trying to make a specific idea easier to write down and think about - if a symbol ever feels like decoration, you're missing the shorthand it was built to provide, and it's worth pausing to ask what work it's actually doing.**
 
 ## The two kinds of statistics - the map for this whole book
 
@@ -117,3 +117,11 @@ A few things that make the book easier to live with:
 ## What's next
 
 Chapter 1 starts at the very beginning: what actually *is* data, and the single most important distinction in all of statistics (population vs. sample) - the one that, misunderstood, causes most bad conclusions in both classical statistics and in machine learning (train/test splits are the same idea wearing a different hat).
+
+## References
+
+[1] Miller, J. (ed.). Earliest Uses of Symbols of Operation. *MacTutor History of Mathematics Archive*, University of St Andrews (entry for the summation sign, citing Euler's *Institutiones calculi differentialis*, 1755). <https://mathshistory.st-andrews.ac.uk/Miller/mathsym/operation/>
+
+[2] Miller, J. (ed.). Earliest Uses of Symbols Used in Calculus. *MacTutor History of Mathematics Archive*, University of St Andrews (entry for the integral sign, citing Leibniz's manuscript of 29 October 1675). <https://mathshistory.st-andrews.ac.uk/Miller/mathsym/calculus/>
+
+[3] Miller, J. (ed.). Earliest Uses of Symbols of Relation. *MacTutor History of Mathematics Archive*, University of St Andrews (entry for the equals sign, citing Recorde, *The Whetstone of Witte*, 1557). <https://mathshistory.st-andrews.ac.uk/Miller/mathsym/relation/>

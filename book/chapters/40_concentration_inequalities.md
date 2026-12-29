@@ -22,7 +22,7 @@ $$P(X \ge a) \;\le\; \frac{E[X]}{a}.$$
 - **$a$** - the threshold; the further out, the smaller the bound.
 - **$E[X]/a$** - the bound itself, an upper limit on tail probability, not the probability.
 
-Why it is true: write $E[X] \ge E[X\cdot 1\{X\ge a\}] \ge a\,P(X\ge a)$ and divide by $a$. If the average salary is 50 thousand, at most a quarter of people can earn 200 thousand or more - otherwise the average would be dragged above 50. Markov is crude (it must hold for *every* non-negative distribution), but it is the seed from which every other bound here grows.
+Why it is true: write $E[X] \ge E[X\cdot 1\{X\ge a\}] \ge a\,P(X\ge a)$ and divide by $a$. If the average salary is 50 thousand, at most a quarter of people can earn 200 thousand or more - otherwise the average would be dragged above 50. Markov is crude (it must hold for *every* non-negative distribution), but it is the seed from which every other bound here grows [1].
 
 ## Rung 2 - Chebyshev's inequality: adding the variance
 
@@ -35,7 +35,7 @@ $$P\big(|X-\mu| \ge k\sigma\big) \;\le\; \frac{1}{k^2}.$$
 - **$k\sigma$** - the deviation measured in standard deviations, the "k-sigma" event.
 - **$1/k^2$** - a distribution-free ceiling: at most 25% of any distribution lies beyond 2 sigma, at most 11.1% beyond 3 sigma.
 
-Chebyshev works for *anything* with a finite variance, including heavy-tailed data. The price is polynomial decay: $1/k^2$. A Normal variable puts only 0.27% beyond 3 sigma, so Chebyshev's 11.1% is loose by a factor of about forty. For a sample mean $\bar X_n$ with variance $\sigma^2/n$ it gives $P(|\bar X_n-\mu|\ge\varepsilon)\le \sigma^2/(n\varepsilon^2)$ - this is the standard proof of the Law of Large Numbers, but the decay is only $1/n$.
+Chebyshev works for *anything* with a finite variance, including heavy-tailed data [1]. The price is polynomial decay: $1/k^2$. A Normal variable puts only 0.27% beyond 3 sigma, so Chebyshev's 11.1% is loose by a factor of about forty. For a sample mean $\bar X_n$ with variance $\sigma^2/n$ it gives $P(|\bar X_n-\mu|\ge\varepsilon)\le \sigma^2/(n\varepsilon^2)$ - this is the standard proof of the Law of Large Numbers, but the decay is only $1/n$.
 
 ## Rung 3 - The Chernoff / MGF method: exponential tails
 
@@ -49,7 +49,7 @@ $$P(X\ge a) \;\le\; \min_{\lambda>0}\; e^{-\lambda a}\,E\big[e^{\lambda X}\big].
 - **$\lambda$** - a free tuning parameter: every $\lambda>0$ gives a valid bound, so we choose the one that gives the smallest.
 - **$\min_\lambda$** - the optimization that turns a family of loose bounds into the tightest one in the family.
 
-For a sum $S_n=X_1+\dots+X_n$ of independent variables the MGF *factorizes*, $E[e^{\lambda S_n}]=\prod_i E[e^{\lambda X_i}]$, so the bound becomes $e^{-\lambda a}\prod_i M_i(\lambda)$ - and the exponent grows linearly in $n$. That is where **exponential decay in $n$** comes from. For $S\sim\text{Binomial}(n,p)$ the optimization can be done in closed form and the answer is a KL divergence (Chapter 21):
+For a sum $S_n=X_1+\dots+X_n$ of independent variables the MGF *factorizes*, $E[e^{\lambda S_n}]=\prod_i E[e^{\lambda X_i}]$, so the bound becomes $e^{-\lambda a}\prod_i M_i(\lambda)$ - and the exponent grows linearly in $n$. That is where **exponential decay in $n$** comes from. This exponential-moment method is due to Chernoff [2]. For $S\sim\text{Binomial}(n,p)$ the optimization can be done in closed form and the answer is a KL divergence (Chapter 21) [2, 3]:
 
 $$P\big(\bar X_n \ge q\big) \;\le\; \exp\!\big(-n\,D_{KL}(q\,\|\,p)\big), \qquad D_{KL}(q\|p)=q\ln\tfrac{q}{p}+(1-q)\ln\tfrac{1-q}{1-p}.$$
 
@@ -61,7 +61,7 @@ $$P\big(\bar X_n \ge q\big) \;\le\; \exp\!\big(-n\,D_{KL}(q\,\|\,p)\big), \qquad
 
 ## Rung 4 - Hoeffding's inequality: just boundedness
 
-Chernoff needs the exact MGF. Hoeffding's lemma shows that if each $X_i\in[a_i,b_i]$, then $E[e^{\lambda(X_i-\mu_i)}]\le e^{\lambda^2(b_i-a_i)^2/8}$, and optimizing $\lambda$ yields, for the mean of $n$ independent variables in $[0,1]$:
+Chernoff needs the exact MGF. Hoeffding's lemma [3] shows that if each $X_i\in[a_i,b_i]$, then $E[e^{\lambda(X_i-\mu_i)}]\le e^{\lambda^2(b_i-a_i)^2/8}$, and optimizing $\lambda$ yields, for the mean of $n$ independent variables in $[0,1]$:
 
 $$P\big(\bar X_n - \mu \ge t\big)\le e^{-2nt^2}, \qquad P\big(|\bar X_n-\mu|\ge t\big)\le 2e^{-2nt^2}.$$
 
@@ -71,7 +71,7 @@ $$P\big(\bar X_n - \mu \ge t\big)\le e^{-2nt^2}, \qquad P\big(|\bar X_n-\mu|\ge 
 - **$2nt^2$** - the exponent: doubling $n$ squares the failure probability; halving $t$ needs 4 times more data.
 - **The factor 2** - one tail for each direction, a union of two events.
 
-This is the workhorse formula of statistical learning. **Inverting it** gives a sample-size rule: to have $|\bar X_n-\mu|\le\varepsilon$ with probability at least $1-\delta$ you need
+This is the workhorse formula of statistical learning [3, 4]. **Inverting it** gives a sample-size rule: to have $|\bar X_n-\mu|\le\varepsilon$ with probability at least $1-\delta$ you need
 
 $$n \;\ge\; \frac{\ln(2/\delta)}{2\,\varepsilon^2}.$$
 
@@ -87,7 +87,7 @@ $$n \;\ge\; \frac{\ln(2/\delta)}{2\,\varepsilon^2}.$$
 
 ### Sub-Gaussian variables
 
-A variable is **sub-Gaussian with parameter $\sigma$** if $E[e^{\lambda(X-\mu)}]\le e^{\lambda^2\sigma^2/2}$ for all $\lambda$ - its MGF is no larger than a Normal's. Gaussians, bounded variables (Hoeffding's lemma, $\sigma=(b-a)/2$), and Rademacher $\pm1$ signs all qualify. The payoff is a clean Gaussian-looking tail *with a guarantee*:
+A variable is **sub-Gaussian with parameter $\sigma$** if $E[e^{\lambda(X-\mu)}]\le e^{\lambda^2\sigma^2/2}$ for all $\lambda$ - its MGF is no larger than a Normal's. Gaussians, bounded variables (Hoeffding's lemma, $\sigma=(b-a)/2$), and Rademacher $\pm1$ signs all qualify [5]. The payoff is a clean Gaussian-looking tail *with a guarantee*:
 
 $$P\big(S_n - E[S_n] \le -t\big) \;\le\; \exp\!\Big(-\frac{t^2}{2n\sigma^2}\Big).$$
 
@@ -98,7 +98,7 @@ $$P\big(S_n - E[S_n] \le -t\big) \;\le\; \exp\!\Big(-\frac{t^2}{2n\sigma^2}\Big)
 
 ### Bernstein's inequality: when the variance is tiny
 
-Hoeffding only sees the *range* $[a,b]$, not how spread out the data really are. If events are rare - a click rate of 1%, a default rate of 0.5%, a fraud rate - the range is 1 but the variance is $p(1-p)\approx p$, much smaller, and Hoeffding wastes that. **Bernstein's inequality** for independent, mean-zero terms with $|X_i|\le b$ and variance $\sigma^2$ each says
+Hoeffding only sees the *range* $[a,b]$, not how spread out the data really are. If events are rare - a click rate of 1%, a default rate of 0.5%, a fraud rate - the range is 1 but the variance is $p(1-p)\approx p$, much smaller, and Hoeffding wastes that. **Bernstein's inequality** [1] for independent, mean-zero terms with $|X_i|\le b$ and variance $\sigma^2$ each says
 
 $$P\big(S_n \ge t\big)\;\le\;\exp\!\Big(-\frac{t^2/2}{\,n\sigma^2 + bt/3\,}\Big).$$
 
@@ -126,7 +126,7 @@ $$\max_{h\in\mathcal H}\big|\hat R(h)-R(h)\big| \;\le\; \sqrt{\frac{\ln m + \ln(
 - **$\ln(2/\delta)$** - the usual confidence term.
 - **$\sqrt{\cdot/n}$** - the $1/\sqrt n$ rate that appears everywhere in statistics.
 
-This is the simplest **PAC-style (Probably Approximately Correct) bound**: with high probability, approximately correct. For infinite classes, $\ln m$ is replaced by a complexity measure such as VC dimension or Rademacher complexity, but the architecture of the argument - concentration for one model, union bound over the class - is identical. It also explains Chapter 22's warning in numbers: the more things you try against the same validation set, the larger $\ln m$ and the less you can trust the winner's score.
+This is the simplest **PAC-style (Probably Approximately Correct) bound**: with high probability, approximately correct [4]. For infinite classes, $\ln m$ is replaced by a complexity measure such as VC dimension or Rademacher complexity [4], but the architecture of the argument - concentration for one model, union bound over the class - is identical. It also explains Chapter 22's warning in numbers: the more things you try against the same validation set, the larger $\ln m$ and the less you can trust the winner's score.
 
 ## Concentration vs. the Central Limit Theorem
 
@@ -194,7 +194,7 @@ python book/code/ch40_concentration_inequalities.py
 
 - **Test-set sizing and benchmark claims**: the $\ln(2/\delta)/(2\varepsilon^2)$ rule tells you how many evaluation examples you need before a one-point accuracy difference means anything (Chapter 41 builds on exactly this).
 - **Generalization theory**: PAC and Rademacher bounds, the reason overfitting is controlled by model complexity relative to $n$, are concentration plus union bounds (Chapter 22).
-- **Reinforcement learning and bandits**: UCB algorithms pick the arm with the highest mean plus a Hoeffding-style confidence radius $\sqrt{\ln(1/\delta)/(2n_a)}$ - optimism in the face of uncertainty, quantified (Chapter 42 develops bandits in full).
+- **Reinforcement learning and bandits**: UCB algorithms pick the arm with the highest mean plus a Hoeffding-style confidence radius $\sqrt{\ln(1/\delta)/(2n_a)}$ [6] - optimism in the face of uncertainty, quantified (Chapter 42 develops bandits in full).
 - **Randomized algorithms and embeddings**: the Johnson-Lindenstrauss guarantee that random projections preserve distances, and sketching/hashing error bounds, are proven with Chernoff-type arguments.
 - **Hyperparameter search**: the $\ln m$ term quantifies the winner's curse of trying many configurations against one validation set.
 
@@ -252,3 +252,17 @@ The bound requires the variables to be **bounded within the assumed range** and 
 ## What's next
 
 Chapter 41, **Evaluating Models and LLMs Statistically**, puts these bounds to work on the question every practitioner faces: given a benchmark score, how much can you trust it, and is model A really better than model B? You will turn the $1/\sqrt n$ rate into confidence intervals, paired tests, and sample-size plans for real evaluations.
+
+## References
+
+[1] Boucheron, S., Lugosi, G., Massart, P. (2013). *Concentration Inequalities: A Nonasymptotic Theory of Independence*. Oxford University Press. ISBN 978-0-19-953525-5. <https://doi.org/10.1093/acprof:oso/9780199535255.001.0001>
+
+[2] Chernoff, H. (1952). A Measure of Asymptotic Efficiency for Tests of a Hypothesis Based on the Sum of Observations. *The Annals of Mathematical Statistics*, 23(4), 493-507. <https://doi.org/10.1214/aoms/1177729330>
+
+[3] Hoeffding, W. (1963). Probability Inequalities for Sums of Bounded Random Variables. *Journal of the American Statistical Association*, 58(301), 13-30. <https://doi.org/10.1080/01621459.1963.10500830>
+
+[4] Shalev-Shwartz, S., Ben-David, S. (2014). *Understanding Machine Learning: From Theory to Algorithms*. Cambridge University Press. ISBN 978-1-107-05713-5. <https://doi.org/10.1017/CBO9781107298019>
+
+[5] Vershynin, R. (2018). *High-Dimensional Probability: An Introduction with Applications in Data Science*. Cambridge University Press. ISBN 978-1-108-41519-4. <https://doi.org/10.1017/9781108231596>
+
+[6] Auer, P., Cesa-Bianchi, N., Fischer, P. (2002). Finite-time Analysis of the Multiarmed Bandit Problem. *Machine Learning*, 47(2-3), 235-256. <https://doi.org/10.1023/A:1013689704352>

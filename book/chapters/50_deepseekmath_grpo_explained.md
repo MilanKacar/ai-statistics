@@ -24,14 +24,14 @@ The class-average story gets the main point right: the baseline comes from sibli
 
 ## The backstory
 
-Chapter 38 described the classic recipe: train a reward model (Chapter 37), then run PPO (Chapter 30) with a KL leash to a reference model (Chapter 21). PPO is an actor-critic method. Besides the policy, it trains a **value function** that estimates, for each token position, how much reward is still to come. That value function is used as a baseline to reduce variance (Chapter 7 and Chapter 30).
+Chapter 38 described the classic recipe: train a reward model (Chapter 37), then run PPO (Chapter 30) with a KL leash to a reference model (Chapter 21). PPO [1] is an actor-critic method. Besides the policy, it trains a **value function** that estimates, for each token position, how much reward is still to come. That value function is used as a baseline to reduce variance (Chapter 7 and Chapter 30).
 
-The DeepSeekMath paper (arXiv 2402.03300, DeepSeek-AI and collaborators) names two concrete pains with that setup:
+The DeepSeekMath paper [2] (arXiv 2402.03300, DeepSeek-AI and collaborators) names two concrete pains with that setup:
 
 - The value function is "typically another model of comparable size as the policy model", so it adds "a substantial memory and computational burden".
 - In the language-model setting "usually only the last token is assigned a reward score by the reward model", which "may complicate the training of a value function that is accurate at each token".
 
-The paper's main story is a 7B model for mathematics: continued pre-training of DeepSeek-Coder-Base-v1.5 7B on 120B math-related tokens from Common Crawl plus natural language and code data, followed by instruction tuning and then RL. The abstract credits the model's math ability to two things: the data pipeline and GRPO. This chapter is only about the second one. In the paper's RL experiments (Section 4.2), the RL stage starts from DeepSeekMath-Instruct 7B and trains on roughly 144K chain-of-thought-format questions related to GSM8K and MATH. The paper reports 88.2% on GSM8K and 51.7% on MATH for the resulting DeepSeekMath-RL 7B using chain-of-thought reasoning.
+The paper's main story is a 7B model for mathematics: continued pre-training of DeepSeek-Coder-Base-v1.5 7B for 500B tokens, of which 56% come from a 120B-token math corpus mined from Common Crawl (the rest is arXiv, code and natural language), followed by instruction tuning and then RL [2]. The abstract credits the model's math ability to two things: the data pipeline and GRPO. This chapter is only about the second one. In the paper's RL experiments (Section 4.2), the RL stage starts from DeepSeekMath-Instruct 7B and trains on roughly 144K chain-of-thought-format questions related to GSM8K and MATH. The paper reports 88.2% on GSM8K and 51.7% on MATH for the resulting DeepSeekMath-RL 7B using chain-of-thought reasoning [2].
 
 Chapter 39 explains why verifiable rewards are special. GRPO is the algorithm that made that recipe cheap, and Chapter 51 shows how it was reused at scale for DeepSeek-R1.
 
@@ -53,7 +53,7 @@ question q
    +--> PPO-style clipped update, plus a KL rubber band to a reference model
 ```
 
-The paper notes this fits how reward models are trained anyway: they learn from comparisons between outputs for the same question, so a "better than its siblings" signal "aligns well with the comparative nature of reward models".
+The paper notes this fits how reward models are trained anyway [2]: they learn from comparisons between outputs for the same question, so a "better than its siblings" signal "aligns well with the comparative nature of reward models".
 
 Note what disappears: the critic network, and with it its optimizer states, its memory, and its training loss. Note what stays: sampling, the importance-ratio clipping, and a KL term.
 
@@ -64,7 +64,7 @@ Note what disappears: the critic network, and with it its optimizer states, its 
 ### Walking through the diagram, layer by layer
 
 1. **Question q.** One prompt is drawn from the training set. It is the only input from outside the loop; everything below happens to this one question's group.
-2. **Old policy sampling.** The policy as it was at the start of the step writes $G$ complete answers. These are the "siblings". In the DeepSeekMath-RL experiments the paper used $G=64$ and a maximum length of 1024 tokens, so one question can cost up to $64\times1024=65{,}536$ generated tokens (my multiplication). The output goes to the verifier (whole answers) and, later, to the ratio (token probabilities).
+2. **Old policy sampling.** The policy as it was at the start of the step writes $G$ complete answers. These are the "siblings". In the DeepSeekMath-RL experiments the paper used $G=64$ and a maximum length of 1024 tokens [2], so one question can cost up to $64\times1024=65{,}536$ generated tokens (my multiplication). The output goes to the verifier (whole answers) and, later, to the ratio (token probabilities).
 3. **The G outputs.** We keep each answer together with its token log-probabilities under the old policy. They are the raw material for both the reward and the gradient.
 4. **Verifier or reward model.** One number per whole answer. In DeepSeekMath this was a trained reward model; with a checker it is simply 1 or 0. This is the only place where "what is good" enters the algorithm.
 5. **Rewards.** A vector of $G$ numbers such as $(1,0,0,1)$.
@@ -86,7 +86,7 @@ Read the two columns top to bottom. Both sample and score. They differ from row 
 
 **In numbers (real-world cost).** Take a 7B-parameter policy (the size of DeepSeekMath). A critic "of comparable size" adds roughly $7\times10^9$ parameters. At 2 bytes per parameter that is $14$ GB of weights, and fp32 Adam moments (8 bytes per parameter) add another $56$ GB, about $70$ GB for the critic alone. These byte counts are my arithmetic under stated assumptions, not figures from the paper. In exchange GRPO samples $G=64$ answers per question instead of one: more generation, but no second model to store or train.
 
-**In numbers (what GAE does).** Standard GAE is $A_t=\sum_{k\ge0}(\gamma\lambda)^k\delta_{t+k}$ with $\delta_t=r_t+\gamma V_{t+1}-V_t$ (the paper only cites it). Toy: 3 tokens, critic values $V=(0.4,0.5,0.7)$, no reward until the last token, which gets $1$, $\gamma=1$. Then $\delta=(0.1,0.2,0.3)$. With $\lambda=1$: $A=(0.6,0.5,0.3)$. With $\lambda=0.95$: $A=(0.561,0.485,0.3)$. The advantage moves with $\lambda$; the R1 paper notes PPO is "highly sensitive" to this coefficient (Chapter 51). GRPO has no such knob.
+**In numbers (what GAE does).** Standard GAE [3] is $A_t=\sum_{k\ge0}(\gamma\lambda)^k\delta_{t+k}$ with $\delta_t=r_t+\gamma V_{t+1}-V_t$ (the DeepSeekMath paper only cites it). Toy: 3 tokens, critic values $V=(0.4,0.5,0.7)$, no reward until the last token, which gets $1$, $\gamma=1$. Then $\delta=(0.1,0.2,0.3)$. With $\lambda=1$: $A=(0.6,0.5,0.3)$. With $\lambda=0.95$: $A=(0.561,0.485,0.3)$. The advantage moves with $\lambda$; the R1 paper notes PPO is "highly sensitive" to this coefficient [4] (Chapter 51). GRPO has no such knob.
 
 ## The math, simplified
 
@@ -104,14 +104,14 @@ $$
 - $q$ is a question and $o$ is the output (answer) sampled from the old policy $\pi_{\theta_{old}}$; $o_t$ is its $t$-th token and $o_{<t}$ the tokens before it.
 - The ratio $\pi_\theta/\pi_{\theta_{old}}$ says "how much more (or less) likely is this token under the model I am updating than under the model that generated it". It is the importance weight of Chapter 30.
 - $A_t$ is the advantage. In PPO it comes from Generalized Advantage Estimation (GAE), which needs the rewards and a learned value function $V_\psi$. This is the expensive part.
-- $\text{clip}(\cdot, 1-\varepsilon, 1+\varepsilon)$ stops the ratio from moving too far; the $\min$ keeps the pessimistic one of the clipped and unclipped terms. Remove the clip and a single lucky sample can drag the policy far away.
+- $\text{clip}(\cdot, 1-\varepsilon, 1+\varepsilon)$ stops the ratio from moving too far [1]; the $\min$ keeps the pessimistic one of the clipped and unclipped terms. Remove the clip and a single lucky sample can drag the policy far away.
 - $\frac{1}{|o|}\sum_t$ averages over tokens, so each answer is length-normalised.
 
 **In numbers.** A 3-token answer with ratios $\rho=(1.1,0.9,1.5)$, advantage $A_t=0.5$ for all tokens and $\varepsilon=0.2$. Token 1: $\min(0.55,\,1.1\times0.5)=0.55$. Token 2: $\min(0.45,\,0.9\times0.5)=0.45$ (0.9 is inside $[0.8,1.2]$ so nothing is clipped). Token 3: $\min(0.75,\,1.2\times0.5)=0.6$ (clipped). Average: $(0.55+0.45+0.6)/3=0.5333$. The jump to $\rho=1.5$ earned only $0.6$ instead of $0.75$: the clip caps the reward for moving too far.
 
-In PPO the KL leash lives in the reward (Equation 2 of the paper): a per-token penalty $r_t = r_\varphi(q,o_{\le t}) - \beta\log\frac{\pi_\theta(o_t|q,o_{<t})}{\pi_{ref}(o_t|q,o_{<t})}$, where $\pi_{ref}$ is usually the initial SFT model and $\beta$ the penalty coefficient.
+In PPO the KL leash lives in the reward (Equation 2 of [2]): a per-token penalty $r_t = r_\varphi(q,o_{\le t}) - \beta\log\frac{\pi_\theta(o_t|q,o_{<t})}{\pi_{ref}(o_t|q,o_{<t})}$, where $\pi_{ref}$ is usually the initial SFT model and $\beta$ the penalty coefficient.
 
-**In numbers.** With $\beta=0.04$ and a token whose log-ratio $\log(\pi_\theta/\pi_{ref})$ is $0.1$ (the policy is about 10.5 percent more likely than the reference to emit it), the penalty subtracted from that token's reward is $0.04\times0.1=0.004$. Because PPO subtracts it at every token, a 1000-token answer whose tokens all drift by that amount loses $4.0$ in total reward, which is why the paper notes PPO's approach "may implicitly penalize the length of the response" (Appendix A.3 of the R1 paper, Chapter 51).
+**In numbers.** With $\beta=0.04$ and a token whose log-ratio $\log(\pi_\theta/\pi_{ref})$ is $0.1$ (the policy is about 10.5 percent more likely than the reference to emit it), the penalty subtracted from that token's reward is $0.04\times0.1=0.004$. Because PPO subtracts it at every token, a 1000-token answer whose tokens all drift by that amount loses $4.0$ in total reward, which is why the paper notes PPO's approach "may implicitly penalize the length of the response" (Appendix A.3 of the R1 paper [4], Chapter 51).
 
 ### The GRPO objective (Equation 3)
 
@@ -141,7 +141,7 @@ $$
 
 **Reading it like a sentence:**
 - Write $\rho = \pi_{ref}/\pi_\theta$ for the token's probability ratio. The estimator is $\rho - \log\rho - 1$.
-- It is $0$ when $\rho=1$ (the two models agree on this token) and positive otherwise, because $\log\rho \le \rho-1$. The paper says it is "guaranteed to be positive" and cites Schulman (2020) for it being an unbiased estimator when the token is sampled from $\pi_\theta$. The script checks both numerically.
+- It is $0$ when $\rho=1$ (the two models agree on this token) and positive otherwise, because $\log\rho \le \rho-1$. The paper says it is "guaranteed to be positive" and cites Schulman (2020) [5] for it being an unbiased estimator when the token is sampled from $\pi_\theta$. The script checks both numerically.
 - It is evaluated only on the sampled token, so it costs nothing beyond the log-probabilities you already have.
 - It is not the plain $\log(\pi_\theta/\pi_{ref})$ that PPO-style penalties use. That quantity can be negative for individual samples; this one cannot.
 
@@ -172,7 +172,7 @@ $$
 - Every step gets its own normalised score.
 - The advantage of a token is the sum of the normalised scores of every step that ends at or after that token. Early tokens collect credit and blame from all later steps; late tokens only from the last ones.
 - This is the "reward-to-go" idea of Chapter 30 with a group baseline.
-- The paper's later experiments find that this step-aware variant (written GRPO+PS) did better than outcome supervision (GRPO+OS) in its 1.3B comparison in Figure 5. The paper reports this from a figure; the chapter does not quote values.
+- The paper's later experiments find that this step-aware variant (written GRPO+PS) did better than outcome supervision (GRPO+OS) in its 1.3B comparison in Figure 5 [2]. The paper reports this from a figure; the chapter does not quote values.
 
 ### The gradient coefficient (Equations 20-21, unified view)
 
@@ -192,7 +192,7 @@ $$
 
 ### Iterative RL (Section 4.1.4, Algorithm 1)
 
-The reward model can go stale as the policy improves. The paper's iterative GRPO generates new training data for the reward model from policy samples and keeps training it "using a replay mechanism that incorporates 10% of historical data", then resets the reference model to the current policy. Hyperparameters reported for DeepSeekMath-RL: policy learning rate 1e-6, KL coefficient 0.04, 64 sampled outputs per question, max length 1024, batch size 1024, with a single policy update after each exploration stage.
+The reward model can go stale as the policy improves. The paper's iterative GRPO generates new training data for the reward model from policy samples and keeps training it "using a replay mechanism that incorporates 10% of historical data" [2], then resets the reference model to the current policy. Hyperparameters reported for DeepSeekMath-RL: policy learning rate 1e-6, KL coefficient 0.04, 64 sampled outputs per question, max length 1024, batch size 1024, with a single policy update after each exploration stage.
 
 ## Derive it step by step
 
@@ -201,7 +201,7 @@ The reward model can go stale as the policy improves. The paper's iterative GRPO
 Chapter 30's policy gradient for one sampled answer is $\hat g = (r - b)\,\nabla_\theta\log\pi_\theta(o)$. We need $\mathbb{E}[b\,\nabla\log\pi_\theta(o)]=0$ when $b$ does not depend on the sampled $o$.
 
 1. Write the expectation as a sum over all possible answers: $\mathbb{E}_{o\sim\pi_\theta}[b\,\nabla\log\pi_\theta(o)]=\sum_o \pi_\theta(o)\,b\,\nabla\log\pi_\theta(o)$.
-2. Use $\nabla\log\pi=\nabla\pi/\pi$ (the log-derivative trick): $\pi_\theta(o)\nabla\log\pi_\theta(o)=\nabla\pi_\theta(o)$.
+2. Use $\nabla\log\pi=\nabla\pi/\pi$ (the log-derivative trick of REINFORCE [6]): $\pi_\theta(o)\nabla\log\pi_\theta(o)=\nabla\pi_\theta(o)$.
 3. So the sum is $b\sum_o\nabla\pi_\theta(o)$, pulling the constant $b$ out.
 4. Swap sum and gradient: $b\,\nabla\sum_o\pi_\theta(o)$.
 5. Probabilities sum to one, $\sum_o\pi_\theta(o)=1$, a constant, so its gradient is $0$. The whole term is $0\cdot b=0$. $\blacksquare$
@@ -283,12 +283,12 @@ Process supervision, three outputs with step rewards $[0.9,0.8,0.2]$, $[0.7,0.6]
 | Advantage | GAE from rewards and $V_\psi$, per token | normalised group reward, same value for every token (outcome) or step-sum (process) |
 | KL penalty | added to the reward at each token | added to the loss as a separate term, estimated by $\rho-\log\rho-1$ |
 | Extra memory / compute | critic parameters, its optimizer state and its training | none for the critic, but $G$ samples per question |
-| Reported behaviour | standard in RLHF (Ouyang et al., 2022) | "significantly reducing training resources"; used for DeepSeekMath-RL |
+| Reported behaviour | standard in RLHF [7] | "significantly reducing training resources"; used for DeepSeekMath-RL |
 
 What the paper reports empirically (always check the figures yourself):
-- DeepSeekMath-RL 7B improves over DeepSeekMath-Instruct 7B on all evaluation metrics, although RL used only GSM8K/MATH-style chain-of-thought data.
-- In the unified-paradigm study (Section 5.2.1; SFT, RFT, DPO, Online RFT, PPO, GRPO compared as different data source / reward / gradient coefficient choices), online sampling beat offline sampling, and GRPO beat Online RFT.
-- Section 5.2.2, "Why RL works?": RL improved Maj@K but not Pass@K. The authors read this as RL making the output distribution more robust (boosting correct answers already within the model's top samples) rather than adding fundamental capability. This is a caution worth remembering when you read claims about "RL teaches reasoning".
+- DeepSeekMath-RL 7B improves over DeepSeekMath-Instruct 7B on all evaluation metrics [2], although RL used only GSM8K/MATH-style chain-of-thought data.
+- In the unified-paradigm study (Section 5.2.1; SFT, RFT, DPO, Online RFT, PPO, GRPO compared as different data source / reward / gradient coefficient choices), online sampling beat offline sampling, and GRPO beat Online RFT [2].
+- Section 5.2.2, "Why RL works?": RL improved Maj@K but not Pass@K [2]. The authors read this as RL making the output distribution more robust (boosting correct answers already within the model's top samples) rather than adding fundamental capability. This is a caution worth remembering when you read claims about "RL teaches reasoning".
 
 The cost is not free: sampling $G$ outputs per question is more generation work. The paper's claim is about the removed critic, not about total compute being small.
 
@@ -383,3 +383,19 @@ Equation numbers above follow the paper's main text (1, 3, 4) and its appendix (
 ## What's next
 
 Chapter 51 shows what DeepSeek-R1 did with this algorithm at scale: rule-based rewards, no human reasoning traces, and the multi-stage pipeline around it.
+
+## References
+
+[1] Schulman, J., Wolski, F., Dhariwal, P., Radford, A., Klimov, O. (2017). Proximal Policy Optimization Algorithms. arXiv preprint. <https://arxiv.org/abs/1707.06347>
+
+[2] Shao, Z., Wang, P., Zhu, Q., Xu, R., Song, J., Bi, X., et al. (2024). DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. arXiv preprint (v3, 27 April 2024). <https://arxiv.org/abs/2402.03300>
+
+[3] Schulman, J., Moritz, P., Levine, S., Jordan, M., Abbeel, P. (2016). High-Dimensional Continuous Control Using Generalized Advantage Estimation. *International Conference on Learning Representations (ICLR 2016)*. <https://arxiv.org/abs/1506.02438>
+
+[4] DeepSeek-AI, Guo, D., Yang, D., Zhang, H., Song, J., Wang, P., et al. (2025). DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning. arXiv preprint (v2, 4 January 2026). <https://arxiv.org/abs/2501.12948>
+
+[5] Schulman, J. (2020). Approximating KL Divergence. Blog post, 7 March 2020. <http://joschu.net/blog/kl-approx.html>
+
+[6] Williams, R. J. (1992). Simple statistical gradient-following algorithms for connectionist reinforcement learning. *Machine Learning*, 8(3-4), 229-256. <https://doi.org/10.1007/BF00992696>
+
+[7] Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C. L., Mishkin, P., et al. (2022). Training language models to follow instructions with human feedback. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. <https://arxiv.org/abs/2203.02155>

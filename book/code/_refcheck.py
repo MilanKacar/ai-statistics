@@ -66,6 +66,7 @@ def split_refs(text):
 
 
 def cited_numbers(body):
+    body = re.sub(r"<script\b.*?</script>", "", body, flags=re.S)
     body = re.sub(r"```.*?```", "", body, flags=re.S)
     body = re.sub(r"\$\$.*?\$\$", "", body, flags=re.S)
     body = re.sub(r"\$[^$\n]+?\$", "", body)

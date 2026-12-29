@@ -18,7 +18,7 @@ Suppose you pick one single candidate model (not searched for, just handed to yo
 
 ## VC dimension - measuring "how many different things a model could possibly fit"
 
-To make the "how large is your hypothesis space" idea mathematically precise, **Vladimir Vapnik and Alexey Chervonenkis** (working in the Soviet Union in the late 1960s-70s, hence "VC dimension") introduced a clever measuring stick: ask how many data points, in the worst case, a given model family can perfectly "shatter" - correctly classify *every possible labeling* of, regardless of how those labels happen to be assigned. A straight line in 2D, for instance, can correctly separate any labeling of 3 points (arranged generically) into two classes, no matter how those 3 points are labeled - but there exist arrangements of 4 points no single straight line can separate for *every* possible labeling (e.g., an XOR-like pattern, which is the classic textbook example of what a linear model fundamentally cannot do). So a 2D linear classifier's **VC dimension is 3** - a precise number capturing its "capacity," or how flexible/complex the model family fundamentally is, independent of any specific dataset.
+To make the "how large is your hypothesis space" idea mathematically precise, **Vladimir Vapnik and Alexey Chervonenkis** (working in the Soviet Union in the late 1960s-70s, hence "VC dimension") [1] introduced a clever measuring stick: ask how many data points, in the worst case, a given model family can perfectly "shatter" - correctly classify *every possible labeling* of, regardless of how those labels happen to be assigned. A straight line in 2D, for instance, can correctly separate any labeling of 3 points (arranged generically) into two classes, no matter how those 3 points are labeled - but there exist arrangements of 4 points no single straight line can separate for *every* possible labeling (e.g., an XOR-like pattern, which is the classic textbook example of what a linear model fundamentally cannot do). So a 2D linear classifier's **VC dimension is 3** (see Chapters 6 and 9 of [2]) - a precise number capturing its "capacity," or how flexible/complex the model family fundamentally is, independent of any specific dataset.
 
 ### Reconstructing it yourself - finding the specific 4-point arrangement that breaks a line
 
@@ -26,7 +26,7 @@ To make the "how large is your hypothesis space" idea mathematically precise, **
 
 ### Why VC dimension matters: it bounds the overfitting gap directly
 
-Vapnik and Chervonenkis proved a genuinely remarkable theorem: the gap between training error and true generalization error can be bounded (with high probability) by a formula involving **VC dimension** and **sample size**, roughly of the shape:
+Vapnik and Chervonenkis proved a genuinely remarkable theorem [1, 2]: the gap between training error and true generalization error can be bounded (with high probability) by a formula involving **VC dimension** and **sample size**, roughly of the shape:
 
 $$\text{generalization error} \le \text{training error} + O\left(\sqrt{\frac{\text{VC dimension}}{n}}\right)$$
 
@@ -34,11 +34,11 @@ You don't need the exact constants, but the *shape* of this bound tells you ever
 
 ## Why this matters, and also its real limitation, for deep learning specifically
 
-Classical VC-dimension bounds, applied literally to modern deep neural networks (which can have millions or billions of parameters - enormous nominal capacity), predict wildly pessimistic generalization gaps that don't match what's actually observed: huge neural networks routinely generalize far better in practice than classical VC theory would predict, a genuinely open and actively researched puzzle sometimes called the "generalization paradox" of deep learning. Current research explanations point to factors classical VC theory doesn't fully capture - properties of the specific optimization algorithm used (stochastic gradient descent appears to have an implicit bias toward "flatter," more robust solutions, even among many solutions that fit the training data equally well), properties of real-world data (which tends to have much lower effective complexity than a worst-case adversarial VC-dimension argument assumes), and other complexity measures beyond raw parameter count (like margin-based bounds, or measures of a trained network's effective, rather than nominal, capacity). This is one of the places in this book where I'll be honest that the field's theoretical understanding genuinely lags behind its practical success - a correct and useful thing to know, rather than something to paper over.
+Classical VC-dimension bounds, applied literally to modern deep neural networks (which can have millions or billions of parameters - enormous nominal capacity), predict wildly pessimistic generalization gaps that don't match what's actually observed: huge neural networks routinely generalize far better in practice than classical VC theory would predict [3], a genuinely open and actively researched puzzle sometimes called the "generalization paradox" of deep learning. Current research explanations point to factors classical VC theory doesn't fully capture - properties of the specific optimization algorithm used (stochastic gradient descent appears to have an implicit bias toward "flatter," more robust solutions, even among many solutions that fit the training data equally well), properties of real-world data (which tends to have much lower effective complexity than a worst-case adversarial VC-dimension argument assumes), and other complexity measures beyond raw parameter count (like margin-based bounds, or measures of a trained network's effective, rather than nominal, capacity). This is one of the places in this book where I'll be honest that the field's theoretical understanding genuinely lags behind its practical success - a correct and useful thing to know, rather than something to paper over.
 
 ## The backstory - Cold War statistics with no immediate audience
 
-Vapnik and Chervonenkis developed VC theory and the broader framework now called **statistical learning theory** largely in the 1960s-70s, working within the Soviet Union's cybernetics research institutes, with relatively limited direct contact with Western machine learning research at the time due to Cold War-era isolation. Their work remained comparatively obscure in the West for roughly two decades until Vapnik emigrated and began working at AT&T Bell Labs in the early 1990s - the very same lab, not coincidentally, where a cluster of researchers (including Vapnik) were simultaneously developing the **Support Vector Machine**, an algorithm whose entire theoretical justification leans directly on VC-dimension-style generalization guarantees, giving this once-obscure theoretical framework a concrete, practically successful algorithm to anchor itself to and finally bringing it into the mainstream of machine learning research through the 1990s and 2000s.
+Vapnik and Chervonenkis developed VC theory and the broader framework now called **statistical learning theory** largely in the 1960s-70s, working within the Soviet Union's cybernetics research institutes, with relatively limited direct contact with Western machine learning research at the time due to Cold War-era isolation. Their work remained comparatively obscure in the West for roughly two decades until Vapnik emigrated and began working at AT&T Bell Labs in the early 1990s - the very same lab, not coincidentally, where a cluster of researchers (including Vapnik) were simultaneously developing the **Support Vector Machine** [4], an algorithm whose entire theoretical justification leans directly on VC-dimension-style generalization guarantees, giving this once-obscure theoretical framework a concrete, practically successful algorithm to anchor itself to and finally bringing it into the mainstream of machine learning research through the 1990s and 2000s.
 
 ## Figures
 
@@ -60,7 +60,7 @@ python book/code/ch22_statistical_learning_theory.py
 
 - **Why deep learning's generalization is still an open research question**: this chapter's VC-dimension bounds, and where they fail to explain modern neural networks, is literally the subject of active, ongoing deep learning research.
 - **Guiding model capacity and regularization choices**: understanding the generalization-gap tradeoff is what justifies practical choices like early stopping, weight decay, and architecture size limits in real ML systems.
-- **Scaling laws as an empirical end-run around VC bounds**: because classical VC theory fails for huge transformers, AI labs instead fit regression curves to observed loss-vs-compute data (Kaplan 2020, Chinchilla 2022) - a practical, empirical substitute for the theoretical generalization guarantee this chapter shows VC dimension was supposed to provide.
+- **Scaling laws as an empirical end-run around VC bounds**: because classical VC theory fails for huge transformers, AI labs instead fit regression curves to observed loss-vs-compute data (Kaplan 2020 [5], Chinchilla 2022 [6]) - a practical, empirical substitute for the theoretical generalization guarantee this chapter shows VC dimension was supposed to provide.
 - **The pretraining-to-fine-tuning transfer question**: theories of generalization explain why a model trained on one distribution (pretraining) is even expected to transfer to another (downstream tasks), which is the statistical assumption underneath the whole modern "pretrain then fine-tune" paradigm for LLMs.
 
 **In everyday, non-AI life:**
@@ -113,7 +113,7 @@ VC dimension $= 1$. A single threshold can shatter 1 point trivially (place $t$ 
 </details>
 
 ### Exercise 3 - Why the double descent puzzles theorists
-Classical VC theory predicts monotonic degradation as capacity grows past the data size. Modern neural networks instead show "double descent": test error falls, rises near the interpolation threshold, then *falls again* as networks get much larger. Explain in conceptual terms why the classical bound cannot capture this, connecting to this chapter's discussion.
+Classical VC theory predicts monotonic degradation as capacity grows past the data size. Modern neural networks instead show "double descent" [7]: test error falls, rises near the interpolation threshold, then *falls again* as networks get much larger. Explain in conceptual terms why the classical bound cannot capture this, connecting to this chapter's discussion.
 
 <details><summary>Show solution</summary>
 
@@ -126,3 +126,19 @@ Empirically, the second descent comes from the inductive bias of stochastic grad
 ## What's next
 
 Chapter 23 looks at a different flavor of model: ones that explicitly assume your data was generated by a mixture of several hidden, unobserved subpopulations - **latent variable models** like Gaussian Mixture Models, and the general **Expectation-Maximization** algorithm used to fit them - directly extending the Multivariate Normal (Chapter 20) and MLE (Chapter 10) machinery you already have.
+
+## References
+
+[1] Vapnik, V. N., Chervonenkis, A. Ya. (1971). On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities. *Theory of Probability and Its Applications*, 16(2), 264-280. <https://doi.org/10.1137/1116025>
+
+[2] Shalev-Shwartz, S., Ben-David, S. (2014). *Understanding Machine Learning: From Theory to Algorithms*. Cambridge University Press. ISBN 978-1-107-05713-5. <https://www.cambridge.org/core/books/understanding-machine-learning/3059695661405D25673058E43C8BE2A6>
+
+[3] Zhang, C., Bengio, S., Hardt, M., Recht, B., Vinyals, O. (2017). Understanding Deep Learning Requires Rethinking Generalization. *International Conference on Learning Representations (ICLR 2017)*. <https://arxiv.org/abs/1611.03530>
+
+[4] Boser, B. E., Guyon, I. M., Vapnik, V. N. (1992). A Training Algorithm for Optimal Margin Classifiers. *Proceedings of the Fifth Annual Workshop on Computational Learning Theory (COLT '92)*, 144-152. ACM. <https://doi.org/10.1145/130385.130401>
+
+[5] Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Chess, B., Child, R., et al. (2020). Scaling Laws for Neural Language Models. arXiv preprint. <https://arxiv.org/abs/2001.08361>
+
+[6] Hoffmann, J., Borgeaud, S., Mensch, A., Buchatskaya, E., Cai, T., Rutherford, E., et al. (2022). Training Compute-Optimal Large Language Models. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. <https://arxiv.org/abs/2203.15556>
+
+[7] Belkin, M., Hsu, D., Ma, S., Mandal, S. (2019). Reconciling Modern Machine-Learning Practice and the Classical Bias-Variance Trade-Off. *Proceedings of the National Academy of Sciences*, 116(32), 15849-15854. <https://doi.org/10.1073/pnas.1903070116>

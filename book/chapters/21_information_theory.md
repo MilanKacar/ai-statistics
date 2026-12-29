@@ -8,7 +8,7 @@ This chapter answers a deceptively simple question: can you *measure* uncertaint
 
 ## Deriving "information content" from scratch - the thought process
 
-Claude Shannon's starting question (1948): if someone tells you an event happened, how much "information" did that message actually convey? Shannon reasoned about what properties a sensible measure of information should have, and derived the formula from those requirements rather than guessing it:
+Claude Shannon's starting question (1948) [1]: if someone tells you an event happened, how much "information" did that message actually convey? Shannon reasoned about what properties a sensible measure of information should have, and derived the formula from those requirements rather than guessing it:
 
 1. **A certain event should convey zero information.** If I tell you "the sun rose today," you've learned nothing new - $P=1$ should map to information $=0$.
 2. **A rarer event should convey more information than a common one.** Being told "you won the lottery" ($P$ tiny) is far more informative/surprising than "it's Tuesday" ($P$ large, if it's actually Tuesday). So information content should be a *decreasing* function of probability.
@@ -44,7 +44,7 @@ $$H(P, Q) = -\sum_x P(x)\log Q(x)$$
 
 $$H(P,Q) \ge H(P), \quad \text{with equality exactly when } Q = P$$
 
-This isn't just a definition - it's a provable mathematical fact (via a classical result called Gibbs' inequality, not reproduced here but worth knowing by name; the section just below actually proves it), and it has a deep practical consequence: **the absolute best possible cross-entropy loss your model can ever achieve is $H(P)$ itself - the data's own inherent entropy** - a model literally cannot do better than matching the true distribution exactly, because any mismatch between $Q$ and $P$ can only add surprise, never subtract it. This is exactly why a classification task with inherently ambiguous/noisy labels (irreducible uncertainty, echoing Chapter 16's $\sigma^2$ term) has a hard floor on achievable loss, no matter how good your model gets - a genuinely useful sanity-check concept when interpreting a stubbornly nonzero training loss.
+This isn't just a definition - it's a provable mathematical fact (via a classical result called Gibbs' inequality (Theorem 2.6.3 of [2]), not reproduced here but worth knowing by name; the section just below actually proves it), and it has a deep practical consequence: **the absolute best possible cross-entropy loss your model can ever achieve is $H(P)$ itself - the data's own inherent entropy** - a model literally cannot do better than matching the true distribution exactly, because any mismatch between $Q$ and $P$ can only add surprise, never subtract it. This is exactly why a classification task with inherently ambiguous/noisy labels (irreducible uncertainty, echoing Chapter 16's $\sigma^2$ term) has a hard floor on achievable loss, no matter how good your model gets - a genuinely useful sanity-check concept when interpreting a stubbornly nonzero training loss.
 
 ### Reconstructing it yourself - actually proving Gibbs' inequality
 
@@ -62,7 +62,7 @@ $$-D_{KL}(P\|Q) = \sum_x P(x)\log\frac{Q(x)}{P(x)} \le \sum_x P(x)\left(\frac{Q(
 
 $$D_{KL}(P \| Q) = H(P,Q) - H(P) = \sum_x P(x)\log\frac{P(x)}{Q(x)}$$
 
-**Intuition**: KL divergence strips away the *unavoidable* baseline uncertainty ($H(P)$, which no model can fix) and isolates exactly the *extra, avoidable* surprise caused specifically by $Q$ being a wrong/imperfect approximation of $P$. This makes it a natural measure of "distance" between two probability distributions - though it is **not a true mathematical distance** (it's not symmetric: $D_{KL}(P\|Q) \ne D_{KL}(Q\|P)$ in general, unlike, say, the ordinary distance between two points, which doesn't care which point you measure "from"). Minimizing cross-entropy loss during training and minimizing KL divergence are *equivalent* optimization problems whenever $P$ (the true data distribution) is treated as fixed - since $H(P,Q) = D_{KL}(P\|Q) + H(P)$ and $H(P)$ doesn't depend on your model's parameters at all, minimizing one minimizes the other identically; which name gets used in a given paper or textbook is mostly a matter of which framing (information-theoretic "divergence between distributions" vs. the data-point-level "negative log-likelihood") the author found more natural for their argument.
+**Intuition**: KL divergence [3] strips away the *unavoidable* baseline uncertainty ($H(P)$, which no model can fix) and isolates exactly the *extra, avoidable* surprise caused specifically by $Q$ being a wrong/imperfect approximation of $P$. This makes it a natural measure of "distance" between two probability distributions - though it is **not a true mathematical distance** (it's not symmetric: $D_{KL}(P\|Q) \ne D_{KL}(Q\|P)$ in general, unlike, say, the ordinary distance between two points, which doesn't care which point you measure "from"). Minimizing cross-entropy loss during training and minimizing KL divergence are *equivalent* optimization problems whenever $P$ (the true data distribution) is treated as fixed - since $H(P,Q) = D_{KL}(P\|Q) + H(P)$ and $H(P)$ doesn't depend on your model's parameters at all, minimizing one minimizes the other identically; which name gets used in a given paper or textbook is mostly a matter of which framing (information-theoretic "divergence between distributions" vs. the data-point-level "negative log-likelihood") the author found more natural for their argument.
 
 <div class="labcard">
 <div class="labkicker">Live - entropy of a coin, and cross-entropy / KL between two distributions</div>
@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function(){
     document.getElementById('ch21_entropy').textContent = entropyBernoulli(p).toFixed(4)+' bits';
     var plot = SL.makePlot(document.getElementById('ch21_canvas'), {l:50,r:20,t:10,b:30});
     var pts = []; for(var pp=0.001; pp<=0.999; pp+=0.004) pts.push([pp, entropyBernoulli(pp)]);
-    plot.setDomain([0,1],[0,1.05]); plot.clear(); plot.axes('P(heads)','entropy (bits)');
+    plot.setDomain([ 0,1 ],[0,1.05]); plot.clear(); plot.axes('P(heads)','entropy (bits)');
     plot.line(pts, SL.colors.accent3, 2.5);
     plot.vline(p, SL.colors.accent4);
   }
@@ -130,9 +130,9 @@ document.addEventListener('DOMContentLoaded', function(){
     document.getElementById('ch21_kl').textContent = KL.toFixed(4)+' nats';
 
     var plot = SL.makePlot(document.getElementById('ch21_bars'), {l:50,r:20,t:16,b:40});
-    plot.setDomain([0,3],[0,1.05]); plot.clear(); plot.axes('outcome','probability');
+    plot.setDomain([ 0,3 ],[0,1.05]); plot.clear(); plot.axes('outcome','probability');
     var ctx = plot.ctx;
-    [0,1,2].forEach(function(i){
+    [ 0,1,2 ].forEach(function(i){
       var xP = i+0.35, xQ = i+0.65;
       ctx.fillStyle = SL.colors.accent;
       var y0=plot.py(0), y1=plot.py(P[i]);
@@ -185,7 +185,7 @@ python book/code/ch21_information_theory.py
 
 **In everyday, non-AI life:**
 
-- **Data compression (zip files, JPEG, MP3)**: Shannon's original insight -- that the minimum bits needed to encode a message equals its entropy -- is the literal mathematical foundation every compression algorithm is built on.
+- **Data compression (zip files, JPEG, MP3)**: Shannon's original insight [1, 2] -- that the minimum bits needed to encode a message equals its entropy -- is the literal mathematical foundation every compression algorithm is built on.
 - **Morse code's letter frequencies**: common letters like "E" get short codes and rare letters like "Q" get long codes, a real pre-Shannon intuition for exactly the entropy-minimizing coding this chapter formalizes.
 
 ## Worked example - by hand, larger
@@ -262,3 +262,11 @@ Cross-entropy is differentiable and its gradient w.r.t. the model's logit scales
 ## What's next
 
 Chapter 22 asks a question this chapter's tools make precise: if a model perfectly matches its training data (zero training loss), what, mathematically, justifies any confidence at all that it will perform well on new data? This is **statistical learning theory**, and it formalizes the generalization question that's been circling since Chapter 15's overfitting demonstration.
+
+## References
+
+[1] Shannon, C. E. (1948). A Mathematical Theory of Communication. *The Bell System Technical Journal*, 27(3), 379-423 and 27(4), 623-656. <https://doi.org/10.1002/j.1538-7305.1948.tb01338.x>
+
+[2] Cover, T. M., Thomas, J. A. (2006). *Elements of Information Theory*, 2nd ed. Wiley-Interscience. ISBN 978-0-471-24195-9. <https://openlibrary.org/books/OL3424751M/Elements_of_information_theory>
+
+[3] Kullback, S., Leibler, R. A. (1951). On Information and Sufficiency. *The Annals of Mathematical Statistics*, 22(1), 79-86. <https://doi.org/10.1214/aoms/1177729694>

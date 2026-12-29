@@ -47,7 +47,7 @@ $$P(\text{positive} \mid \text{anchor}) = \frac{\exp(s_+/\tau)}{\exp(s_+/\tau) +
 - **the denominator** - the sum of the positive's weight and all negative weights, the total mass that normalizes the choice into a probability.
 - **$P(\text{positive} \mid \text{anchor})$** - the softmax probability the model currently assigns to the correct match among all $N$ candidates.
 
-Then take the negative log - this is **InfoNCE**, and it is *exactly* Chapter 21's cross-entropy loss applied to a categorical distribution over "which of these $N$ items is the match?":
+Then take the negative log - this is **InfoNCE**, the loss named and analysed in the Contrastive Predictive Coding paper [1], and it is *exactly* Chapter 21's cross-entropy loss applied to a categorical distribution over "which of these $N$ items is the match?":
 
 $$\mathcal{L}_{\text{InfoNCE}} = -\log\frac{\exp(s_+/\tau)}{\sum_{k=1}^{N}\exp(s_k/\tau)}$$
 
@@ -167,11 +167,11 @@ Take three unit embeddings in a 2-D space: anchor $\mathbf{a}=(1,0)$, positive $
 
 ### Why many negatives - and why batch size is everything
 
-Look again at the denominator: it sums over all $N-1$ negatives. With only a handful of negatives, the task is trivially easy - the model can separate the positive from a few random distractors without learning anything deep. With thousands of negatives in the denominator, the model must distinguish the positive from a vast crowd, which forces it to encode fine-grained, genuinely semantic structure. This is why SimCLR's headline finding was that *larger batch sizes dramatically improve representation quality*: more in-batch negatives means a harder, richer contrastive problem per step. It is also why techniques like a **memory bank** or **momentum queue** (as in MoCo) exist - to keep thousands of negatives available even when the GPU batch is small.
+Look again at the denominator: it sums over all $N-1$ negatives. With only a handful of negatives, the task is trivially easy - the model can separate the positive from a few random distractors without learning anything deep. With thousands of negatives in the denominator, the model must distinguish the positive from a vast crowd, which forces it to encode fine-grained, genuinely semantic structure. This is why SimCLR's headline finding was that *larger batch sizes dramatically improve representation quality* [2]: more in-batch negatives means a harder, richer contrastive problem per step. It is also why techniques like a **memory bank** or **momentum queue** (as in MoCo [3]) exist - to keep thousands of negatives available even when the GPU batch is small.
 
 ### A lower bound on mutual information
 
-Why is it called Info**NCE** - "Noise Contrastive Estimation"? Because the loss is a bound on how much the two views share. The mutual information (Chapter 21's entropy toolkit) between the anchor $x$ and its positive's context $c$ satisfies:
+Why is it called Info**NCE** - from "Noise Contrastive Estimation" [4]? Because the loss is a bound on how much the two views share. The mutual information (Chapter 21's entropy toolkit) between the anchor $x$ and its positive's context $c$ satisfies:
 
 $$I(x;c) \ge \log N - \mathcal{L}_{\text{InfoNCE}}$$
 
@@ -182,7 +182,7 @@ $$I(x;c) \ge \log N - \mathcal{L}_{\text{InfoNCE}}$$
 - **$\log N - \mathcal{L}_{\text{InfoNCE}}$** - the information actually guaranteed: start from the maximum $\log N$ and subtract the confusion the loss records.
 - **$\ge$** - the inequality guaranteeing this expression never exceeds the true mutual information, making the loss a certified lower bound to be tightened by minimizing it.
 
-Read it slowly. With $N$ candidates and a perfect classifier ($\mathcal{L}=0$), the bound gives $\log N$ - the maximum information you could possibly convey by picking one of $N$ things, which is exactly the entropy of a uniform choice over $N$ items (Chapter 21's $\log$ of the number of equally likely outcomes). If the model can always find the positive among $N$ negatives, the two views must share at least $\log N$ nats of information. If the loss is high, the views share less. So minimizing InfoNCE *maximizes a lower bound on the mutual information between the two augmented views* - the augmentations are the "channel," and contrastive learning squeezes maximum shared information through it. This is the deep reason the recipe works: it is information maximization in disguise.
+Read it slowly. With $N$ candidates and a perfect classifier ($\mathcal{L}=0$), the bound gives $\log N$ - the maximum information you could possibly convey by picking one of $N$ things, which is exactly the entropy of a uniform choice over $N$ items (Chapter 21's $\log$ of the number of equally likely outcomes). If the model can always find the positive among $N$ negatives, the two views must share at least $\log N$ nats of information. If the loss is high, the views share less. So minimizing InfoNCE *maximizes a lower bound on the mutual information between the two augmented views* (Section 2.3 and Appendix A.1 of [1]) - the augmentations are the "channel," and contrastive learning squeezes maximum shared information through it. This is the deep reason the recipe works: it is information maximization in disguise.
 
 ## Check your understanding
 
@@ -233,10 +233,10 @@ This is the flip side of the augmentations-are-inductive-bias claim: the model c
 
 **In AI / machine learning:**
 
-- **CLIP and zero-shot classification**: CLIP trains an image encoder and a text encoder with a symmetric InfoNCE objective, so a photo's embedding lands near the embedding of its caption. The result is a shared image-text space where you can classify an unseen image category just by embedding the category name as text and finding the nearest image concept -- no retraining required.
-- **Self-supervised pretraining**: SimCLR, MoCo, and BYOL learn image representations from unlabeled data with no hand-annotations at all, then fine-tune cheaply on small labeled datasets -- directly attacking the label bottleneck that Chapter 15's supervised models depend on.
+- **CLIP and zero-shot classification**: CLIP [5] trains an image encoder and a text encoder with a symmetric InfoNCE objective, so a photo's embedding lands near the embedding of its caption. The result is a shared image-text space where you can classify an unseen image category just by embedding the category name as text and finding the nearest image concept -- no retraining required.
+- **Self-supervised pretraining**: SimCLR [2], MoCo [3], and BYOL [6] learn image representations from unlabeled data with no hand-annotations at all, then fine-tune cheaply on small labeled datasets -- directly attacking the label bottleneck that Chapter 15's supervised models depend on.
 - **Retrieval and vector databases**: every "semantic search" or recommendation system is nearest-neighbor lookup in an embedding space this chapter's objective built, so cosine similarity and InfoNCE are the literal mathematical substrate of modern search infrastructure.
-- **Sentence embeddings and RAG**: models like Sentence-BERT use contrastive objectives to place semantically equivalent sentences near each other, which is what makes retrieval-augmented generation able to fetch the right passage for a query.
+- **Sentence embeddings and RAG**: models like Sentence-BERT [7] use contrastive objectives to place semantically equivalent sentences near each other, which is what makes retrieval-augmented generation able to fetch the right passage for a query.
 
 **In everyday, non-AI life:**
 
@@ -246,3 +246,19 @@ This is the flip side of the augmentations-are-inductive-bias claim: the model c
 ## What's next
 
 Chapter 33 asks the question contrastive learning carefully sidesteps: matching similar things and finding structure is not the same as knowing what *causes* what. Embeddings can tell you two variables co-occur, but not whether intervening on one would change the other - and that leap, from association to intervention, is exactly what **Causal Inference and Do-Calculus** formalizes.
+
+## References
+
+[1] van den Oord, A., Li, Y., Vinyals, O. (2018). Representation Learning with Contrastive Predictive Coding. *arXiv preprint*. <https://arxiv.org/abs/1807.03748>
+
+[2] Chen, T., Kornblith, S., Norouzi, M., Hinton, G. (2020). A Simple Framework for Contrastive Learning of Visual Representations. *Proceedings of the 37th International Conference on Machine Learning (ICML 2020)*. <https://arxiv.org/abs/2002.05709>
+
+[3] He, K., Fan, H., Wu, Y., Xie, S., Girshick, R. (2019). Momentum Contrast for Unsupervised Visual Representation Learning. *arXiv preprint* (published at CVPR 2020). <https://arxiv.org/abs/1911.05722>
+
+[4] Gutmann, M., Hyvarinen, A. (2010). Noise-contrastive estimation: A new estimation principle for unnormalized statistical models. *Proceedings of the Thirteenth International Conference on Artificial Intelligence and Statistics (AISTATS), PMLR 9:297-304*. <https://proceedings.mlr.press/v9/gutmann10a.html>
+
+[5] Radford, A., Kim, J. W., Hallacy, C., Ramesh, A., Goh, G., Agarwal, S., et al. (2021). Learning Transferable Visual Models From Natural Language Supervision. *Proceedings of the 38th International Conference on Machine Learning (ICML 2021)*. <https://arxiv.org/abs/2103.00020>
+
+[6] Grill, J.-B., Strub, F., Altche, F., Tallec, C., Richemond, P. H., Buchatskaya, E., et al. (2020). Bootstrap your own latent: A new approach to self-supervised learning. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/2006.07733>
+
+[7] Reimers, N., Gurevych, I. (2019). Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. *Proceedings of EMNLP-IJCNLP 2019*. <https://arxiv.org/abs/1908.10084>

@@ -25,11 +25,11 @@ The watch picture gets right that many speeds give you both fine and coarse dist
 
 ## The backstory
 
-Transformers (Chapter 29) treat their input as a set; without extra help "dog bites man" and "man bites dog" look identical. The original fix added a position vector to each token. The RoFormer paper (arXiv 2104.09864) reviews those *additive* approaches and proposes a *multiplicative* one: "In contrast to the additive nature of position embedding method adopted in the previous works ... our approach is multiplicative." Its stated goal is that the inner product of query and key should depend on position only through the relative offset.
+Transformers (Chapter 29) treat their input as a set; without extra help "dog bites man" and "man bites dog" look identical. The original fix added a position vector to each token. The RoFormer paper (arXiv 2104.09864 [1]) reviews those *additive* approaches and proposes a *multiplicative* one: "In contrast to the additive nature of position embedding method adopted in the previous works ... our approach is multiplicative." [1] Its stated goal is that the inner product of query and key should depend on position only through the relative offset [1].
 
-RoPE became the default position scheme of open models. The Position Interpolation paper (arXiv 2306.15595) starts from LLaMA, whose "inputs ... must be fewer than 2048 tokens", and points out that fine-tuning such a model on longer sequences adapts "very slowly": after more than 10,000 batches the effective window only moved from 2048 to 2560. They also state that directly extending RoPE gives perplexity "$>10^{3}$, comparable to untrained models".
+RoPE became the default position scheme of open models. The Position Interpolation paper (arXiv 2306.15595 [2]) starts from LLaMA, whose "inputs ... must be fewer than 2048 tokens", and points out that fine-tuning such a model on longer sequences adapts "very slowly": after more than 10,000 batches the effective window only moved from 2048 to 2560 [2]. They also state that directly extending RoPE gives perplexity "$>10^{3}$, comparable to untrained models" [2].
 
-The YaRN paper (arXiv 2309.00071) observes that position interpolation "stretches all RoPE dimensions equally", that this removes high-frequency information, and that earlier fine-tunes "were only able to achieve a scaling factor of roughly $s=8$ before the LLM's outputs starts to degrade". YaRN is the recipe that came out of this line of work, and it extended Llama 2 to 128k tokens.
+The YaRN paper (arXiv 2309.00071 [3]) observes that position interpolation "stretches all RoPE dimensions equally", that this removes high-frequency information, and that earlier fine-tunes "were only able to achieve a scaling factor of roughly $s=8$ before the LLM's outputs starts to degrade" [3]. YaRN is the recipe that came out of this line of work, and it extended Llama 2 to 128k tokens [3].
 
 ## The core idea in plain words
 
@@ -93,7 +93,7 @@ Second, how the three long-context repairs treat the pairs.
 
 ### RoPE in 2D and in $d$ dimensions
 
-The paper's two-dimensional solution (Equations 12-13) and general form (Equations 14-16), in the paper's notation:
+The paper's two-dimensional solution (Equations 12-13) and general form (Equations 14-16) [1], in the paper's notation:
 
 $$\begin{aligned}
 f_{\{q,k\}}(\mathbf x_m,m)&=\begin{pmatrix}\cos m\theta&-\sin m\theta\\ \sin m\theta&\cos m\theta\end{pmatrix}\mathbf W_{\{q,k\}}\mathbf x_m \qquad(d=2)\\[4pt]
@@ -105,7 +105,7 @@ where $\mathbf R^{d}_{\Theta,m}$ is block-diagonal with $d/2$ rotation blocks of
 **Reading it like a sentence:**
 
 - $\mathbf W_q\mathbf x_m$ is the ordinary query; RoPE then rotates it by an angle proportional to the position $m$.
-- A rotation does not change the length of a vector, so the size of every query and key is unchanged (the paper notes that $\mathbf R$ is orthogonal, "which ensures stability").
+- A rotation does not change the length of a vector, so the size of every query and key is unchanged (the paper notes that $\mathbf R$ is orthogonal, "which ensures stability" [1]).
 - $\theta_i$ decreases geometrically with $i$: fast clocks first, slow ones last. Without a spread of speeds you would encode only one scale of distance.
 - Shapes: $\mathbf x_m\in\mathbb R^{d_{\text{model}}}$, $\mathbf W\in\mathbb R^{d\times d_{\text{model}}}$, $\mathbf R^d_{\Theta,m}\in\mathbb R^{d\times d}$ and the product is in $\mathbb R^{d}$. In practice one never builds the $d\times d$ matrix; each pair is rotated with a cosine and a sine.
 
@@ -123,7 +123,7 @@ In the whole vector this is the paper's Equation 16: $\mathbf q_m^{\top}\mathbf 
 
 - Absolute positions $m,n$ appear separately only inside the rotations; after the product they merge into one number, $n-m$.
 - Remove the rotation (set $\theta=0$) and the score is the plain content match $\mathbf a^\top\mathbf b$ with no position.
-- Equivalent form used by the PI paper: with $h_j=(q_{2j}+iq_{2j+1})(k_{2j}-ik_{2j+1})$, the attention logit is $a(m-n)=\operatorname{Re}\big[\sum_j h_je^{i(m-n)\theta_j}\big]$, a sum of cosines and sines of the offset.
+- Equivalent form used by the PI paper [2]: with $h_j=(q_{2j}+iq_{2j+1})(k_{2j}-ik_{2j+1})$, the attention logit is $a(m-n)=\operatorname{Re}\big[\sum_j h_je^{i(m-n)\theta_j}\big]$, a sum of cosines and sines of the offset.
 - Shapes: each side is a 2-vector, the middle is $2\times2$, the result is one number per pair.
 
 **In numbers.** Toy ($d=4$): $\mathbf q=(1,0,1,0)$ and $\mathbf k=(1,1,0,1)$. At $(m,n)=(3,1)$: pair 0 gives $\cos2+\sin2=-0.4161+0.9093=0.4932$ (using $\mathbf a=(1,0)$, $\mathbf b=(1,1)$, gap $2\theta_0=2$), pair 1 gives $\sin0.02=0.0200$. Total $0.5132$. At $(5,3)$, $(10,8)$ and $(102,100)$ the total is the same $0.5132$ (the script prints 0.513149 each time), because the gap $n-m=-2$ is the same. Real scale ($d=128$): shifting both positions by $1$, $10$, $1000$ or $123{,}456$ changes the score by less than $4\times10^{-11}$, which is floating-point noise. In plain words: the model can use the sentence "the word two places back" without knowing where on the page it is.
@@ -138,14 +138,14 @@ $$\theta_i=b^{-2i/d},\quad b=10000,\qquad \lambda_i=\frac{2\pi}{\theta_i}=2\pi\,
 
 - $\lambda_i$ is how many tokens a pair needs for one full turn. Small $i$: tiny wavelength, big $i$: huge wavelength.
 - $r_i$ is how many full turns the pair makes while reading the trained window of $L$ tokens.
-- $b$ is the "base". A bigger base makes all but the first pair slower and spreads wavelengths over a wider range. Code Llama later used base 1,000,000 ("adjusted base frequency", according to the YaRN paper).
+- $b$ is the "base". A bigger base makes all but the first pair slower and spreads wavelengths over a wider range. Code Llama later used base 1,000,000 ("adjusted base frequency", according to the YaRN paper [3]).
 - Wavelengths grow geometrically: each step of $i$ multiplies $\lambda$ by $b^{2/d}$ (for $d=128$, $b^{2/128}=1.155$).
 
 **In numbers.** Toy ($d=8$, $b=10000$): $\theta=(1,\,0.1,\,0.01,\,0.001)$ and $\lambda=(6.3,\,62.8,\,628,\,6283)$ tokens. With $L=512$: $r=(81.5,\,8.15,\,0.815,\,0.0815)$. Real scale ($d=128$, $L=2048$): $\lambda_0=6.3$, $\lambda_{32}=628$, $\lambda_{63}=54{,}410$; 23 of 64 pairs have $\lambda>2048$ and 18 have $\lambda>4096$. In plain words: more than a third of the pairs never finish a lap during training.
 
 ### Why extrapolation fails
 
-The PI paper treats the score as a sum of $d/2$ waves: $a(s)=\operatorname{Re}\big[\sum_{j}h_je^{is\theta_j}\big]$ with $s$ the offset. During training only offsets $s\in[0,L]$ are seen. A sum of enough sines and cosines can fit any function on $[0,L]$ and do anything outside it. The paper plots a least-squares fit of random targets on $[0,2048]$: it stays within about $[-1,1]$ inside, and "out of this region it may goes beyond 8000".
+The PI paper [2] treats the score as a sum of $d/2$ waves: $a(s)=\operatorname{Re}\big[\sum_{j}h_je^{is\theta_j}\big]$ with $s$ the offset. During training only offsets $s\in[0,L]$ are seen. A sum of enough sines and cosines can fit any function on $[0,L]$ and do anything outside it. The paper plots a least-squares fit of random targets on $[0,2048]$: it stays within about $[-1,1]$ inside, and "out of this region it may goes beyond 8000" [2].
 
 **Reading it like a sentence:**
 
@@ -159,7 +159,7 @@ The PI paper treats the score as a sum of $d/2$ waves: $a(s)=\operatorname{Re}\b
 
 $$\mathbf f'(\mathbf x,m)=\mathbf f\!\left(\mathbf x,\ \frac{mL}{L'}\right),\qquad |a(s)-a_{\text{linear}}(s)|\le d\,\Big(\max_j|h_j|\Big)\frac{(s-s_1)(s_2-s)}{8\ln c}$$
 
-(paper's Equations 4 and 5; $c=10000$ is the base, $s_1,s_2$ consecutive trained offsets.)
+(paper's Equations 4 and 5 [2]; $c=10000$ is the base, $s_1,s_2$ consecutive trained offsets.)
 
 **Reading it like a sentence:**
 
@@ -170,18 +170,18 @@ $$\mathbf f'(\mathbf x,m)=\mathbf f\!\left(\mathbf x,\ \frac{mL}{L'}\right),\qqu
 
 **In numbers.** Toy: $L=4,L'=8$ gives scale $0.5$ and positions $0,1,\dots,7$ become $0,0.5,1,\dots,3.5$: the fastest pair now separates neighbours by $0.5$ rad instead of $1$ rad. Real scale: LLaMA with $L=2048$ stretched to $L'=32768$ has $s=16$; position 32000 becomes $2000$. The bound constant: $(s-s_1)(s_2-s)\le\frac14$ gives $\frac{1}{32\ln10000}=\frac{1}{294.73}$, so the extrapolation bound (at least $2d\max|h_j|$) over the interpolation bound ($d\max|h_j|/294.73$) is at least $2\cdot294.73\approx589$, which the paper rounds to "$\sim600\times$". In plain words: the proof says the interpolated numbers can differ from a straight line by about 1/295 of the worst case, while extrapolated ones have no such leash.
 
-The cost of the fine-tune: the paper reports that fine-tuning for up to 1000 steps was enough to reach context windows up to 32768 (from 2048) for LLaMA 7B to 65B models.
+The cost of the fine-tune: the paper reports that fine-tuning for up to 1000 steps was enough to reach context windows up to 32768 (from 2048) for LLaMA 7B to 65B models [2].
 
 ### NTK-aware interpolation
 
-Spread the stretch over the dimensions by changing the base instead of the positions (YaRN paper, Appendix A.2):
+Spread the stretch over the dimensions by changing the base instead of the positions (YaRN paper [3], Appendix A.2):
 
 $$b'=b\cdot s^{\frac{|D|}{|D|-2}},\qquad h(\theta_i)=b'^{\,-2i/|D|},\qquad s=\frac{L'}{L}.$$
 
 **Reading it like a sentence:**
 
 - $|D|$ is the head dimension (our $d$). A bigger base slows the slow pairs much more than the fast ones.
-- The design goal in the paper: "The lowest frequency needs to be scaled as much as linear positional scaling and the highest frequency to stay constant."
+- The design goal in the paper: "The lowest frequency needs to be scaled as much as linear positional scaling and the highest frequency to stay constant." [3]
 - Drop the $s^{|D|/(|D|-2)}$ factor and the base is unchanged, so nothing is stretched.
 
 **In numbers.** Toy ($d=8,s=4$): $b'=10000\cdot4^{8/6}=63{,}496$ and the lowest pair's $\theta$ falls from $0.001$ to $2.5\times10^{-4}$, i.e. divided by 4. Real scale ($d=128,s=16$): $b'=10000\cdot16^{128/126}\approx167{,}199$; the lowest $\theta$ is divided by $16$ and pair 0 is unchanged. In plain words: the fastest hand keeps ticking exactly as before while the slowest is slowed to a sixteenth.
@@ -194,13 +194,13 @@ h(\theta_i)&=\big(1-\gamma(r_i)\big)\frac{\theta_i}{s}+\gamma(r_i)\,\theta_i,\qq
 &\operatorname{softmax}\!\Big(\frac{\mathbf q_m^{\top}\mathbf k_n}{t\sqrt{|D|}}\Big),\qquad \sqrt{1/t}=0.1\ln s+1 .
 \end{aligned}$$
 
-(paper's Equations 11, 13, 14 and 15, with $g(m)=m$.)
+(paper's Equations 11, 13, 14 and 15 [3], with $g(m)=m$.)
 
 **Reading it like a sentence:**
 
 - $\gamma$ is a switch that slides from 0 to 1: pairs with few laps ($r<\alpha$) are fully interpolated ($\theta/s$), pairs with many laps ($r>\beta$) are left alone ($\theta$), and the pairs in between get a weighted average of the two.
-- The paper's reasoning: slow pairs carry absolute position, so large offsets are out of distribution and "should always be interpolated", whereas fast pairs "only encode relative position" and "it is important not to touch" them.
-- $\alpha=1$ and $\beta=32$ were found to work for the Llama family; they "should be tuned on a case-by-case basis".
+- The paper's reasoning: slow pairs carry absolute position, so large offsets are out of distribution and "should always be interpolated", whereas fast pairs "only encode relative position" and "it is important to not touch" them [3].
+- $\alpha=1$ and $\beta=32$ were found to work for the Llama family; they "should be tuned on a case-by-case basis" [3].
 - The temperature $t$ divides the logits; implementing it by scaling $\mathbf q$ and $\mathbf k$ by $\sqrt{1/t}$ each gives the same effect with no code change and no extra cost. The constant was found by fitting the lowest-perplexity value for several $s$ on LLaMA 7B-65B without fine-tuning and also works for Llama 2.
 - Remove the temperature and you have plain NTK-by-parts; remove the ramp (set $\gamma=0$) and you have PI.
 
@@ -218,7 +218,7 @@ h(\theta_i)&=\big(1-\gamma(r_i)\big)\frac{\theta_i}{s}+\gamma(r_i)\,\theta_i,\qq
 
 **Interpolation by hand** (original length $L=4$, new length $L'=8$, pair with $\theta=1$). Token 6 has angle $6$ rad without interpolation; with PI it sits at position $6\cdot4/8=3$, angle $3$ rad, a value that was already used in training (position 3). Tokens 6 and 7 differ by $0.5$ rad rather than $1$ rad.
 
-**Real-world cost/benefit** (our arithmetic from the paper's stated settings; "64k" read as 65,536). The YaRN $s=16$ fine-tune: 400 steps, global batch 64, sequences of 64k tokens, that is $400\cdot64\cdot65{,}536=1.68\times10^9$ tokens. Llama 2 was pretrained on $2.0\times10^{12}$ tokens (Llama 2 paper, Table 1), so the extension costs $0.084\%$ of the pretraining token budget. In plain words: you pay under a tenth of a percent of the original training to get a 32 times (4k to 128k) longer window. The $s=32$ model started from the $s=16$ checkpoint and trained only 200 more steps.
+**Real-world cost/benefit** (our arithmetic from the paper's stated settings; "64k" read as 65,536). The YaRN $s=16$ fine-tune: 400 steps, global batch 64, sequences of 64k tokens, that is $400\cdot64\cdot65{,}536=1.68\times10^9$ tokens. Llama 2 was pretrained on $2.0\times10^{12}$ tokens (Table 1 of [4]), so the extension costs $0.084\%$ of the pretraining token budget. In plain words: you pay under a tenth of a percent of the original training to get a 32 times (4k to 128k) longer window. The $s=32$ model started from the $s=16$ checkpoint and trained only 200 more steps.
 
 ## Derive it step by step
 
@@ -266,13 +266,13 @@ A model has head dimension 8, base 10000, trained window $L=1024$. You want $L'=
 | Method | What changes | Needs fine-tune? | Facts from the papers |
 |---|---|---|---|
 | Additive (sinusoidal / learned) positions | a position vector is added to the token | - | baseline that RoFormer contrasts with |
-| RoPE | $\mathbf q$ and $\mathbf k$ are rotated by position | trained from scratch | RoFormer BLEU 27.5 vs 27.3 for the Transformer baseline on WMT 2014 En-De |
-| Direct extrapolation | nothing | no | perplexity $>10^3$ beyond the trained window (PI paper) |
-| Position Interpolation | positions $\times L/L'$ | yes, up to 1000 steps | 2048 to 32768 on LLaMA 7B-65B; bound about 600x smaller than extrapolation |
+| RoPE | $\mathbf q$ and $\mathbf k$ are rotated by position | trained from scratch | RoFormer BLEU 27.5 vs 27.3 for the Transformer baseline on WMT 2014 En-De [1] |
+| Direct extrapolation | nothing | no | perplexity $>10^3$ beyond the trained window (PI paper [2]) |
+| Position Interpolation | positions $\times L/L'$ | yes, up to 1000 steps | 2048 to 32768 on LLaMA 7B-65B; bound about 600x smaller than extrapolation [2] |
 | NTK-aware | base $b\to b'$ | works without, worse when fine-tuned | some dimensions slightly extrapolated |
-| YaRN | NTK-by-parts + temperature | short fine-tune | 10x fewer tokens and 2.5x fewer steps than previous methods; Llama 2 7B/13B to 128k |
+| YaRN | NTK-by-parts + temperature | short fine-tune | 10x fewer tokens and 2.5x fewer steps than previous methods; Llama 2 7B/13B to 128k [3] |
 
-YaRN's Table 1 (Llama 2 7B, Proof-pile perplexity): the $s=16$ model scores $3.51$ at 8192 tokens, $2.99$ at 16384, $2.65$ at 32768 and $2.42$ at 65536, and above $10$ at 131072. The $s=32$ model scores $3.56,\,3.04,\,2.70,\,2.45$ and $2.37$ at 131072. In plain words: perplexity keeps dropping as the context grows up to the length the model was extended for, which is the sign that the model actually uses the extra context.
+YaRN's Table 1 [3] (Llama 2 7B, Proof-pile perplexity): the $s=16$ model scores $3.51$ at 8192 tokens, $2.99$ at 16384, $2.65$ at 32768 and $2.42$ at 65536, and above $10$ at 131072. The $s=32$ model scores $3.56,\,3.04,\,2.70,\,2.45$ and $2.37$ at 131072. In plain words: perplexity keeps dropping as the context grows up to the length the model was extended for, which is the sign that the model actually uses the extra context.
 
 ## Run it yourself
 
@@ -302,8 +302,8 @@ The script (numpy only, under a second) prints:
 
 - "RoPE adds a position vector." No, it multiplies (rotates); nothing is added to the token embedding.
 - "RoPE gives unlimited context because it is relative." The PI paper shows direct extrapolation fails badly, and YaRN explains why: slow pairs also carry absolute information.
-- "Position Interpolation needs no training." It makes training easy (up to 1000 steps in the PI paper) but does need it. The YaRN paper notes that "NTK-aware" scaling extends non-fine-tuned models much better than PI does, while fine-tuning with NTK-aware scaling gives inferior results to PI.
-- "YaRN changes the attention formula." Only through $\mathbf q,\mathbf k$ scaling in the rotary tables; the paper stresses zero overhead and compatibility with FlashAttention 2.
+- "Position Interpolation needs no training." It makes training easy (up to 1000 steps in the PI paper) but does need it. The YaRN paper [3] notes that "NTK-aware" scaling extends non-fine-tuned models much better than PI does, while fine-tuning with NTK-aware scaling gives inferior results to PI.
+- "YaRN changes the attention formula." Only through $\mathbf q,\mathbf k$ scaling in the rotary tables; the paper stresses zero overhead and compatibility with FlashAttention 2 [3].
 - "The numbers $\alpha=1,\beta=32$ and $0.1\ln s+1$ are universal." The paper fitted them to Llama models and says $\alpha,\beta$ should be tuned per model.
 
 ## Check your understanding
@@ -353,7 +353,7 @@ $\lambda=2\pi/0.003162=1987$; $r=4096/1987=2.06$; $\gamma=(2.06-1)/31=0.0343$. $
 - arXiv 2104.09864, "RoFormer: Enhanced Transformer with Rotary Position Embedding", Jianlin Su, Yu Lu, Shengfeng Pan, Ahmed Murtadha, Bo Wen, Yunfeng Liu (Zhuiyi Technology). First submitted 20 Apr 2021; text read here is v5 (8 Nov 2023). Used: Sections 3.1-3.4 (Equations 11-16 and the 2D derivation) and Table 1.
 - arXiv 2306.15595, "Extending Context Window of Large Language Models via Position Interpolation", Shouyuan Chen, Sherman Wong, Liangjian Chen, Yuandong Tian (Meta). First submitted 27 Jun 2023; text read is v2 (28 Jun 2023). Used: Sections 1, 2.1-2.3 (Equations 1-8, Theorem 2.1) and Appendix C code.
 - arXiv 2309.00071, "YaRN: Efficient Context Window Extension of Large Language Models", Bowen Peng, Jeffrey Quesnelle, Honglu Fan, Enrico Shippole (Nous Research, EleutherAI, University of Geneva). First submitted 31 Aug 2023; text read is v3 (6 Feb 2026 as shown on the page). Used: Sections 2-3 (Equations 5-15), 4.1, Table 1, Appendix A.1-A.2.
-- Llama 2 paper (arXiv 2307.09288), Table 1, only for the pretraining token count ($2.0$T) used in the cost example.
+- Llama 2 paper (arXiv 2307.09288 [4]), Table 1, only for the pretraining token count ($2.0$T) used in the cost example.
 
 Reading order: PI paper Figures 1-2 first (the picture of extrapolation vs interpolation), then RoFormer Sections 3.1-3.2, then YaRN Sections 3.1-3.3.
 
@@ -362,3 +362,13 @@ Reading order: PI paper Figures 1-2 first (the picture of extrapolation vs inter
 ## What's next
 
 Chapter 62 covers the memory side of long context: the KV cache that grows with every token and how GQA and PagedAttention fit it into GPU memory. Chapter 52 shows how Multi-head Latent Attention handles RoPE with a decoupled key. Chapter 54 explains the FlashAttention kernels that long-context models rely on.
+
+## References
+
+[1] Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., Liu, Y. (2024). RoFormer: Enhanced Transformer with Rotary Position Embedding. *Neurocomputing* 568, 127063. arXiv:2104.09864 (v5 read). <https://arxiv.org/abs/2104.09864>
+
+[2] Chen, S., Wong, S., Chen, L., Tian, Y. (2023). Extending Context Window of Large Language Models via Position Interpolation. arXiv preprint arXiv:2306.15595. <https://arxiv.org/abs/2306.15595>
+
+[3] Peng, B., Quesnelle, J., Fan, H., Shippole, E. (2024). YaRN: Efficient Context Window Extension of Large Language Models. *The Twelfth International Conference on Learning Representations (ICLR 2024)*. arXiv:2309.00071. <https://arxiv.org/abs/2309.00071>
+
+[4] Touvron, H., Martin, L., Stone, K., Albert, P., Almahairi, A., Babaei, Y., et al. (2023). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv preprint arXiv:2307.09288. <https://arxiv.org/abs/2307.09288>

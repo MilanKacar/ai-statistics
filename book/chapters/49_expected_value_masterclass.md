@@ -39,7 +39,7 @@ $$V_2=\frac{4+5+6+3\times3.5}{6}=\frac{17}4=4.25,\qquad V_3=\frac{5+6+4\times4.2
 **Reading it piece by piece:**
 - **$\max(X,V_{k-1})$** - after seeing roll $X$ you either keep it or throw it away and get the continuation value.
 - **Threshold rule** - with two rolls left keep a first roll of $4,5,6$ (it beats $V_1=3.5$); with three left keep only $5$ or $6$ (they beat $V_2=4.25$).
-- **Dynamic programming** - the same idea prices American options and the secretary problem.
+- **Dynamic programming** - the same idea prices American options [1] and solves the secretary problem [2].
 
 ### 4. Indifference pricing for market making
 
@@ -47,11 +47,11 @@ A market maker quotes a bid and ask around fair value $F$. A **customer who is i
 
 The script gives $g(0)=1.5$, $g(0.8)=0.8$, $g(1)=0.6667$, $g(2)=0.1667$ and $g(2.5)=0$.
 
-Uninformed customers trade at random, so on average each pays the market maker the half-spread $s$, and the market maker breaks even when $(1-\mu)s=\mu\,g(s)$. For $\mu=\tfrac12$ the equation is $s=g(s)$, solved by $s=0.8$ exactly; for $\mu=\tfrac14$ it is $s\approx0.375$. The more informed the flow, the wider the quote - the Glosten-Milgrom logic of Chapter 48 in dice form.
+Uninformed customers trade at random, so on average each pays the market maker the half-spread $s$, and the market maker breaks even when $(1-\mu)s=\mu\,g(s)$. For $\mu=\tfrac12$ the equation is $s=g(s)$, solved by $s=0.8$ exactly; for $\mu=\tfrac14$ it is $s\approx0.375$. The more informed the flow, the wider the quote - the Glosten-Milgrom logic [3] of Chapter 48 in dice form.
 
 ### 5. The expected value of information
 
-Value of a signal = (best expected payoff **with** the signal) $-$ (best expected payoff **without** it). *Example:* you receive $X-3$ for a die roll $X$ but may decline (payoff $0$). Without looking, $\mathbb E[X-3]=0.5>0$, so you play and earn $0.5$. If you may peek at the roll first, you play only when it is positive:
+The value of information in a decision problem was formalised by Howard [4]. Value of a signal = (best expected payoff **with** the signal) $-$ (best expected payoff **without** it). *Example:* you receive $X-3$ for a die roll $X$ but may decline (payoff $0$). Without looking, $\mathbb E[X-3]=0.5>0$, so you play and earn $0.5$. If you may peek at the roll first, you play only when it is positive:
 
 $$\mathbb E[\max(X-3,0)]=\frac{1+2+3}6=1 \;\Longrightarrow\; \text{value of peeking}=1-0.5=0.5 .$$
 
@@ -67,7 +67,7 @@ An edge is only visible against noise: after $n$ bets the mean profit is $0.01n$
 
 ### 7. Kelly versus maximising expected value
 
-Maximising $\mathbb E[\text{wealth}]$ says "bet everything on any positive edge"; maximising $\mathbb E[\log\text{wealth}]$ says "bet the Kelly fraction". For an even-money bet with win probability $p$:
+Maximising $\mathbb E[\text{wealth}]$ says "bet everything on any positive edge"; maximising $\mathbb E[\log\text{wealth}]$ says "bet the Kelly fraction" [5, 6]. For an even-money bet with win probability $p$:
 
 $$g(f)=p\ln(1+f)+(1-p)\ln(1-f),\qquad g'(f)=0\;\Longrightarrow\; f^*=2p-1 .$$
 
@@ -82,7 +82,7 @@ With $p=0.6$ the growth rates are $0.0150$ ($f=0.1$), **$0.0201$** ($f=0.2$), $0
 
 ### 8. St. Petersburg and utility
 
-A fair coin is flipped until the first head; if it falls on flip $n$ you receive $2^n$. Each term contributes $2^{-n}2^n=1$, so $\mathbb E=\infty$. But nobody pays much, for two reasons. First, a payer's bankroll is finite: if the bank can pay at most $2^k$, the expected value is only $k+1$ ($11$ for $2^{10}$, $21$ for about a million, $31$ for a billion). Second, with log utility:
+A fair coin is flipped until the first head; if it falls on flip $n$ you receive $2^n$ (the St. Petersburg game, analysed by Daniel Bernoulli [7]). Each term contributes $2^{-n}2^n=1$, so $\mathbb E=\infty$. But nobody pays much, for two reasons. First, a payer's bankroll is finite: if the bank can pay at most $2^k$, the expected value is only $k+1$ ($11$ for $2^{10}$, $21$ for about a million, $31$ for a billion). Second, with log utility:
 
 $$\sum_{n\ge1}2^{-n}\ln(2^n)=2\ln2=1.3863,\qquad\text{certainty equivalent}=e^{1.3863}=\$4 .$$
 
@@ -102,7 +102,7 @@ A limit order at the bid earns the half-spread if filled, but a fill is bad news
 
 $$\text{EV per fill}=0.5+(0.4-0.6)\times1=0.3\ \text{ticks}.$$
 
-Fills depend on queue position. If sell market orders arrive as Poisson with mean $5$ during your horizon and $k$ orders are ahead of you, then $P(\text{fill})=P(N\ge k+1)$:
+Fills depend on queue position [8]. If sell market orders arrive as Poisson with mean $5$ during your horizon and $k$ orders are ahead of you, then $P(\text{fill})=P(N\ge k+1)$:
 
 With $0$, $3$ and $9$ orders ahead the fill probabilities are $0.9933$, $0.7350$ and $0.0318$, so the EV per posted order is $0.298$, $0.221$ and $0.0095$ ticks.
 
@@ -118,15 +118,15 @@ so call $=$ put $=5$ (put-call parity at the money) and the straddle is worth $1
 
 ### 12. Sampling without replacement
 
-Means are unchanged by dependence, variances shrink by the **finite-population correction**. In five cards from a deck the number of hearts has
+Means are unchanged by dependence, variances shrink by the **finite-population correction** [9]. In five cards from a deck the number of hearts has
 
 $$\mathbb E=5\cdot\tfrac14=1.25,\qquad \operatorname{Var}=5\cdot\tfrac14\cdot\tfrac34\cdot\frac{52-5}{52-1}=0.8640 .$$
 
-A second classic: an urn has $r=5$ red and $5$ blue balls drawn without replacement; the expected position of the first red is $\frac{n+1}{r+1}=\frac{11}6=1.8333$ (the five reds cut the five blues into six exchangeable gaps; simulation $1.8332$).
+A second classic: an urn has $r=5$ red and $5$ blue balls drawn without replacement; the expected position of the first red is $\frac{n+1}{r+1}=\frac{11}6=1.8333$ [10] (the five reds cut the five blues into six exchangeable gaps; simulation $1.8332$).
 
 ### 13. The tower property and the law of total variance
 
-$\mathbb E[X]=\mathbb E[\mathbb E[X\mid Y]]$ lets you condition on whatever makes the inner problem trivial. Roll a die to get $N$, then flip $N$ fair coins; $H$ is the number of heads:
+$\mathbb E[X]=\mathbb E[\mathbb E[X\mid Y]]$ lets you condition on whatever makes the inner problem trivial [9]. Roll a die to get $N$, then flip $N$ fair coins; $H$ is the number of heads:
 
 $$\mathbb E[H]=\mathbb E\Big[\frac N2\Big]=1.75,\qquad \operatorname{Var}(H)=\underbrace{\mathbb E\Big[\frac N4\Big]}_{0.875}+\underbrace{\operatorname{Var}\Big(\frac N2\Big)}_{0.7292}=1.6042 .$$
 
@@ -138,11 +138,11 @@ Price states, then compare strategies. In a push-your-luck game you roll a die a
 
 The EV per turn is $6.874$ for $T=10$, $7.848$ for $15$, $8.125$ for $19$, **$8.142$ for $20$ and $21$**, and $7.997$ for $25$.
 
-The optimum is the famous "hold at $20$" rule (holding at $20$ or $21$ ties): at $t=20$, rolling again risks $20$ with probability $\frac16$ and gains an average of $4$ with probability $\frac56$, a net of $\frac{5\cdot4-20}{6}=0$. **Marginal analysis** - compare the gain and loss of *one more step* - finds the threshold without solving the whole DP.
+The optimum is the famous "hold at $20$" rule for this game, known as Pig [11] (holding at $20$ or $21$ ties): at $t=20$, rolling again risks $20$ with probability $\frac16$ and gains an average of $4$ with probability $\frac56$, a net of $\frac{5\cdot4-20}{6}=0$. **Marginal analysis** - compare the gain and loss of *one more step* - finds the threshold without solving the whole DP.
 
 ### 15. Risk-neutral versus real-world expectation
 
-Prices are not expectations under the real-world probability. One period: $S_0=100$ moves to $120$ or $90$, the risk-free rate is $5\%$, and a call with strike $100$ pays $20$ or $0$. The no-arbitrage price uses the **risk-neutral** probability $q$ that makes the stock itself fairly priced:
+Prices are not expectations under the real-world probability. One period: $S_0=100$ moves to $120$ or $90$, the risk-free rate is $5\%$, and a call with strike $100$ pays $20$ or $0$. The no-arbitrage price uses the **risk-neutral** probability $q$ that makes the stock itself fairly priced [12, 13]:
 
 $$q=\frac{(1+r)-d}{u-d}=\frac{1.05-0.9}{1.2-0.9}=0.5,\qquad C=\frac{q\cdot20+(1-q)\cdot0}{1.05}=9.5238 .$$
 
@@ -330,3 +330,31 @@ Count by difference: $2\cdot\frac{5\cdot1+4\cdot2+3\cdot3+2\cdot4+1\cdot5}{36}=\
 ## What's next
 
 You now have both the toolkit (Chapter 47) and the EV patterns. Combine them with game theory (Chapter 48) and keep drilling in the **[Probability Problem Bank](../problems.html)**: filter by "Market-Making and EV Games", use the hint ladder before looking at the answer, and say the pattern name out loud first.
+
+## References
+
+[1] Shreve, S. E. (2004). *Stochastic Calculus for Finance I: The Binomial Asset Pricing Model*. Springer Finance. Springer. <https://openlibrary.org/works/OL6037042W>
+
+[2] Ferguson, T. S. (1989). Who Solved the Secretary Problem? *Statistical Science*, 4(3), 282-289. <https://doi.org/10.1214/ss/1177012493>
+
+[3] Glosten, L. R., Milgrom, P. R. (1985). Bid, ask and transaction prices in a specialist market with heterogeneously informed traders. *Journal of Financial Economics*, 14(1), 71-100. <https://doi.org/10.1016/0304-405X(85)90044-3>
+
+[4] Howard, R. A. (1966). Information Value Theory. *IEEE Transactions on Systems Science and Cybernetics*, 2(1), 22-26. <https://doi.org/10.1109/TSSC.1966.300074>
+
+[5] Kelly, J. L. (1956). A New Interpretation of Information Rate. *Bell System Technical Journal*, 35(4), 917-926. <https://doi.org/10.1002/j.1538-7305.1956.tb03809.x>
+
+[6] Thorp, E. O. (2008). The Kelly criterion in blackjack, sports betting, and the stock market. In Zenios, S. A., Ziemba, W. T. (eds.), *Handbook of Asset and Liability Management, Volume 1*, pp. 385-428. North-Holland (Elsevier). <https://doi.org/10.1016/B978-044453248-0.50015-0>
+
+[7] Bernoulli, D. (1954). Exposition of a new theory on the measurement of risk (translated by L. Sommer from the 1738 Latin original). *Econometrica*, 22(1), 23-36. <https://doi.org/10.2307/1909829>
+
+[8] Cont, R., Stoikov, S., Talreja, R. (2010). A Stochastic Model for Order Book Dynamics. *Operations Research*, 58(3), 549-563. <https://doi.org/10.1287/opre.1090.0780>
+
+[9] Blitzstein, J. K., Hwang, J. (2019). *Introduction to Probability*, 2nd ed. Chapman and Hall/CRC (Taylor & Francis). <https://openlibrary.org/works/OL21641468W>
+
+[10] Mosteller, F. (1965). *Fifty Challenging Problems in Probability with Solutions*. Addison-Wesley (reprinted by Dover, 1987). <https://openlibrary.org/works/OL1248541W>
+
+[11] Neller, T. W., Presser, C. G. M. (2004). Optimal Play of the Dice Game Pig. *The UMAP Journal*, 25(1), 25-47. <https://cs.gettysburg.edu/projects/pig/piglinks.html>
+
+[12] Cox, J. C., Ross, S. A., Rubinstein, M. (1979). Option pricing: A simplified approach. *Journal of Financial Economics*, 7(3), 229-263. <https://doi.org/10.1016/0304-405X(79)90015-1>
+
+[13] Harrison, J. M., Kreps, D. M. (1979). Martingales and arbitrage in multiperiod securities markets. *Journal of Economic Theory*, 20(3), 381-408. <https://doi.org/10.1016/0022-0531(79)90043-7>

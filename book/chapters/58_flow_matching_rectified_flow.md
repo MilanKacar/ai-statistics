@@ -4,7 +4,7 @@
 
 Imagine a huge sandbox with a pile of loose sand at one end (that is pure noise) and a finished sandcastle at the other end (that is a real image). You want a machine that moves every grain of sand from the pile to its place in the castle. Old diffusion machines work like a wobbly drunk delivery crew: each grain stumbles along a curvy, zig-zag route, so you need hundreds of tiny steps to get it right. Flow matching hires a much simpler crew with a much simpler rule: **pick a grain from the pile, pick a spot in the castle, and just walk in a straight line at constant speed**. To train a robot to give directions, you show it thousands of random "start here, end there" pairs, stand it somewhere along the line at some random moment, and ask: "which way and how fast should I be moving right now?" The correct answer is simply "end minus start". Because the robot is shown many different pairs and can only answer from where it is standing, it learns the *average* direction of all the lines that cross its spot - and following those average directions carries the whole pile into the whole castle. Then **rectified flow** adds a polish trick: re-train the robot on the pairs it actually produced, so the routes get straighter still, until one big step is almost enough.
 
-**What problem did the authors have?** Training continuous normalizing flows (neural ODEs) required simulating the ODE during training (slow, 2018-era), while diffusion models trained cheaply but sampled slowly along curved paths; they wanted a **simulation-free** regression loss with **unbiased gradients** and **short, straight** sampling paths.
+**What problem did the authors have?** Training continuous normalizing flows (neural ODEs) required simulating the ODE during training (slow, 2018-era), while diffusion models trained cheaply but sampled slowly along curved paths; they wanted a **simulation-free** regression loss with **unbiased gradients** and **short, straight** sampling paths [1].
 
 ### Where the analogy breaks
 
@@ -20,10 +20,10 @@ The sandbox picture gets the core right: every grain follows a straight line fro
 
 ## The backstory
 
-- **Continuous normalizing flows (CNFs).** Chen et al. (2018) proposed describing a generative model as an ODE $\tfrac{d}{dt}\phi_t(x)=v_t(\phi_t(x))$ driven by a learned velocity field $v_t$, which reshapes simple noise $p_0$ into complicated data $p_1$. The Flow Matching paper states that maximum-likelihood training of CNFs needs expensive ODE simulations for the forward and backward pass, which makes it slow and hard to scale to high-dimensional images.
-- **Diffusion models (Chapter 28)** are trained by denoising score matching, which is cheap and scalable, so they won - but they are tied to a specific noising process, and the sampling ODE follows curved paths. The Flow Matching paper notes that diffusion-path sampling trajectories can "overshoot" the final sample and backtrack, while its straight (optimal-transport) paths do not.
-- **Simulation-free CNF training** had been tried; the paper says one earlier approach involved integrals that were hard to estimate in high dimension and another suffered from biased gradients with stochastic minibatches. Flow Matching claims simulation-free training with **unbiased** gradients.
-- **Rectified flow** (Liu, Gong, Liu) arrived on arXiv a month earlier than Flow Matching and reaches the same straight-line regression loss from a different direction: transport between two *arbitrary* distributions, with a "reflow" procedure to straighten paths for fast one-step simulation. Flow Matching's paper itself mentions Liu et al. (2022) as arriving concurrently at a similar conditional objective.
+- **Continuous normalizing flows (CNFs).** Chen et al. (2018) [2] proposed describing a generative model as an ODE $\tfrac{d}{dt}\phi_t(x)=v_t(\phi_t(x))$ driven by a learned velocity field $v_t$, which reshapes simple noise $p_0$ into complicated data $p_1$. The Flow Matching paper [1] states that maximum-likelihood training of CNFs needs expensive ODE simulations for the forward and backward pass, which makes it slow and hard to scale to high-dimensional images.
+- **Diffusion models (Chapter 28)** are trained by denoising score matching, which is cheap and scalable, so they won - but they are tied to a specific noising process, and the sampling ODE follows curved paths. The Flow Matching paper notes that diffusion-path sampling trajectories can "overshoot" the final sample and backtrack, while its straight (optimal-transport) paths do not [1].
+- **Simulation-free CNF training** had been tried; the paper says one earlier approach involved integrals that were hard to estimate in high dimension and another suffered from biased gradients with stochastic minibatches. Flow Matching claims simulation-free training with **unbiased** gradients [1].
+- **Rectified flow** (Liu, Gong, Liu [3]) arrived on arXiv a month earlier than Flow Matching and reaches the same straight-line regression loss from a different direction: transport between two *arbitrary* distributions, with a "reflow" procedure to straighten paths for fast one-step simulation. Flow Matching's paper itself mentions Liu et al. (2022) as arriving concurrently at a similar conditional objective [1].
 
 ## The core idea in plain words
 
@@ -118,7 +118,7 @@ u_t(x) &= \int u_t(x\mid x_1)\,\frac{p_t(x\mid x_1)\,q(x_1)}{p_t(x)}\,dx_1 .
 **Reading it like a sentence**
 - Line 1: the marginal path is a mixture over data points of simple conditional paths (for each $x_1$, a blob that starts as noise and ends near $x_1$).
 - Line 2: the marginal velocity is the conditional velocities averaged with weights $p_t(x\mid x_1)q(x_1)/p_t(x)$ - Bayes' rule: "given I am standing at $x$ at time $t$, how likely did I come from the line towards $x_1$?"
-- Theorem 1 of the paper: this averaged field really does generate the mixture path. Without the weights (a plain average) it would not.
+- Theorem 1 of the paper [1]: this averaged field really does generate the mixture path. Without the weights (a plain average) it would not.
 
 **In numbers.** Data are the two points $\pm2$ (probability $\tfrac12$ each) and noise is $\mathcal N(0,1)$. At $t=0.5$ a path to $+2$ has density $\mathcal N(x;\,1,\,0.5^2)$ and a path to $-2$ has $\mathcal N(x;\,-1,\,0.5^2)$. At $x=0.5$ they are $0.4839$ and $0.0089$, so the mixture density is $p_{0.5}(0.5)=\tfrac12(0.4839+0.0089)=0.2464$. The Bayes weights in eq. 8 are $0.4839/(0.4839+0.0089)=0.982$ and $0.018$; they are reused in the worked example below.
 
@@ -129,7 +129,7 @@ $$\mathcal L_{\text{CFM}}(\theta)=\mathbb E_{t,\;q(x_1),\;p_t(x\mid x_1)}\,\big\
 
 **Reading it like a sentence**
 - The network is regressed on the per-sample field $u_t(x\mid x_1)$, which we can compute and sample.
-- Theorem 2: the two losses are equal up to a constant independent of $\theta$, so their gradients are identical. Training on the cheap conditional target optimizes the intractable marginal one.
+- Theorem 2 [1]: the two losses are equal up to a constant independent of $\theta$, so their gradients are identical. Training on the cheap conditional target optimizes the intractable marginal one.
 - The one-line reason (the paper's proof): expand the square. The $\|v\|^2$ terms agree because $p_t(x)=\int p_t(x|x_1)q(x_1)dx_1$. The cross term $\langle v, u\rangle$ agrees because $u_t(x)$ is exactly the conditional field averaged with the Bayes weights above. The $\|u\|^2$ terms do not depend on $\theta$, so they do not matter for gradients. If you used a different weighting in eq. 8, the cross terms would disagree and the shortcut would break.
 
 **In numbers.** The CFM loss does not reach zero. At $x=0.5,\ t=0.5$ in the two-point data the two lines have velocities $3$ and $-5$. A network that outputs $0$ there has CFM loss $0.982\cdot9+0.018\cdot25=9.288$. The FM loss (distance to the marginal field $2.856$) is $2.856^2=8.157$. The difference $9.288-8.157=1.131$ is the spread of the line velocities around their average and does not depend on the network. At scale, the script's linear model at $t=0.5$ has CFM loss $7.98$ and FM loss $6.52$ (difference $1.46\approx$ the constant $1.44$), with matching gradients $(0.611,-4.873)$ versus $(0.603,-4.868)$.
@@ -144,7 +144,7 @@ u_t(x\mid x_1)&=\frac{\sigma_t'(x_1)}{\sigma_t(x_1)}\big(x-\mu_t(x_1)\big)+\mu_t
 **Reading it like a sentence**
 - You choose how the mean $\mu_t$ and spread $\sigma_t$ of the blob move in time; the paper sets $\mu_0=0,\sigma_0=1$ (noise) and $\mu_1=x_1,\ \sigma_1=\sigma_{\min}$ (a tight blob at the data point).
 - The velocity then has two parts: a stretch/shrink term (how fast $\sigma$ changes, acting on the offset from the centre) plus the speed of the centre itself.
-- Diffusion's variance-exploding and variance-preserving paths (eq. 16-19) are special choices of $\mu_t,\sigma_t$; flow matching with those choices gives the field of the diffusion probability-flow ODE, per the paper's Appendix D.
+- Diffusion's variance-exploding and variance-preserving paths (eq. 16-19) are special choices of $\mu_t,\sigma_t$; flow matching with those choices gives the field of the diffusion probability-flow ODE, per Appendix D of [1].
 
 **In numbers.** Take $\mu_t=t\,x_1$ and $\sigma_t=1-t$, $x_1=3$, $t=0.25$, at the point $x=0$ (this is $\psi_t(x_0)$ for $x_0=-1$). Then $\mu_t=0.75$, $\mu_t'=3$, $\sigma_t=0.75$, $\sigma_t'=-1$ and
 $u=\frac{-1}{0.75}(0-0.75)+3=1+3=4$, the same velocity as the straight-line target. Shape check: $\mu_t$, $x$ and $u$ have the shape of $x_1$; $\sigma_t$ is a scalar.
@@ -159,7 +159,7 @@ $$\begin{aligned}
 **Reading it like a sentence**
 - $\psi_t$ is the straight-line blend of a noise sample and a data sample; at $t=1$ the noise weight is only $\sigma_{\min}$.
 - The target is $x_1-(1-\sigma_{\min})x_0$: the constant velocity of that line.
-- Setting $\sigma_{\min}\to0$ gives the **simple version used in this chapter**: $x_t=(1-t)x_0+t x_1$ and target $x_1-x_0$. This is also exactly the Rectified Flow objective (Rectified Flow eq. 1, below). The paper notes this conditional flow is the optimal-transport displacement map between the two conditional Gaussians, but warns it does **not** make the marginal field optimal transport.
+- Setting $\sigma_{\min}\to0$ gives the **simple version used in this chapter**: $x_t=(1-t)x_0+t x_1$ and target $x_1-x_0$. This is also exactly the Rectified Flow objective (Rectified Flow eq. 1, below). The paper notes this conditional flow is the optimal-transport displacement map between the two conditional Gaussians, but warns it does **not** make the marginal field optimal transport [1].
 - If you remove the straight-line structure (e.g. a diffusion path), the target direction changes with time and the regression is harder; the paper's Figure 2 shows the OT target keeps a constant direction.
 
 **In numbers.** With $\sigma_{\min}=0.01$ (an illustrative value, not taken from the paper), $t=0.5$: $\sigma_t=1-0.99\cdot0.5=0.505$, and with $x_0=-1$, $x_1=3$ the target is $x_1-(1-\sigma_{\min})x_0=3+0.99=3.99$, almost the pure $x_1-x_0=4$. Setting $\sigma_{\min}=0$ gives $4$ exactly.
@@ -173,7 +173,7 @@ S(Z)&=\int_0^1\mathbb E\Big[\big\|(Z_1-Z_0)-\dot Z_t\big\|^2\Big]dt .
 \end{aligned}$$
 
 **Reading it like a sentence**
-- Line 1: the same regression as above, with $(X_0,X_1)$ any coupling of the two distributions (usually independent). The paper says the objective can be solved with any stochastic optimizer.
+- Line 1: the same regression as above, with $(X_0,X_1)$ any coupling of the two distributions (usually independent). The paper says the objective can be solved with any stochastic optimizer [3].
 - Line 2: the exact minimizer is "the average direction of all straight lines through this point at this time".
 - Line 3: straightness $S$ measures how much a path's instantaneous velocity differs from its overall displacement. $S=0$ means exactly straight at constant speed, so **one Euler step** $Z_1=Z_0+v(Z_0,0)$ is exact.
 - Theorem 3.3: the rectified flow keeps the marginal law at every time, $\mathrm{Law}(Z_t)=\mathrm{Law}(X_t)$. Theorem 3.5: its coupling $(Z_0,Z_1)$ has lower-or-equal transport cost for every convex cost. Theorem 3.7: $\min_{k\le K}S(Z^k)\le \mathbb E\|X_1-X_0\|^2/K$, i.e. repeated reflow provably drives straightness toward zero.
@@ -184,7 +184,7 @@ S(Z)&=\int_0^1\mathbb E\Big[\big\|(Z_1-Z_0)-\dot Z_t\big\|^2\Big]dt .
 
 **Reading it like a sentence**
 - Each round replaces random pairings by the pairings the previous flow actually produced. Those pairings never cross (an ODE cannot make two paths cross), so the next regression target has less averaging at crossings and the field is straighter.
-- The paper warns that too many reflows accumulate estimation error and recommends distillation only as a last stage.
+- The paper warns that too many reflows accumulate estimation error and recommends distillation only as a last stage [3].
 
 **In numbers.** In the toy mixture (modes at $\pm2$) reflow lowers the transport cost $\mathbb E|Z_1-Z_0|^2$ from $5.09$ (independent pairing) to $1.54$ and straightness from $1.059$ to about $0$. With one Euler step the sampling error ($W_1$) goes from $2.00$ to $0.03$, which is the sampling-noise floor of the experiment.
 
@@ -194,7 +194,7 @@ $$z_{k+1}=z_k+h\,v_{kh}(z_k),\qquad k=0,\dots,N-1 .$$
 
 - Fewer steps means bigger discretization error, which is large for curved fields and zero for exactly straight ones.
 
-**In numbers.** Toy mixture, exact field: $N=1$ step gives $W_1=2.00$ (all samples collapse to the data mean 0), $N=2$: $0.61$, $N=4$: $0.22$, $N=8$: $0.12$, $N=16$: $0.07$, $N=64$: $0.04$. Real-world cost: the paper's tables list, for CIFAR-10, NFE (network evaluations of the adaptive solver) of $142$ for FM with OT path versus $274$ for the DDPM row; for ImageNet-32, $122$ versus $262$; for ImageNet-64, $138$ versus $264$. Ratios (our arithmetic): $1.93\times$, $2.15\times$, $1.91\times$. If you generated 10,000 CIFAR-10 images, that is $10{,}000\cdot142=1.42$ million network calls versus $2.74$ million. These are reported values with different solvers, not a controlled speed benchmark.
+**In numbers.** Toy mixture, exact field: $N=1$ step gives $W_1=2.00$ (all samples collapse to the data mean 0), $N=2$: $0.61$, $N=4$: $0.22$, $N=8$: $0.12$, $N=16$: $0.07$, $N=64$: $0.04$. Real-world cost: the paper's tables list, for CIFAR-10, NFE (network evaluations of the adaptive solver) of $142$ for FM with OT path versus $274$ for the DDPM row; for ImageNet-32, $122$ versus $262$; for ImageNet-64, $138$ versus $264$. Ratios (our arithmetic): $1.93\times$, $2.15\times$, $1.91\times$. If you generated 10,000 CIFAR-10 images, that is $10{,}000\cdot142=1.42$ million network calls versus $2.74$ million. These are reported values with different solvers, not a controlled speed benchmark [1].
 
 ## Derive it step by step: why the conditional loss has the same gradient
 
@@ -244,7 +244,7 @@ The network cannot output 3 *and* -5 at the same place, so the best constant is 
 | Reaches exact noise in finite time? | - | No, only approximately (FM paper) | Yes, you set $\mu_t,\sigma_t$ directly |
 | Fewer steps via straightening | - | - | reflow (Rectified Flow) |
 
-Reported results from the Flow Matching paper (CIFAR-10, ODE solver dopri5 at tolerance 1e-5, so "NFE" means function evaluations needed by the adaptive solver): FM with the OT path - NLL 2.99, FID 6.35, NFE 142; FM with the diffusion path - NLL 3.10, FID 8.06, NFE 183; the paper's DDPM row lists NLL 3.12, FID 7.48, NFE 274. We quote these as reported and have not re-run them. The paper also reports (Figure 4) that FM with OT sampled with the midpoint scheme is more efficient at small NFE than the diffusion-path version on a 2-D checkerboard.
+Reported results from the Flow Matching paper (CIFAR-10, ODE solver dopri5 at tolerance 1e-5, so "NFE" means function evaluations needed by the adaptive solver): FM with the OT path - NLL 2.99, FID 6.35, NFE 142; FM with the diffusion path - NLL 3.10, FID 8.06, NFE 183; the paper's DDPM row lists NLL 3.12, FID 7.48, NFE 274. We quote these as reported and have not re-run them [1]. The paper also reports (Figure 4) that FM with OT sampled with the midpoint scheme is more efficient at small NFE than the diffusion-path version on a 2-D checkerboard.
 
 ## Run it yourself
 
@@ -318,3 +318,11 @@ One step: $Z_1=Z_0+v(Z_0,0)$ is exact when $v=Z_1-Z_0$ along each path. In pract
 ## What's next
 
 Chapter 28 gives the diffusion/score-matching view that this chapter generalizes; next, Chapter 59 surveys more recent algorithms in a one-page-each format.
+
+## References
+
+[1] Lipman, Y., Chen, R. T. Q., Ben-Hamu, H., Nickel, M., Le, M. (2023). Flow Matching for Generative Modeling. *International Conference on Learning Representations (ICLR 2023)*. arXiv:2210.02747 (v1 6 Oct 2022, v2 8 Feb 2023; v2 read). <https://arxiv.org/abs/2210.02747>
+
+[2] Chen, R. T. Q., Rubanova, Y., Bettencourt, J., Duvenaud, D. (2018). Neural Ordinary Differential Equations. *Advances in Neural Information Processing Systems 31 (NeurIPS 2018)*. <https://arxiv.org/abs/1806.07366>
+
+[3] Liu, X., Gong, C., Liu, Q. (2023). Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow. *International Conference on Learning Representations (ICLR 2023)*. arXiv:2209.03003 (v1, 7 Sep 2022, read). <https://arxiv.org/abs/2209.03003>

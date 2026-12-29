@@ -34,7 +34,7 @@ Be smarter about *where* to explore: give each arm the benefit of the doubt in p
 
 $$P\big(\mu \ge \hat\mu + \varepsilon\big) \le e^{-2n\varepsilon^2}.$$
 
-Set the right side equal to a small failure probability $\delta_t$ and solve for $\varepsilon$. Choosing $\delta_t = t^{-4}$ (small enough that a union bound over rounds and arms stays summable) gives $e^{-2n\varepsilon^2} = t^{-4}$, hence $\varepsilon = \sqrt{2\ln t / n}$. That is a **confidence radius**: with overwhelming probability the true mean lies below $\hat\mu + \varepsilon$. UCB1 pulls the arm with the highest such **upper confidence bound**:
+Set the right side equal to a small failure probability $\delta_t$ and solve for $\varepsilon$. Choosing $\delta_t = t^{-4}$ (small enough that a union bound over rounds and arms stays summable) gives $e^{-2n\varepsilon^2} = t^{-4}$, hence $\varepsilon = \sqrt{2\ln t / n}$. That is a **confidence radius**: with overwhelming probability the true mean lies below $\hat\mu + \varepsilon$. UCB1 [1] pulls the arm with the highest such **upper confidence bound**:
 
 $$a_t = \arg\max_i \left[\hat\mu_i + \sqrt{\frac{2\ln t}{N_i(t)}}\right].$$
 
@@ -46,7 +46,7 @@ $$a_t = \arg\max_i \left[\hat\mu_i + \sqrt{\frac{2\ln t}{N_i(t)}}\right].$$
 
 ### Why this yields logarithmic regret
 
-A suboptimal arm $i$ can only be chosen while its UCB exceeds the best arm's UCB. Roughly, that requires its bonus to be at least about $\Delta_i/2$, i.e. $\sqrt{2\ln t/N_i} \gtrsim \Delta_i/2$, which rearranges to $N_i \lesssim \frac{8\ln t}{\Delta_i^2}$. Once $N_i$ exceeds that, arm $i$'s UCB falls below the optimum's (up to a vanishing probability of a Hoeffding failure) and it is not pulled again. Therefore
+A suboptimal arm $i$ can only be chosen while its UCB exceeds the best arm's UCB. Roughly, that requires its bonus to be at least about $\Delta_i/2$, i.e. $\sqrt{2\ln t/N_i} \gtrsim \Delta_i/2$, which rearranges to $N_i \lesssim \frac{8\ln t}{\Delta_i^2}$. Once $N_i$ exceeds that, arm $i$'s UCB falls below the optimum's (up to a vanishing probability of a Hoeffding failure) and it is not pulled again (the full proof, with the constant 8, is Theorem 1 of [1]). Therefore
 
 $$\mathbb{E}[N_i(T)] \lesssim \frac{8\ln T}{\Delta_i^2} + O(1), \qquad R_T \lesssim \sum_{i:\Delta_i>0} \frac{8\ln T}{\Delta_i} + O(K).$$
 
@@ -54,7 +54,7 @@ A smaller gap makes an arm harder to rule out, so it needs more pulls (note the 
 
 ## Strategy 3: Thompson sampling - sample your beliefs
 
-Thompson (1933) proposed something that sounds too simple: keep a Bayesian posterior for each arm's $\mu_i$, **draw one random sample from each posterior, and pull the arm whose sample is largest.** Equivalently: pull each arm with exactly the probability that it is the best arm, given everything you know. For Bernoulli rewards with a $\mathrm{Beta}(1,1)$ prior, Chapter 17's conjugate update makes this trivial. After $s_i$ successes and $f_i$ failures:
+Thompson [2] proposed in 1933 something that sounds too simple: keep a Bayesian posterior for each arm's $\mu_i$, **draw one random sample from each posterior, and pull the arm whose sample is largest.** Equivalently: pull each arm with exactly the probability that it is the best arm, given everything you know. For Bernoulli rewards with a $\mathrm{Beta}(1,1)$ prior, Chapter 17's conjugate update makes this trivial. After $s_i$ successes and $f_i$ failures:
 
 $$\mu_i \mid \text{data} \sim \mathrm{Beta}(1+s_i,\ 1+f_i), \qquad a_t = \arg\max_i \theta_i,\quad \theta_i \sim \mathrm{Beta}(1+s_i,\ 1+f_i).$$
 
@@ -64,17 +64,17 @@ $$\mu_i \mid \text{data} \sim \mathrm{Beta}(1+s_i,\ 1+f_i), \qquad a_t = \arg\ma
 - **$\arg\max_i \theta_i$** - act as if the sampled world were true. A poorly-known arm has a wide posterior and often produces a high draw (exploration); a well-known bad arm almost never does.
 - **No tuning parameter** - exploration shrinks automatically as posteriors narrow. This is why it beats hand-tuned $\varepsilon$ in practice.
 
-Under Thompson sampling the probability of picking a bad arm decays as its posterior concentrates away from the best arm, and the regret is also logarithmic (Kaufmann et al., 2012; Agrawal and Goyal, 2012).
+Under Thompson sampling the probability of picking a bad arm decays as its posterior concentrates away from the best arm, and the regret is also logarithmic [3, 4]. A practical tutorial is [5].
 
 <div class="lab" data-lab="beta-bayes"></div>
 
 ## How good can any policy be? The Lai-Robbins lower bound
 
-Lai and Robbins (1985) proved no reasonable (consistent) policy can beat a specific logarithmic rate. To rule out a suboptimal arm you must collect enough samples to *statistically distinguish* its distribution from the best arm's - and the number of samples needed to distinguish two Bernoullis is inversely proportional to their KL divergence (Chapter 21). The result:
+Lai and Robbins [6] proved in 1985 that no reasonable (consistent) policy can beat a specific logarithmic rate. To rule out a suboptimal arm you must collect enough samples to *statistically distinguish* its distribution from the best arm's - and the number of samples needed to distinguish two Bernoullis is inversely proportional to their KL divergence (Chapter 21). The result:
 
 $$\liminf_{T\to\infty}\frac{R_T}{\ln T} \;\ge\; \sum_{i:\Delta_i>0} \frac{\Delta_i}{D_{KL}(\mu_i \,\|\, \mu^*)}, \qquad D_{KL}(p\|q) = p\ln\frac pq + (1-p)\ln\frac{1-p}{1-q}.$$
 
-Intuition: each bad arm must be pulled about $\ln T / D_{KL}$ times, each pull costing $\Delta_i$. UCB1's constant $8/\Delta_i$ is within a constant factor of this (since $D_{KL} \ge 2\Delta^2$ by Pinsker's inequality, $\Delta/D_{KL} \le 1/(2\Delta)$); Thompson sampling with Beta priors matches the Lai-Robbins constant asymptotically.
+Intuition: each bad arm must be pulled about $\ln T / D_{KL}$ times, each pull costing $\Delta_i$. UCB1's constant $8/\Delta_i$ is within a constant factor of this (since $D_{KL} \ge 2\Delta^2$ by Pinsker's inequality, $\Delta/D_{KL} \le 1/(2\Delta)$); Thompson sampling with Beta priors matches the Lai-Robbins constant asymptotically for Bernoulli rewards [3].
 
 ## Worked example - UCB1 and Thompson by hand
 
@@ -96,7 +96,7 @@ UCB1 pulls **B**: it has neither the best average (A does) nor the fewest pulls 
 
 ## Contextual bandits and LinUCB
 
-Real decisions come with a **context** $x_t$ (user features, prompt embedding, market state). Now each arm's value depends on it. The simplest model is linear: reward for arm $a$ has mean $x_{t,a}^\top\theta$. Maintain the ridge-regression statistics (Chapter 16) $A = I + \sum x x^\top$ and $b = \sum r\,x$, so $\hat\theta = A^{-1}b$. **LinUCB** picks
+Real decisions come with a **context** $x_t$ (user features, prompt embedding, market state). Now each arm's value depends on it. The simplest model is linear: reward for arm $a$ has mean $x_{t,a}^\top\theta$. Maintain the ridge-regression statistics (Chapter 16) $A = I + \sum x x^\top$ and $b = \sum r\,x$, so $\hat\theta = A^{-1}b$. **LinUCB** [7] picks
 
 $$a_t = \arg\max_a\Big[\, x_{t,a}^\top\hat\theta + \alpha\sqrt{x_{t,a}^\top A^{-1}x_{t,a}}\,\Big].$$
 
@@ -111,7 +111,7 @@ In the script's synthetic problem ($d=5$ features, 6 arms, 2000 rounds), LinUCB 
 
 - **Optimism** (UCB): act as if each arm were as good as the data allows you to believe. Deterministic, easy to analyze, tends to over-explore.
 - **Probability matching** (Thompson): choose each arm with the probability that it is the best. Randomized, Bayesian, near-optimal in practice.
-- **Index policies** (Gittins): for a discounted, Bayesian, infinite-horizon bandit, the optimal policy assigns each arm a single number (its Gittins index) computed from that arm's own posterior alone and pulls the largest. It is exactly optimal but expensive to compute, which is why UCB and Thompson are the practical approximations.
+- **Index policies** (Gittins): for a discounted, Bayesian, infinite-horizon bandit, the optimal policy assigns each arm a single number (its Gittins index) computed from that arm's own posterior alone and pulls the largest. It is exactly optimal [8] but expensive to compute, which is why UCB and Thompson are the practical approximations.
 
 All three share one idea: **uncertainty is a resource**. An arm you know little about has option value, and the three methods differ only in how they price it. The same pricing reappears when the "arm" is a point in a continuous space in Chapter 43.
 
@@ -156,13 +156,13 @@ python book/code/ch42_bandits_thompson_sampling.py
 - **A/B/n testing and experimentation platforms**: instead of splitting traffic 50/50 until a fixed sample size, Thompson sampling shifts traffic to the winning variant as evidence accumulates, cutting the cost of testing bad variants (compare Chapter 13).
 - **Collecting data for RLHF**: choosing which prompts or which pair of model responses to send to expensive human labelers is a bandit problem (Chapter 37) - uncertain reward-model regions deserve more labels, and dueling-bandit variants work directly on pairwise comparisons.
 - **LLM routing and prompt selection**: with several models or prompts of different cost and quality, a contextual bandit learns online which to call for which query, trading answer quality against latency and price.
-- **Recommenders and ads**: LinUCB-style algorithms drove early news-article personalization, and every cold-start item is an under-explored arm (Chapter 17).
+- **Recommenders and ads**: LinUCB was developed for, and evaluated on, news-article personalization [7], and every cold-start item is an under-explored arm (Chapter 17).
 - **Market-making**: choosing among candidate quote widths or venues, where each quote shown reveals fill rates only for the quote chosen, is a non-stationary bandit - too-tight quotes lose money to informed traders, too-wide quotes never fill, and the right exploration rate depends on how fast the market regime drifts.
 
 **In everyday, non-AI life:**
 
 - **Choosing restaurants**: always going to your current favorite is exploitation; trying a new place is exploration. The mathematically right answer is to explore a lot early in life in a new city and less as your information (and the remaining number of evenings) changes.
-- **Clinical trials**: response-adaptive trials move patients toward the better treatment as evidence builds, which is Thompson sampling with ethics attached.
+- **Clinical trials**: response-adaptive trials move patients toward the better treatment as evidence builds, which is Thompson sampling with ethics attached; clinical-trial allocation was Thompson's original motivation [2].
 
 ## Check your understanding
 
@@ -249,3 +249,21 @@ Normal theory (Chapter 11): $1.96\sqrt{0.25/100}=0.098$. Hoeffding is wider (0.1
 ## What's next
 
 Chapter 43 asks what happens when the "arms" are not a handful of discrete choices but a continuous space - the learning rate, or a whole configuration of a model - and each evaluation is expensive. The tool is the **Gaussian process**, a posterior over entire functions, and **Bayesian optimization**, which is a bandit algorithm (UCB, Thompson sampling, and expected improvement all reappear) running on top of it.
+
+## References
+
+[1] Auer, P., Cesa-Bianchi, N., Fischer, P. (2002). Finite-time Analysis of the Multiarmed Bandit Problem. *Machine Learning*, 47(2-3), 235-256. <https://doi.org/10.1023/A:1013689704352>
+
+[2] Thompson, W. R. (1933). On the Likelihood that One Unknown Probability Exceeds Another in View of the Evidence of Two Samples. *Biometrika*, 25(3-4), 285-294. <https://doi.org/10.1093/biomet/25.3-4.285>
+
+[3] Kaufmann, E., Korda, N., Munos, R. (2012). Thompson Sampling: An Asymptotically Optimal Finite Time Analysis. *Algorithmic Learning Theory (ALT 2012)*, LNCS 7568. <https://arxiv.org/abs/1205.4217>
+
+[4] Agrawal, S., Goyal, N. (2012). Analysis of Thompson Sampling for the Multi-armed Bandit Problem. *Proceedings of the 25th Annual Conference on Learning Theory (COLT 2012)*, PMLR 23. <https://arxiv.org/abs/1111.1797>
+
+[5] Russo, D. J., Van Roy, B., Kazerouni, A., Osband, I., Wen, Z. (2018). A Tutorial on Thompson Sampling. *Foundations and Trends in Machine Learning*, 11(1). <https://arxiv.org/abs/1707.02038>
+
+[6] Lai, T. L., Robbins, H. (1985). Asymptotically Efficient Adaptive Allocation Rules. *Advances in Applied Mathematics*, 6(1), 4-22. <https://doi.org/10.1016/0196-8858(85)90002-8>
+
+[7] Li, L., Chu, W., Langford, J., Schapire, R. E. (2010). A Contextual-Bandit Approach to Personalized News Article Recommendation. *Proceedings of the 19th International Conference on World Wide Web (WWW 2010)*. <https://arxiv.org/abs/1003.0146>
+
+[8] Gittins, J. C. (1979). Bandit Processes and Dynamic Allocation Indices. *Journal of the Royal Statistical Society: Series B*, 41(2), 148-164. <https://doi.org/10.1111/j.2517-6161.1979.tb01068.x>

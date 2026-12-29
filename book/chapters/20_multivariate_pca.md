@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function(){
     draw();
   }
   function draw(){
-    var xs = data.map(function(d){return d[0];}), ys = data.map(function(d){return d[1];});
+    var xs = data.map(function(d){return d[ 0 ];}), ys = data.map(function(d){return d[1];});
     var xbar = SL.mean(xs), ybar = SL.mean(ys);
     var varX = SL.variance(xs,1), varY = SL.variance(ys,1);
     var cov=0; for(var i=0;i<xs.length;i++) cov += (xs[i]-xbar)*(ys[i]-ybar);
@@ -79,10 +79,10 @@ document.addEventListener('DOMContentLoaded', function(){
     var lambda1 = trace/2 + temp, lambda2 = trace/2 - temp;
     var v1;
     if(Math.abs(b)>1e-9) v1 = [lambda1-d, b];
-    else v1 = (a>=d) ? [1,0] : [0,1];
-    var v1norm = Math.sqrt(v1[0]*v1[0]+v1[1]*v1[1]);
-    v1 = [v1[0]/v1norm, v1[1]/v1norm];
-    var v2 = [-v1[1], v1[0]];
+    else v1 = (a>=d) ? [ 1,0 ] : [ 0,1 ];
+    var v1norm = Math.sqrt(v1[ 0 ]*v1[ 0 ]+v1[1]*v1[1]);
+    v1 = [v1[ 0 ]/v1norm, v1[1]/v1norm];
+    var v2 = [-v1[1], v1[ 0 ]];
     var total = lambda1+lambda2;
     document.getElementById('ch20_pc1').textContent = (100*lambda1/total).toFixed(1)+'%';
     document.getElementById('ch20_pc2').textContent = (100*lambda2/total).toFixed(1)+'%';
@@ -92,10 +92,10 @@ document.addEventListener('DOMContentLoaded', function(){
     plot.setDomain([-lim,lim],[-lim,lim]); plot.clear(); plot.axes('X','Y');
     plot.scatter(data, SL.colors.accent+'99', 3);
     var s1 = 2*Math.sqrt(Math.max(lambda1,0)), s2 = 2*Math.sqrt(Math.max(lambda2,0));
-    plot.arrow(xbar,ybar, xbar+v1[0]*s1, ybar+v1[1]*s1, SL.colors.accent4, 3);
-    plot.arrow(xbar,ybar, xbar-v1[0]*s1, ybar-v1[1]*s1, SL.colors.accent4, 3);
-    plot.arrow(xbar,ybar, xbar+v2[0]*s2, ybar+v2[1]*s2, SL.colors.accent2, 2.5);
-    plot.arrow(xbar,ybar, xbar-v2[0]*s2, ybar-v2[1]*s2, SL.colors.accent2, 2.5);
+    plot.arrow(xbar,ybar, xbar+v1[ 0 ]*s1, ybar+v1[1]*s1, SL.colors.accent4, 3);
+    plot.arrow(xbar,ybar, xbar-v1[ 0 ]*s1, ybar-v1[1]*s1, SL.colors.accent4, 3);
+    plot.arrow(xbar,ybar, xbar+v2[ 0 ]*s2, ybar+v2[1]*s2, SL.colors.accent2, 2.5);
+    plot.arrow(xbar,ybar, xbar-v2[ 0 ]*s2, ybar-v2[1]*s2, SL.colors.accent2, 2.5);
   }
   document.getElementById('ch20_rho').addEventListener('input', function(e){ document.getElementById('ch20_rho_label').textContent = parseFloat(e.target.value).toFixed(2); regenerate(); });
   document.getElementById('ch20_ratio').addEventListener('input', function(e){ document.getElementById('ch20_ratio_label').textContent = parseFloat(e.target.value).toFixed(1)+'x'; regenerate(); });
@@ -106,11 +106,11 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ## The backstory - Pearson's geometric puzzle, Hotelling's practical tool
 
-**Karl Pearson** (yet again - correlation in Chapter 7, chi-square in Chapter 13, and now this) first posed PCA's core geometric question in an 1901 paper titled "On Lines and Planes of Closest Fit to Systems of Points in Space" - framed purely as a geometry problem: given a cloud of points in space, what's the best-fitting lower-dimensional line or plane through them (in a least-squares sense, directly echoing Chapter 14's regression logic, but here fitting through the data's *shape* rather than predicting one variable from another)? Pearson worked out the geometric and algebraic idea but didn't develop it into a broadly practical statistical tool. That step came three decades later from **Harold Hotelling** (1933), an economist-turned-statistician, who reframed the same mathematics explicitly in terms of variance-maximization and named it "principal components" - his motivating applications were primarily in psychology and educational testing, specifically the question of whether a battery of many different mental ability test scores could be explained by a much smaller number of genuinely distinct underlying "ability factors" (a question closely related to, and historically intertwined with, "factor analysis," a close statistical cousin of PCA with a subtly different generative assumption about the data, worth knowing exists even though this book doesn't cover it separately).
+**Karl Pearson** (yet again - correlation in Chapter 7, chi-square in Chapter 13, and now this) first posed PCA's core geometric question in an 1901 paper titled "On Lines and Planes of Closest Fit to Systems of Points in Space" [1] - framed purely as a geometry problem: given a cloud of points in space, what's the best-fitting lower-dimensional line or plane through them (in a least-squares sense, directly echoing Chapter 14's regression logic, but here fitting through the data's *shape* rather than predicting one variable from another)? Pearson worked out the geometric and algebraic idea but didn't develop it into a broadly practical statistical tool. That step came three decades later from **Harold Hotelling** (1933) [2], an economist-turned-statistician, who reframed the same mathematics explicitly in terms of variance-maximization and named it "principal components" - his motivating applications were primarily in psychology and educational testing, specifically the question of whether a battery of many different mental ability test scores could be explained by a much smaller number of genuinely distinct underlying "ability factors" (a question closely related to, and historically intertwined with, "factor analysis," a close statistical cousin of PCA with a subtly different generative assumption about the data, worth knowing exists even though this book doesn't cover it separately).
 
 ## Explained variance ratio - deciding how many components to keep
 
-Each principal component's eigenvalue, divided by the sum of *all* eigenvalues, gives its **explained variance ratio** - what fraction of the data's total variance that single component captures. A common practical rule: keep enough components to explain, say, 90-95% of total variance, discarding the rest as likely redundant/noise - directly echoing Chapter 16's bias-variance tradeoff theme: discarding too few components risks keeping noise (akin to overfitting), discarding too many risks losing genuine signal (akin to underfitting), and there's no universal "correct" cutoff - it's a judgment call informed by exactly this explained-variance curve (often visualized as a "scree plot," plotting explained variance against component number, looking for where the curve's steep drop flattens into a shallow "elbow").
+Each principal component's eigenvalue, divided by the sum of *all* eigenvalues, gives its **explained variance ratio** - what fraction of the data's total variance that single component captures. A common practical rule: keep enough components to explain, say, 90-95% of total variance, discarding the rest as likely redundant/noise - directly echoing Chapter 16's bias-variance tradeoff theme: discarding too few components risks keeping noise (akin to overfitting), discarding too many risks losing genuine signal (akin to underfitting), and there's no universal "correct" cutoff - it's a judgment call informed by exactly this explained-variance curve (often visualized as a "scree plot," plotting explained variance against component number, looking for where the curve's steep drop flattens into a shallow "elbow"; rules for choosing the number of components are surveyed in Chapter 6 of [3]).
 
 ### Reconstructing it yourself - why "divide by the sum of eigenvalues" is even legitimate
 
@@ -169,7 +169,7 @@ python book/code/ch20_multivariate_pca.py
 **In everyday, non-AI life:**
 
 - **Summarizing a company's dashboard**: reducing dozens of correlated KPIs (revenue, signups, churn, engagement) into a few "principal" health indicators that capture most of what's really moving is a direct real-world PCA use case.
-- **Population genetics**: PCA on genetic marker data is a standard real technique for visualizing human population structure and ancestry, directly using this chapter's covariance-matrix eigen-decomposition.
+- **Population genetics**: PCA on genetic marker data is a standard real technique for visualizing human population structure and ancestry [4], directly using this chapter's covariance-matrix eigen-decomposition.
 
 ## Check your understanding
 
@@ -224,3 +224,13 @@ PCA is also **unsupervised**: it never looks at $y$. So the 5% of variance it th
 ## What's next
 
 Chapter 21 shifts from describing data's *shape* (this chapter) to quantifying **uncertainty and information itself** - entropy, cross-entropy, and KL divergence - the information-theoretic vocabulary that directly explains why cross-entropy loss (first derived as Bernoulli MLE back in Chapter 10) is named the way it is, and that underlies an enormous amount of modern deep learning's loss-function design.
+
+## References
+
+[1] Pearson, K. (1901). On Lines and Planes of Closest Fit to Systems of Points in Space. *The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science*, Series 6, 2(11), 559-572. <https://doi.org/10.1080/14786440109462720>
+
+[2] Hotelling, H. (1933). Analysis of a Complex of Statistical Variables into Principal Components. *Journal of Educational Psychology*, 24(6), 417-441. <https://doi.org/10.1037/h0071325>
+
+[3] Jolliffe, I. T. (2002). *Principal Component Analysis*, 2nd ed. Springer. ISBN 978-0-387-95442-4. <https://openlibrary.org/books/OL3558565M/Principal_component_analysis>
+
+[4] Patterson, N., Price, A. L., Reich, D. (2006). Population Structure and Eigenanalysis. *PLoS Genetics*, 2(12), e190. <https://doi.org/10.1371/journal.pgen.0020190>

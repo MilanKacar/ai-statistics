@@ -10,7 +10,7 @@ Two details keep this from being chaos. Because the table has no left or right, 
 
 **Where the analogy breaks.** The round table gets the key idea right: everybody can talk to everybody in one step, and the weights say who listens to whom. What it hides is that nobody "decides" to listen; the weights come from a fixed arithmetic recipe (dot products and a softmax), and the question, label and message of each word are three different learned **projections** of the same vector. The analogy also hides that there are eight such conversations happening in parallel ("heads"), that the whole table is repeated six times, and that after each round every word also thinks privately for a moment (the feed-forward network).
 
-**What problem did the authors have?** Translation systems of 2017 were built from recurrent or convolutional networks. They were slow to train because computation had to proceed word by word, and distant words were connected only through long chains of steps. The authors asked: can attention alone, without recurrence or convolution, do the job better and faster?
+**What problem did the authors have?** Translation systems of 2017 were built from recurrent or convolutional networks. They were slow to train because computation had to proceed word by word, and distant words were connected only through long chains of steps. The authors asked: can attention alone, without recurrence or convolution, do the job better and faster [1]?
 
 ## What you need first
 
@@ -23,11 +23,11 @@ Two details keep this from being chaos. Because the table has no left or right, 
 
 ## The backstory
 
-Before 2017 the standard tool for turning one sequence into another was the **encoder-decoder with attention**: an RNN (usually an LSTM or GRU) read the source sentence into a sequence of hidden states, another RNN wrote the target sentence, and an attention mechanism let the writer look back at the reader's states. The paper's introduction puts the weakness precisely. A recurrent model computes a hidden state $h_t$ "as a function of the previous hidden state $h_{t-1}$ and the input for position $t$", and "this inherently sequential nature precludes parallelization within training examples". A GPU wants thousands of independent operations at once; an RNN offers one step at a time.
+Before 2017 the standard tool for turning one sequence into another was the **encoder-decoder with attention**: an RNN (usually an LSTM or GRU) read the source sentence into a sequence of hidden states, another RNN wrote the target sentence, and an attention mechanism [2] let the writer look back at the reader's states. The paper's introduction [1] puts the weakness precisely. A recurrent model computes a hidden state $h_t$ "as a function of the previous hidden state $h_{t-1}$ and the input for position $t$", and "this inherently sequential nature precludes parallelization within training examples". A GPU wants thousands of independent operations at once; an RNN offers one step at a time.
 
-Convolutional alternatives (ConvS2S, ByteNet, the Extended Neural GPU) can run in parallel, but the number of operations needed to relate two distant positions "grows in the distance between positions, linearly for ConvS2S and logarithmically for ByteNet". The Transformer reduces this to a constant number of operations.
+Convolutional alternatives (ConvS2S, ByteNet, the Extended Neural GPU) can run in parallel, but the number of operations needed to relate two distant positions "grows in the distance between positions, linearly for ConvS2S and logarithmically for ByteNet" [1]. The Transformer reduces this to a constant number of operations.
 
-The paper (Google Brain, Google Research and the University of Toronto) reports that the Transformer reached 28.4 BLEU on WMT 2014 English-to-German, "improving over the existing best results, including ensembles, by over 2 BLEU", and that the base model needed an estimated $3.3\cdot10^{18}$ training FLOPs, against $9.6\cdot10^{18}$ for ConvS2S and $2.3\cdot10^{19}$ for GNMT+RL on English-German (paper Table 2). That is about $9.6/3.3\approx2.9$ and $23/3.3\approx7.0$ times less compute (my division of their numbers).
+The paper [1] (Google Brain, Google Research and the University of Toronto) reports that the Transformer reached 28.4 BLEU on WMT 2014 English-to-German, "improving over the existing best results, including ensembles, by over 2 BLEU", and that the base model needed an estimated $3.3\cdot10^{18}$ training FLOPs, against $9.6\cdot10^{18}$ for ConvS2S and $2.3\cdot10^{19}$ for GNMT+RL on English-German (Table 2 of [1]). That is about $9.6/3.3\approx2.9$ and $23/3.3\approx7.0$ times less compute (my division of their numbers).
 
 ## The core idea in plain words
 
@@ -35,7 +35,7 @@ Three moves:
 
 1. **Replace the recurrent chain with attention.** Every position computes a weighted average over every other position, all positions at once. Information travels between any two words in one layer.
 2. **Give the network a way to know order anyway.** Add a fixed sine/cosine "position pattern" to each word vector.
-3. **Keep it trainable when deep.** Wrap each sub-layer in a residual connection plus layer normalization, and keep every vector 512 numbers wide so that the additions are legal.
+3. **Keep it trainable when deep.** Wrap each sub-layer in a residual connection [3] plus layer normalization [4], and keep every vector 512 numbers wide so that the additions are legal.
 
 The layout, in an ASCII sketch (the interactive version follows):
 
@@ -82,7 +82,7 @@ Read it top to bottom: the input table is projected into $Q$, $K$, $V$ for each 
 
 ## The math, simplified
 
-I use the paper's notation. $n$ is sequence length, $d_{\text{model}}=512$, $h=8$ heads, $d_k=d_v=d_{\text{model}}/h=64$, $d_{ff}=2048$.
+I use the paper's notation [1]. $n$ is sequence length, $d_{\text{model}}=512$, $h=8$ heads, $d_k=d_v=d_{\text{model}}/h=64$, $d_{ff}=2048$.
 
 ### Scaled dot-product attention (paper eq. 1)
 
@@ -116,12 +116,12 @@ with $W_i^Q,W_i^K\in\mathbb R^{d_{\text{model}}\times d_k}$, $W_i^V\in\mathbb R^
 **Reading it like a sentence:**
 
 - Each head has its own three projections and therefore its own idea of "relevant". One head might link verbs to subjects, another pronouns to nouns.
-- The paper says multi-head attention lets the model "jointly attend to information from different representation subspaces at different positions". With a single head, "averaging inhibits this".
+- The paper [1] says multi-head attention lets the model "jointly attend to information from different representation subspaces at different positions". With a single head, "averaging inhibits this".
 - $\mathrm{Concat}$ puts the $h$ outputs of width $d_v$ side by side; $W^O$ mixes them back to width $d_{\text{model}}$.
 - Cost: because every head is only 64 wide, "the total computational cost is similar to that of single-head attention with full dimensionality".
 - Shape check: $(n,512)\to h\times(n,64)\to(n,512)\to(n,512)$.
 
-**In numbers (paper config).** Weights in $W^Q,W^K,W^V$: $3\cdot h\cdot512\cdot64=786{,}432$ for every $h\in\{1,8,16\}$, plus $W^O$: $512\cdot512=262{,}144$, total $1{,}048{,}576$ per attention block. The number of heads does not change the parameter count; it changes how the 512 channels are partitioned. The paper's ablation (Table 3, rows A, base model) shows $h=1$ giving 24.9 BLEU, $h=8$ giving 25.8 and $h=32$ (with $d_k=16$) giving 25.4 on the development set: single-head is 0.9 BLEU worse, and too many heads hurt too.
+**In numbers (paper config).** Weights in $W^Q,W^K,W^V$: $3\cdot h\cdot512\cdot64=786{,}432$ for every $h\in\{1,8,16\}$, plus $W^O$: $512\cdot512=262{,}144$, total $1{,}048{,}576$ per attention block. The number of heads does not change the parameter count; it changes how the 512 channels are partitioned. The paper's ablation (Table 3 of [1], rows A, base model) shows $h=1$ giving 24.9 BLEU, $h=8$ giving 25.8 and $h=32$ (with $d_k=16$) giving 25.4 on the development set: single-head is 0.9 BLEU worse, and too many heads hurt too.
 
 ### Position-wise feed-forward network (eq. 2) and layer wrapping
 
@@ -163,7 +163,7 @@ $$
 \mathrm{lrate}=d_{\text{model}}^{-0.5}\cdot\min\!\Big(\mathrm{step}^{-0.5},\;\mathrm{step}\cdot\mathrm{warmup\_steps}^{-1.5}\Big)
 $$
 
-with Adam ($\beta_1=0.9,\ \beta_2=0.98,\ \epsilon=10^{-9}$) and $\mathrm{warmup\_steps}=4000$.
+with Adam ($\beta_1=0.9,\ \beta_2=0.98,\ \epsilon=10^{-9}$) and $\mathrm{warmup\_steps}=4000$ [1, 5].
 
 **Reading it like a sentence:**
 
@@ -174,7 +174,7 @@ with Adam ($\beta_1=0.9,\ \beta_2=0.98,\ \epsilon=10^{-9}$) and $\mathrm{warmup\
 
 **In numbers.** With $d_{\text{model}}=512$: step 1 gives $512^{-0.5}\cdot1\cdot4000^{-1.5}=1.75\cdot10^{-7}$; step 1000 gives $1.75\cdot10^{-4}$; the peak at step 4000 is $512^{-0.5}\cdot4000^{-0.5}=6.99\cdot10^{-4}$; step 16000 gives $3.49\cdot10^{-4}$ (half the peak, since $\sqrt{16000/4000}=2$); step 100000 gives $1.40\cdot10^{-4}$.
 
-**Label smoothing.** The paper states: "we employed label smoothing of value $\epsilon_{ls}=0.1$. This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score." The paper gives only the value; the usual definition replaces the one-hot target by $1-\epsilon$ on the true token and spreads $\epsilon$ over the others:
+**Label smoothing.** The paper states: "we employed label smoothing of value $\epsilon_{ls}=0.1$. This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score." The paper gives only the value and cites Szegedy et al. [6] for the method. That paper defines label smoothing as a mixture of the one-hot target with a uniform distribution over all $V$ tokens, $(1-\epsilon)\delta_{k,\text{true}}+\epsilon/V$. The variant used in this chapter spreads $\epsilon$ over the other tokens only (a common implementation choice); it is the same family, with $\epsilon_{\text{here}}=\epsilon\,(V-1)/V$ for the same target:
 
 $$
 \begin{aligned}
@@ -190,7 +190,7 @@ $$
 
 ### Why divide by $\sqrt{d_k}$
 
-The paper explains this in a footnote: if the components of $q$ and $k$ are independent random variables with mean 0 and variance 1, then $q\cdot k$ has mean 0 and variance $d_k$. Every step:
+The paper explains this in a footnote [1]: if the components of $q$ and $k$ are independent random variables with mean 0 and variance 1, then $q\cdot k$ has mean 0 and variance $d_k$. Every step:
 
 1. Write the dot product: $q\cdot k=\sum_{i=1}^{d_k}q_ik_i$.
 2. **Mean of one term.** $q_i$ and $k_i$ are independent, so $\mathbb E[q_ik_i]=\mathbb E[q_i]\,\mathbb E[k_i]=0\cdot0=0$.
@@ -204,7 +204,7 @@ The paper explains this in a footnote: if the components of $q$ and $k$ are inde
 
 ### Why the sinusoids give relative positions
 
-The paper hypothesizes that the encoding lets the model attend by relative position because "for any fixed offset $k$, $PE_{pos+k}$ can be represented as a linear function of $PE_{pos}$". Proof for one pair with frequency $\omega=1/10000^{2i/d_{\text{model}}}$:
+The paper hypothesizes [1] that the encoding lets the model attend by relative position because "for any fixed offset $k$, $PE_{pos+k}$ can be represented as a linear function of $PE_{pos}$". Proof for one pair with frequency $\omega=1/10000^{2i/d_{\text{model}}}$:
 
 1. Start from the pair $(\sin\omega p,\;\cos\omega p)$ at position $p$.
 2. Use the angle-addition formulas: $\sin(\omega p+\omega k)=\sin\omega p\cos\omega k+\cos\omega p\sin\omega k$ and $\cos(\omega p+\omega k)=\cos\omega p\cos\omega k-\sin\omega p\sin\omega k$.
@@ -251,9 +251,9 @@ Row 2: $e^0=1$, $e^{0.707}=2.028$, sum $3.028$, weights $(0.330,0.670,0)$; outpu
 | Training cost EN-DE (paper Table 2) | ConvS2S $9.6\cdot10^{18}$, GNMT+RL $2.3\cdot10^{19}$ FLOPs | base $3.3\cdot10^{18}$, big $2.3\cdot10^{19}$ |
 | BLEU, WMT14 EN-DE | best single/ensemble below 26.4 | 27.3 (base), 28.4 (big) |
 
-The paper's base model has about 65M parameters (Table 3) and was trained for 100,000 steps of about 0.4 s on 8 NVIDIA P100 GPUs, i.e. 12 hours; each batch held roughly 25,000 source and 25,000 target tokens. The big model ($d_{\text{model}}=1024$, $d_{ff}=4096$, $h=16$, 213M parameters) took 300,000 steps of 1.0 s, 3.5 days. The paper's FLOP estimate multiplies training time, number of GPUs and 9.5 TFLOPS per P100: $12\cdot3600\cdot8\cdot9.5\cdot10^{12}=3.3\cdot10^{18}$ and $3.5\cdot24\cdot3600\cdot8\cdot9.5\cdot10^{12}=2.3\cdot10^{19}$, which reproduces Table 2 (script).
+The paper's base model has about 65M parameters (Table 3 of [1]) and was trained for 100,000 steps of about 0.4 s on 8 NVIDIA P100 GPUs, i.e. 12 hours; each batch held roughly 25,000 source and 25,000 target tokens. The big model ($d_{\text{model}}=1024$, $d_{ff}=4096$, $h=16$, 213M parameters) took 300,000 steps of 1.0 s, 3.5 days. The paper's FLOP estimate multiplies training time, number of GPUs and 9.5 TFLOPS per P100: $12\cdot3600\cdot8\cdot9.5\cdot10^{12}=3.3\cdot10^{18}$ and $3.5\cdot24\cdot3600\cdot8\cdot9.5\cdot10^{12}=2.3\cdot10^{19}$, which reproduces Table 2 (script).
 
-**A note on a paper inconsistency.** The abstract and Table 2 give 41.8 BLEU for the big model on English-French, while one sentence in section 6.1 says 41.0. I quote the abstract and table value and flag the sentence as an inconsistency in the text of the published version I read (v7).
+**A note on a paper inconsistency.** The abstract and Table 2 of [1] give 41.8 BLEU for the big model on English-French, while one sentence in section 6.1 says 41.0. I quote the abstract and table value and flag the sentence as an inconsistency in the text of the published version I read (v7).
 
 ## Run it yourself
 
@@ -339,10 +339,24 @@ The vector consists of $d_{\text{model}}/2$ pairs $(\sin\theta,\cos\theta)$; eac
 ## Source papers
 
 - arXiv 1706.03762, "Attention Is All You Need", Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, Illia Polosukhin (Google Brain, Google Research, University of Toronto). First submitted 12 Jun 2017; the text read here is version v7 (2 Aug 2023). All quoted equations are from sections 3.2, 3.3, 3.5, 5.3 and 5.4; hyperparameters from sections 3.1, 3.2.2, 3.3, 5 and Table 3.
-- Not independently verified: the exact definition of label smoothing (the paper only gives $\epsilon_{ls}=0.1$), the cause of the small gap between my parameter count and the reported 65M, and the stated reason for warmup.
+- Not independently verified: the cause of the small gap between my parameter count and the reported 65M, and the stated reason for warmup.
 
 Reading order: Figure 1 and section 3.1, then 3.2.1 with the footnote, then 3.2.2, then 3.5, then Table 1 in section 4, then the training section 5, and only then Table 3 (the ablations).
 
 ## What's next
 
 Chapter 61, **The Modern LLM, Layer by Layer (Llama 3)**, takes this block and shows exactly what changed seven years later: no encoder, normalization before the sub-layer, grouped-query attention, rotary positions and a gated feed-forward network.
+
+## References
+
+[1] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., Polosukhin, I. (2017). Attention Is All You Need. *Advances in Neural Information Processing Systems 30 (NeurIPS 2017)*. arXiv:1706.03762 (v1 12 Jun 2017; v7 2 Aug 2023 read). <https://arxiv.org/abs/1706.03762>
+
+[2] Bahdanau, D., Cho, K., Bengio, Y. (2014). Neural Machine Translation by Jointly Learning to Align and Translate. arXiv:1409.0473 (v1 1 Sep 2014; published at ICLR 2015). <https://arxiv.org/abs/1409.0473>
+
+[3] He, K., Zhang, X., Ren, S., Sun, J. (2015). Deep Residual Learning for Image Recognition. arXiv:1512.03385. <https://arxiv.org/abs/1512.03385>
+
+[4] Ba, J. L., Kiros, J. R., Hinton, G. E. (2016). Layer Normalization. arXiv:1607.06450. <https://arxiv.org/abs/1607.06450>
+
+[5] Kingma, D. P., Ba, J. (2014). Adam: A Method for Stochastic Optimization. arXiv:1412.6980 (v1 22 Dec 2014). <https://arxiv.org/abs/1412.6980>
+
+[6] Szegedy, C., Vanhoucke, V., Ioffe, S., Shlens, J., Wojna, Z. (2015). Rethinking the Inception Architecture for Computer Vision. arXiv:1512.00567 (Section 7, label-smoothing regularization). <https://arxiv.org/abs/1512.00567>

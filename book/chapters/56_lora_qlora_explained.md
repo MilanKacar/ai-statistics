@@ -22,13 +22,13 @@ The sticky note is a good picture of "leave the book alone and add a small corre
 
 ## The backstory
 
-By 2021, GPT-3 had about 175 billion parameters. The LoRA paper states the cost problem plainly: full fine-tuning learns a separate set of parameters $\Delta\Phi$ whose size equals the size of the original model, so storing and deploying many independently fine-tuned instances is "challenging, if at all feasible." Per task, a full copy.
+By 2021, GPT-3 had about 175 billion parameters. The LoRA paper states the cost problem plainly: full fine-tuning learns a separate set of parameters $\Delta\Phi$ whose size equals the size of the original model, so storing and deploying many independently fine-tuned instances is "challenging, if at all feasible" [1]. Per task, a full copy.
 
 People had already tried cheaper routes. **Adapter layers** insert small extra modules into the network, but they add depth and so add inference latency. **Prefix tuning** adds trainable tokens to the input, which eats into the usable sequence length. LoRA's authors wanted something that adds no extra latency at inference and also reduces memory.
 
-Their motivating observation came from earlier work (Aghajanyan et al., 2020): pretrained language models have a low **intrinsic dimension** - they can still learn efficiently even if you only let them move inside a randomly chosen small subspace. LoRA's authors hypothesized that the weight *update* during adaptation also has a low intrinsic rank.
+Their motivating observation came from earlier work (Aghajanyan et al., 2020 [2]): pretrained language models have a low **intrinsic dimension** - they can still learn efficiently even if you only let them move inside a randomly chosen small subspace. LoRA's authors hypothesized that the weight *update* during adaptation also has a low intrinsic rank [1].
 
-Two years later, the QLoRA authors (Dettmers, Pagnoni, Holtzman, Zettlemoyer) attacked the other bottleneck: even with LoRA, you still have to hold the frozen 16-bit base model in memory. They report that regular 16-bit finetuning of a 65B model needs more than 780 GB of GPU memory, and that QLoRA brings the requirement below 48 GB, so one GPU is enough.
+Two years later, the QLoRA authors (Dettmers, Pagnoni, Holtzman, Zettlemoyer) attacked the other bottleneck: even with LoRA, you still have to hold the frozen 16-bit base model in memory. They report that regular 16-bit finetuning of a 65B model needs more than 780 GB of GPU memory, and that QLoRA brings the requirement below 48 GB, so one GPU is enough [3].
 
 ## The core idea in plain words
 
@@ -84,7 +84,7 @@ The input flows down two roads. The big road is the original layer. The small ro
 
 ### 1. The objective and the low-rank update
 
-Full fine-tuning (LoRA paper, Eq. 1) maximizes the conditional language-modeling log-likelihood over all parameters $\Phi$:
+Full fine-tuning (LoRA paper [1], Eq. 1) maximizes the conditional language-modeling log-likelihood over all parameters $\Phi$:
 
 $$\max_{\Phi}\ \sum_{(x,y)\in\mathcal Z}\ \sum_{t=1}^{|y|}\log P_{\Phi}\big(y_t \mid x, y_{<t}\big)$$
 
@@ -98,21 +98,21 @@ LoRA (Eq. 2) replaces $\Delta\Phi$ by a function of a much smaller parameter set
 $$\max_{\Theta}\ \sum_{(x,y)\in\mathcal Z}\ \sum_{t=1}^{|y|}\log p_{\Phi_0+\Delta\Phi(\Theta)}\big(y_t \mid x, y_{<t}\big)$$
 
 **Reading it like a sentence:**
-- $\Theta$ - the only things we train, with $|\Theta|\ll|\Phi_0|$. The paper says it can be as small as 0.01% of $|\Phi_0|$ for GPT-3 175B.
+- $\Theta$ - the only things we train, with $|\Theta|\ll|\Phi_0|$. The paper says it can be as small as 0.01% of $|\Phi_0|$ for GPT-3 175B [1].
 - $\Phi_0$ - the frozen pretrained weights. Removing the freeze gives back full fine-tuning.
 
-**In numbers.** *Toy:* a target answer with three tokens that the model gives probabilities $0.5,\,0.25,\,0.8$ has log-likelihood $\ln0.5+\ln0.25+\ln0.8=-0.693-1.386-0.223=-2.303$ (equal to $\ln0.1$, since $0.5\times0.25\times0.8=0.1$). Training pushes that number toward $0$. *Real scale (paper numbers):* for GPT-3, $|\Phi_0|\approx175$ billion, so every full fine-tuned task is another 175 billion numbers. The paper's footnote says 100 adapted models need about $350\text{ GB}+35\text{ MB}\times100\approx354$ GB instead of $100\times350\text{ GB}\approx35$ TB. In plain English: a hundred tasks cost the storage of one model and a bit.
+**In numbers.** *Toy:* a target answer with three tokens that the model gives probabilities $0.5,\,0.25,\,0.8$ has log-likelihood $\ln0.5+\ln0.25+\ln0.8=-0.693-1.386-0.223=-2.303$ (equal to $\ln0.1$, since $0.5\times0.25\times0.8=0.1$). Training pushes that number toward $0$. *Real scale (paper numbers):* for GPT-3, $|\Phi_0|\approx175$ billion, so every full fine-tuned task is another 175 billion numbers. The paper's footnote says [1] 100 adapted models need about $350\text{ GB}+35\text{ MB}\times100\approx354$ GB instead of $100\times350\text{ GB}\approx35$ TB. In plain English: a hundred tasks cost the storage of one model and a bit.
 
 ### 2. The low-rank forward pass
 
-For a pretrained weight $W_0\in\mathbb R^{d\times k}$, LoRA constrains the update (paper Eq. 3 and the surrounding text):
+For a pretrained weight $W_0\in\mathbb R^{d\times k}$, LoRA constrains the update (paper Eq. 3 and the surrounding text [1]):
 
 $$\begin{aligned}
 W &= W_0 + \Delta W = W_0 + BA, \qquad B\in\mathbb R^{d\times r},\ A\in\mathbb R^{r\times k},\ r\ll\min(d,k)\\[2pt]
 h &= W_0x + \Delta W x = W_0x + BAx
 \end{aligned}$$
 
-The paper additionally multiplies $\Delta Wx$ by $\alpha/r$, giving the version people actually implement:
+The paper [1] additionally multiplies $\Delta Wx$ by $\alpha/r$, giving the version people actually implement:
 
 $$h \;=\; W_0x \;+\; \frac{\alpha}{r}\,B\,(A\,x)$$
 
@@ -136,7 +136,7 @@ $$\underbrace{dk}_{\text{full update}} \quad\text{vs.}\quad \underbrace{r\,(d+k)
 - For a square matrix $d=k$ the ratio is $2r/d$. With $d=12288$ and $r=4$ that is $8/12288\approx0.065\%$ per matrix.
 - Make $r$ equal to the full rank and the LoRA pair has *more* parameters than a plain update ($2d^2>d^2$). The saving only exists because $r\ll d$.
 
-The paper's budget experiment: GPT-3 175B has 96 layers and $d_{\text{model}}=12288$. Adapting $W_q$ and $W_v$ with $r=4$ gives $2\times96\times4\times(12288+12288)=18{,}874{,}368$ trainable parameters, the "18M" budget in the paper's Table 5.
+The paper's budget experiment [1]: GPT-3 175B has 96 layers and $d_{\text{model}}=12288$. Adapting $W_q$ and $W_v$ with $r=4$ gives $2\times96\times4\times(12288+12288)=18{,}874{,}368$ trainable parameters, the "18M" budget in the paper's Table 5.
 
 **In numbers.** *Toy:* a $3\times3$ layer with $r=1$: the pair has $1\cdot(3+3)=6$ numbers versus $9$. *Real scale (GPT-3 175B, $d=k=12288$, 96 layers; arithmetic is mine, config is the paper's):* one pair at $r=4$ has $4\times24576=98{,}304$ numbers, against $150{,}994{,}944$ in the full matrix ($0.065\%$). Adapting $W_q$ and $W_v$ in all 96 layers gives $18{,}874{,}368$ trainable numbers, $37.7$ MB in 16-bit. At $r=8$: $37{,}748{,}736$ ($75.5$ MB). At $r=64$: $301{,}989{,}888$ ($604$ MB), still only $0.17\%$ of $175\times10^{9}$. *Adam memory* (two fp32 moments, 8 bytes per trained number): about $151$ MB for the $r=4$ adapters, versus $175\times10^{9}\times8$ bytes $=1.4$ TB if all parameters were trained. The paper reports total training VRAM falling from 1.2 TB to 350 GB; that accounting includes more than the moments, so I quote it rather than recompute it.
 
@@ -147,7 +147,7 @@ $$W = W_0 + \frac{\alpha}{r}BA \quad\Longrightarrow\quad h = Wx$$
 **Reading it like a sentence:**
 - After training, compute the sum once and store $W$. Inference then has the same shape and cost as the original model - "no additional inference latency."
 - To switch tasks, subtract $\frac{\alpha}{r}BA$ and add another task's pair. A fix-up of a few megabytes, not a reload of hundreds of gigabytes.
-- The limitation the paper names: if you merge, you cannot batch requests for *different* tasks in one forward pass, because each would need a different $W$.
+- The limitation the paper names [1]: if you merge, you cannot batch requests for *different* tasks in one forward pass, because each would need a different $W$.
 
 **In numbers.** *Toy:* with $0.5\,BA=\begin{pmatrix}1.5&-0.5\\3&-1\end{pmatrix}$ and $W_0=I_2$, the merged matrix is $W=\begin{pmatrix}2.5&-0.5\\3&0\end{pmatrix}$ and $Wx=(5,6)$ for $x=(2,0)^\top$: the same answer as the two-road computation. Un-merging gives $W_0$ back (the script checks this to $10^{-16}$). *Real scale:* the merged model costs exactly what the original does; the adapter file at $r=4$ is about $37.7$ MB (the paper says roughly 35 MB) next to a 350 GB model. Switching task means subtracting one product and adding another, $98{,}304$ numbers per matrix instead of $150{,}994{,}944$.
 
@@ -155,7 +155,7 @@ $$W = W_0 + \frac{\alpha}{r}BA \quad\Longrightarrow\quad h = Wx$$
 
 Think of the weight space as a huge room, and fine-tuning as walking from the pretrained point to a good task-specific point. Aghajanyan et al. found that you can restrict the walk to a randomly oriented low-dimensional flat slice of the room and still reach a good place. LoRA's bet is the matrix version of this: the *difference* matrix $\Delta W$ lives close to a low-dimensional family of matrices.
 
-The paper checks this in Section 7. With the budget fixed at 18M, spreading rank 4 over $W_q$ and $W_v$ beat putting rank 8 into a single matrix type (WikiSQL 73.7 vs 70.4 for $W_q$ alone and 73.0 for $W_v$ alone; each $\pm0.5$). And for $\{W_q,W_v\}$ on WikiSQL, $r=1$ gave 73.4, $r=8$ gave 73.8 and $r=64$ gave 73.5, all within noise of each other. Reading it: a very small rank already captures what the task needs.
+The paper checks this in Section 7 [1]. With the budget fixed at 18M, spreading rank 4 over $W_q$ and $W_v$ beat putting rank 8 into a single matrix type (WikiSQL 73.7 vs 70.4 for $W_q$ alone and 73.0 for $W_v$ alone; each $\pm0.5$). And for $\{W_q,W_v\}$ on WikiSQL, $r=1$ gave 73.4, $r=8$ gave 73.8 and $r=64$ gave 73.5, all within noise of each other. Reading it: a very small rank already captures what the task needs.
 
 *Honest caveat:* low intrinsic rank is an empirical finding about these tasks and models, not a theorem. A task that needs to inject a lot of new knowledge may need a larger $r$.
 
@@ -163,7 +163,7 @@ The paper checks this in Section 7. With the budget fixed at 18M, spreading rank
 
 ### 6. QLoRA: block-wise quantization (the baseline)
 
-QLoRA paper Eq. 1-2 describe plain absmax quantization of a tensor $\mathbf X$ to 8-bit integers:
+QLoRA paper [3] Eq. 1-2 describe plain absmax quantization of a tensor $\mathbf X$ to 8-bit integers:
 
 $$\begin{aligned}
 \mathbf X^{\text{Int8}} &= \operatorname{round}\!\Big(\tfrac{127}{\operatorname{absmax}(\mathbf X)}\,\mathbf X\Big)=\operatorname{round}(c\cdot\mathbf X)\\[2pt]
@@ -180,9 +180,9 @@ $$\begin{aligned}
 
 Here is the idea carefully, in four steps.
 
-**Step 1 - what should a 4-bit code do?** Four bits give 16 values. We must choose *which* 16 numbers to snap weights to. A good choice puts values where many weights are. A **quantile quantizer** makes each of the 16 bins catch the *same fraction* of the data: $1/16$ of the weights per bin. The paper calls this information-theoretically optimal: every one of the 16 codes is used equally often, so no code is wasted (Chapter 21's entropy is maximal when the 16 outcomes are equally likely).
+**Step 1 - what should a 4-bit code do?** Four bits give 16 values. We must choose *which* 16 numbers to snap weights to. A good choice puts values where many weights are. A **quantile quantizer** makes each of the 16 bins catch the *same fraction* of the data: $1/16$ of the weights per bin. The paper calls this information-theoretically optimal [3]: every one of the 16 codes is used equally often, so no code is wasted (Chapter 21's entropy is maximal when the 16 outcomes are equally likely).
 
-**Step 2 - why can we compute the quantiles in advance?** Estimating quantiles of an arbitrary tensor is expensive. But the paper observes that trained weights are usually zero-centered and roughly normal with some standard deviation $\sigma$ (their Appendix F). If you divide a block by a scale, every block looks like the *same* shape of distribution, so the quantiles of $N(0,1)$ (Chapter 6) can be computed once and reused for every block. Standardizing by dividing by a scale is exactly the z-score idea of Chapter 6.
+**Step 2 - why can we compute the quantiles in advance?** Estimating quantiles of an arbitrary tensor is expensive. But the paper observes that trained weights are usually zero-centered and roughly normal with some standard deviation $\sigma$ (their Appendix F [3]). If you divide a block by a scale, every block looks like the *same* shape of distribution, so the quantiles of $N(0,1)$ (Chapter 6) can be computed once and reused for every block. Standardizing by dividing by a scale is exactly the z-score idea of Chapter 6.
 
 **Step 3 - the formula.** The paper defines the $2^k$ data type values (their Eq. 4) as midpoints between neighboring quantiles of the standard normal:
 
@@ -193,11 +193,11 @@ $$q_i \;=\; \tfrac12\Big(Q_X\!\big(\tfrac{i}{2^k+1}\big) + Q_X\!\big(\tfrac{i+1}
 - $q_i$ - the average of two neighboring quantile cut-points, i.e. the center of one bin.
 - Dense in the middle (where the normal curve is tall), sparse in the tails. Replace this by evenly spaced values and you get a uniform grid, which wastes codes on the sparse tails.
 
-A plain symmetric version has no exact zero, and zero matters (padding and zero-valued weights should round-trip exactly). So the paper builds an asymmetric data type: $2^{k-1}$ quantile values for the negative side, $2^{k-1}+1$ for the positive side, merge, and remove the duplicate zero. For $k=4$ that is $8+9=17$ values with two zeros; dropping one zero leaves 16 values (7 negative, an exact 0, and 8 positive), which are then normalized into $[-1,1]$. The paper lists the exact NF4 values in its Appendix E; the first few are $-1.0,\,-0.696,\,-0.525,\,-0.395,\ldots$ and the last few are $\ldots,\,0.440,\,0.563,\,0.723,\,1.0$, with an exact $0.0$ in the middle.
+A plain symmetric version has no exact zero, and zero matters (padding and zero-valued weights should round-trip exactly). So the paper builds an asymmetric data type: $2^{k-1}$ quantile values for the negative side, $2^{k-1}+1$ for the positive side, merge, and remove the duplicate zero. For $k=4$ that is $8+9=17$ values with two zeros; dropping one zero leaves 16 values (7 negative, an exact 0, and 8 positive), which are then normalized into $[-1,1]$. The paper lists the exact NF4 values in its Appendix E [3]; the first few are $-1.0,\,-0.696,\,-0.525,\,-0.395,\ldots$ and the last few are $\ldots,\,0.440,\,0.563,\,0.723,\,1.0$, with an exact $0.0$ in the middle.
 
 **Step 4 - using it.** For each block of 64 weights: divide by the block's absmax so everything is in $[-1,1]$; replace each entry by the nearest of the 16 NF4 values and store its 4-bit index; store the absmax as the block's constant. To use the weights, look up the values and multiply by the constant.
 
-*A note on my toy:* the paper text and Eq. 4 use the $2^k+1$ denominators, but the paper text I read does not spell out how the outermost quantiles (probability 0 and 1, which are infinite for a normal) are kept finite. In `ch56_lora.py` I build the same asymmetric quantile table with `scipy.stats.norm.ppf` and an end-point probability of $0.9677$, a constant I chose because it reproduces the paper's Appendix E list to three decimals (maximum difference printed as $0.000$). Treat 0.9677 as my fitted constant, not as a quote from the paper.
+*A note on my toy:* the paper text and Eq. 4 use the $2^k+1$ denominators, but the paper text I read does not spell out how the outermost quantiles (probability 0 and 1, which are infinite for a normal) are kept finite. In `ch56_lora.py` I build the same asymmetric quantile table with `scipy.stats.norm.ppf` and an end-point probability of $0.9677$, a constant that reproduces the paper's Appendix E list to three decimals (maximum difference printed as $0.000$). The constant is not in the paper; it is the default `offset=0.9677083` of the function `create_normal_map` in the reference implementation, the bitsandbytes library [4].
 
 **In numbers.** *Toy equal-mass bins:* 16 bins, each holding $1/16=6.25\%$ of a standard normal. The outermost cut points are $\pm\Phi^{-1}(1/16)=\mp1.534$; the quartiles are $\pm0.674$; the middle cut point is $0$ (because $\Phi(0)=0.5$). The middle NF4 cell, between the midpoints $-0.0455$ and $0.0398$ on the $[-1,1]$ scale, is only $0.085$ wide, while a uniform 16-level grid has cells $2/15=0.133$ wide. *Measured in my script (Gaussian weights, $\sigma=0.02$, block 64, 256,000 weights):* mean squared error $3.37\times10^{-6}$ for NF4 against $4.07\times10^{-6}$ (uniform 16 levels) and $4.63\times10^{-6}$ (symmetric int4), i.e. uniform is $1.21\times$ and int4 $1.38\times$ worse. The entropy of the code is $3.885$ bits for NF4 against $3.598$ for uniform (maximum $4.000$): NF4 uses its 16 codes more evenly, though not perfectly, because absmax scaling of finite blocks is not exact standardization. Plain English: a fixed number of bits buys lower rounding error when the codes sit where the weights are.
 
@@ -214,7 +214,7 @@ $$\frac{8}{64}+\frac{32}{64\cdot256}=0.125+0.00195\approx0.127\ \text{bits per p
 **Reading it like a sentence:**
 - $8/64$ - each first-level constant now costs 8 bits and is shared by 64 weights.
 - $32/(64\cdot256)$ - one 32-bit second-level constant is shared by $256$ blocks of $64$ weights.
-- Saving $=0.5-0.127=0.373$ bits per parameter, which the paper says is about 3 GB for a 65B model. (Check: $0.373\times65\times10^9/8\approx3.0\times10^9$ bytes.)
+- Saving $=0.5-0.127=0.373$ bits per parameter, which the paper says is about 3 GB for a 65B model [3]. (Check: $0.373\times65\times10^9/8\approx3.0\times10^9$ bytes.)
 
 **In numbers.** *Real scale (config from the paper, arithmetic mine):* constants at 32 bits per 64 weights add $0.5$ bits per weight, which for $65\times10^{9}$ weights is $65\times10^{9}\times0.5/8=4.06$ GB. Double quantization costs $0.127$ bits, i.e. $1.03$ GB, a saving of $3.03$ GB (the paper says about 3 GB). Total storage per weight: $4+0.127=4.127$ bits. So a 7B model needs $7\times10^{9}\times4.127/8=3.61$ GB (versus $14$ GB in 16-bit) and a 65B model needs $33.5$ GB (versus $130$ GB). Without double quantization the 65B figure would be $36.6$ GB. The paper's headline "under 48 GB" for finetuning 65B includes activations, adapters and optimizer states on top of the $33.5$ GB of weights.
 
@@ -232,9 +232,9 @@ $$\begin{aligned}
 - Remove the second term and this is quantized inference. Remove the quantization and this is ordinary LoRA.
 - Only gradients with respect to the adapters are needed. They still have to be propagated *through* the dequantized weights.
 
-**Paged optimizers.** Gradient checkpointing causes occasional memory spikes on long sequences. Paged optimizers store optimizer states in NVIDIA unified memory, which automatically moves pages to CPU RAM when the GPU runs out and back when needed - the same idea as an operating system swapping memory to disk - so a spike slows things briefly instead of crashing the run.
+**Paged optimizers.** Gradient checkpointing causes occasional memory spikes on long sequences. Paged optimizers store optimizer states in NVIDIA unified memory [3], which automatically moves pages to CPU RAM when the GPU runs out and back when needed - the same idea as an operating system swapping memory to disk - so a spike slows things briefly instead of crashing the run.
 
-**In numbers.** *Shape check for the QLoRA layer:* $\mathbf X\in\mathbb R^{b\times h}$, $\mathbf W\in\mathbb R^{h\times o}$, $\mathbf L_1\in\mathbb R^{h\times r}$, $\mathbf L_2\in\mathbb R^{r\times o}$, so $\mathbf X\mathbf W$ and $\mathbf X\mathbf L_1\mathbf L_2$ are both $b\times o$. *Toy:* $b=8$, $h=o=4096$, $r=8$: adapters hold $4096\cdot8+8\cdot4096=65{,}536$ numbers ($131$ KB in 16-bit) versus $16{,}777{,}216$ in the base matrix. The QLoRA paper's own example: for a 7B LLaMA with LoRA weights at about $0.2\%$ of the model, the adapters take $26$ MB and the 4-bit base model takes $5{,}048$ MB, which is why the authors say more adapters are cheap.
+**In numbers.** *Shape check for the QLoRA layer:* $\mathbf X\in\mathbb R^{b\times h}$, $\mathbf W\in\mathbb R^{h\times o}$, $\mathbf L_1\in\mathbb R^{h\times r}$, $\mathbf L_2\in\mathbb R^{r\times o}$, so $\mathbf X\mathbf W$ and $\mathbf X\mathbf L_1\mathbf L_2$ are both $b\times o$. *Toy:* $b=8$, $h=o=4096$, $r=8$: adapters hold $4096\cdot8+8\cdot4096=65{,}536$ numbers ($131$ KB in 16-bit) versus $16{,}777{,}216$ in the base matrix. The QLoRA paper's own example [3]: for a 7B LLaMA with LoRA weights at about $0.2\%$ of the model, the adapters take $26$ MB and the 4-bit base model takes $5{,}048$ MB, which is why the authors say more adapters are cheap.
 
 ## Derive it step by step
 
@@ -290,7 +290,7 @@ Parameters: the pair has $r(d+k)=1\cdot(3+3)=6$ numbers versus $dk=9$. The updat
 
 ## What actually changed vs. before
 
-Facts below are the ones the papers state (LoRA numbers are for GPT-3 175B).
+Facts below are the ones the papers state [1, 3] (LoRA numbers are for GPT-3 175B).
 
 | | Full fine-tuning | LoRA / QLoRA |
 |---|---|---|
@@ -302,7 +302,7 @@ Facts below are the ones the papers state (LoRA numbers are for GPT-3 175B).
 | 65B finetuning memory (QLoRA) | more than 780 GB | under 48 GB |
 | Quantization constants | 0.5 bits/param | 0.127 bits/param with double quantization |
 
-LoRA's authors also report on-par or better quality than full fine-tuning on several benchmarks; QLoRA reports that 4-bit NF4 with double quantization recovers the 16-bit LoRA MMLU performance, and that FP4 lags the 16-bit baseline by about one percentage point. I read those claims in the paper's text; I did not reproduce the benchmarks.
+LoRA's authors also report on-par or better quality than full fine-tuning on several benchmarks; QLoRA reports that 4-bit NF4 with double quantization recovers the 16-bit LoRA MMLU performance, and that FP4 lags the 16-bit baseline by about one percentage point. I read those claims in the papers' text [1, 3]; I did not reproduce the benchmarks.
 
 ## Run it yourself
 
@@ -398,8 +398,18 @@ The ability to *learn* the task. A 4-bit model alone is frozen and slightly degr
 - arXiv 2106.09685, *LoRA: Low-Rank Adaptation of Large Language Models*, Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, Weizhu Chen. First submitted 17 Jun 2021; I read version v2 (16 Oct 2021).
 - arXiv 2305.14314, *QLoRA: Efficient Finetuning of Quantized LLMs*, Tim Dettmers, Artidoro Pagnoni, Ari Holtzman, Luke Zettlemoyer. Submitted 23 May 2023 (version v1 listed).
 
-Read in this order: LoRA Section 4 (method), then Section 7.2 (the rank experiments); QLoRA Section 3 (NF4, double quantization, paged optimizers) and Appendix E (the exact NF4 values) and F (normality of weights). Notation note: I use the LoRA paper's $A$, $B$, $\alpha$, $r$; the QLoRA paper calls the pair $\mathbf L_1,\mathbf L_2$ with scale $s$. Not independently verified: the choice of the constant $0.9677$ in my toy (see Step 4 note), and the benchmark numbers (quoted, not reproduced).
+Read in this order: LoRA Section 4 (method), then Section 7.2 (the rank experiments); QLoRA Section 3 (NF4, double quantization, paged optimizers) and Appendix E (the exact NF4 values) and F (normality of weights). Notation note: I use the LoRA paper's $A$, $B$, $\alpha$, $r$; the QLoRA paper calls the pair $\mathbf L_1,\mathbf L_2$ with scale $s$. Not independently verified: the benchmark numbers (quoted, not reproduced). The constant $0.9677$ in my toy was checked against the bitsandbytes source [4] (see the note after Step 4).
 
 ## What's next
 
 Chapter 57, *Speculative Decoding Explained: Draft Fast, Verify Once*, moves from making training cheap to making generation fast - and uses a Metropolis-like accept/reject rule (Chapter 24) with a proof that the output distribution does not change at all.
+
+## References
+
+[1] Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., Chen, W. (2022). LoRA: Low-Rank Adaptation of Large Language Models. *International Conference on Learning Representations (ICLR 2022)*. arXiv:2106.09685. <https://arxiv.org/abs/2106.09685>
+
+[2] Aghajanyan, A., Gupta, S., Zettlemoyer, L. (2021). Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning. *Proceedings of the 59th Annual Meeting of the Association for Computational Linguistics and the 11th International Joint Conference on Natural Language Processing (ACL-IJCNLP 2021)*. arXiv:2012.13255. <https://arxiv.org/abs/2012.13255>
+
+[3] Dettmers, T., Pagnoni, A., Holtzman, A., Zettlemoyer, L. (2023). QLoRA: Efficient Finetuning of Quantized LLMs. *Advances in Neural Information Processing Systems 36 (NeurIPS 2023)*. arXiv:2305.14314. <https://arxiv.org/abs/2305.14314>
+
+[4] bitsandbytes Foundation. bitsandbytes (software library), source file bitsandbytes/functional.py, function create_normal_map (accessed 29 December 2026). <https://github.com/bitsandbytes-foundation/bitsandbytes/blob/main/bitsandbytes/functional.py>

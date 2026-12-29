@@ -2,13 +2,13 @@
 
 ## The idea this chapter builds toward
 
-Modern AI labs make multimillion-dollar decisions from a handful of small training runs: fit a curve to the loss of models with 1 million, 10 million and 100 million parameters, then bet that a model 1000 times larger will land on the extension of that curve. This is **scaling-law** practice, and underneath the glamour it is *statistics under extreme extrapolation*: a nonlinear regression with very few points, correlated noise, a functional form that is a guess, and a prediction far outside the data. This chapter treats it as exactly that. We fit the power law $L(N)=aN^{-b}+c$ in log space and with nonlinear least squares (Chapters 14-15 and 10), put bootstrap confidence intervals on the exponent (Chapter 18), see why a perfect-looking straight line on a log-log plot can badly mislead, quantify extrapolation risk, and derive the famous **compute-optimal** split between model size and data with a Lagrange multiplier - the Chinchilla result. Along the way we meet the irreducible loss floor and connect scaling to double descent (Chapter 35).
+Modern AI labs make multimillion-dollar decisions from a handful of small training runs: fit a curve to the loss of models with 1 million, 10 million and 100 million parameters, then bet that a model 1000 times larger will land on the extension of that curve. This is **scaling-law** practice [1, 2], and underneath the glamour it is *statistics under extreme extrapolation*: a nonlinear regression with very few points, correlated noise, a functional form that is a guess, and a prediction far outside the data. This chapter treats it as exactly that. We fit the power law $L(N)=aN^{-b}+c$ in log space and with nonlinear least squares (Chapters 14-15 and 10), put bootstrap confidence intervals on the exponent (Chapter 18), see why a perfect-looking straight line on a log-log plot can badly mislead, quantify extrapolation risk, and derive the famous **compute-optimal** split between model size and data with a Lagrange multiplier - the Chinchilla result. Along the way we meet the irreducible loss floor and connect scaling to double descent (Chapter 35).
 
 > **Intuition, in one breath:** loss falls as a power law in scale toward a floor you can never beat, the exponents are noisy estimates with real error bars, and extrapolating them is only as safe as your confidence that the curve keeps its shape.
 
 ## The model: a power law with a floor
 
-Empirically, test loss $L$ of a well-trained language model falls smoothly with parameter count $N$ (when data and compute are not the bottleneck):
+Empirically, test loss $L$ of a well-trained language model falls smoothly, as a power law, with parameter count $N$ (when data and compute are not the bottleneck) [1]; the version with an additive floor is used in [2]:
 
 $$L(N) = a\,N^{-b} + c.$$
 
@@ -37,7 +37,7 @@ When $c$ is unknown, fit all three parameters directly by **nonlinear least squa
 
 $$\hat\theta = \arg\min_{a,b,c}\ \sum_{i=1}^{m}\Big(L_i - aN_i^{-b} - c\Big)^2.$$
 
-There is no closed form, so use an iterative solver (Gauss-Newton or Levenberg-Marquardt, the Chapter 25 / Chapter 35 optimization story applied to a 3-parameter problem). Two practical cautions: the objective can have flat valleys where $b$ and $c$ trade off against each other (a larger floor with a steeper exponent looks nearly the same over a limited range), and the solver needs a sane starting point such as the log-space fit. Papers such as Chinchilla's fit with a robust Huber loss on $\log L$ and many random initializations for exactly these reasons.
+There is no closed form, so use an iterative solver (Gauss-Newton or Levenberg-Marquardt, the Chapter 25 / Chapter 35 optimization story applied to a 3-parameter problem). Two practical cautions: the objective can have flat valleys where $b$ and $c$ trade off against each other (a larger floor with a steeper exponent looks nearly the same over a limited range), and the solver needs a sane starting point such as the log-space fit. Chinchilla [2] fits its parametric loss with a robust Huber loss on $\log L$ and selects the best fit from a grid of initializations for exactly these reasons.
 
 ## Why log-log straight lines mislead
 
@@ -77,7 +77,7 @@ with residuals all within $\pm0.01$. Its prediction at $N=1000$ M is $2.7295$, o
 
 ## Uncertainty on the exponent: the bootstrap
 
-With only six points and three parameters, you have 3 degrees of freedom. Asymptotic standard errors from the nonlinear fit's Jacobian ($\text{SE}(\hat b)=0.010$ here) are only approximate in such a small, nonlinear problem. The **residual bootstrap** (Chapter 18) is the standard cross-check:
+With only six points and three parameters, you have 3 degrees of freedom. Asymptotic standard errors from the nonlinear fit's Jacobian ($\text{SE}(\hat b)=0.010$ here) are only approximate in such a small, nonlinear problem. The **residual bootstrap** (Chapter 18; the bootstrap itself is due to Efron [7]) is the standard cross-check:
 
 1. Fit, then compute residuals $e_i=L_i-\hat L_i$.
 2. Create a synthetic dataset $L_i^* = \hat L_i + e^*_i$, with $e^*_i$ drawn with replacement from the residuals (inflated by $\sqrt{m/(m-p)}$ to account for the $p=3$ fitted parameters).
@@ -116,7 +116,7 @@ Every fit overstates the loss, and the error shrinks only as you include larger 
 
 ## Compute-optimal scaling - a Lagrange multiplier derivation
 
-Parameters $N$ are only one lever; the number of training tokens $D$ is the other. A convenient parametric form for the loss of a model trained on $D$ tokens:
+Parameters $N$ are only one lever; the number of training tokens $D$ is the other. A convenient parametric form for the loss of a model trained on $D$ tokens, the one fitted by Hoffmann et al. [2]:
 
 $$L(N,D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}.$$
 
@@ -126,7 +126,7 @@ $$L(N,D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}.$$
 - **$B/D^\beta$** - the penalty for finite data: too few tokens to pin the parameters down.
 - **$\alpha,\beta$** - the exponents of model-size and data scaling; the two penalties decay independently.
 
-Training compute in FLOPs is approximately $C\approx 6ND$ (about 2 FLOPs forward and 4 backward per parameter per token). **Given a fixed budget $C$, which $(N,D)$ minimizes the loss?** Form the Lagrangian
+Training compute in FLOPs is approximately $C\approx 6ND$ (about 2 FLOPs forward and 4 backward per parameter per token) [1, 2]. **Given a fixed budget $C$, which $(N,D)$ minimizes the loss?** Form the Lagrangian
 
 $$\mathcal{L}(N,D,\lambda) = E + \frac{A}{N^\alpha} + \frac{B}{D^\beta} + \lambda\,(6ND - C).$$
 
@@ -142,11 +142,11 @@ $$\frac{\alpha A}{N^{\alpha}} = \frac{\beta B}{D^{\beta}}.$$
 
 $$N^*\propto C^{\frac{\beta}{\alpha+\beta}},\qquad D^*\propto C^{\frac{\alpha}{\alpha+\beta}}.$$
 
-The two exponents sum to 1, as they must since $ND\propto C$. If $\alpha\approx\beta$ both are about $0.5$: **scale parameters and tokens in equal proportion**, the headline Chinchilla result (roughly 20 tokens per parameter at the optimum), and the reason earlier models trained with far too few tokens per parameter were compute-inefficient.
+The two exponents sum to 1, as they must since $ND\propto C$. If $\alpha\approx\beta$ both are about $0.5$: **scale parameters and tokens in equal proportion**, the headline Chinchilla result [2]: the compute-optimal 70-billion-parameter Chinchilla model was trained on 1.4 trillion tokens, about 20 tokens per parameter, whereas earlier large models such as GPT-3 (175 billion parameters, 300 billion tokens) used far fewer tokens per parameter and were compute-inefficient.
 
 ## Worked example - by hand, compute-optimal allocation
 
-Use the constants $E=1.7$, $A=400$, $B=410$, $\alpha=0.34$, $\beta=0.28$ and a budget $C=10^{20}$ FLOPs.
+Use the constants $E=1.7$, $A=400$, $B=410$, $\alpha=0.34$, $\beta=0.28$ (rounded from the values fitted in [2]: $E=1.69$, $A=406.4$, $B=410.7$, $\alpha=0.34$, $\beta=0.28$) and a budget $C=10^{20}$ FLOPs.
 
 **Step 1 - the exponents.** $N^*\propto C^{0.28/0.62}=C^{0.4516}$ and $D^*\propto C^{0.5484}$: data should grow slightly faster than model size. A $100\times$ larger budget multiplies $N^*$ by $100^{0.4516}=8.0$ and $D^*$ by $12.5$, so the tokens-per-parameter ratio rises by $1.56\times$.
 
@@ -162,8 +162,8 @@ $$N^*=6.30\times10^{8}\ \text{parameters},\qquad D^*=2.64\times10^{10}\ \text{to
 ## Irreducible loss, double descent, and where the law breaks
 
 - **The floor $E$ is the entropy of the task.** Predicting the next token of human text has inherent randomness; the floor is a statement about the data, not the model, and the reducible parts $A/N^\alpha$ and $B/D^\beta$ measure *approximation* and *estimation* error (the Chapter 22 decomposition). Beating the floor is impossible; confusing it with model error leads to chasing a gain that does not exist.
-- **Loss is not capability.** Smooth power-law loss coexists with abrupt jumps in downstream benchmark accuracy ("emergent" abilities). Much of that apparent discontinuity is a metric artifact: accuracy thresholds a smooth underlying probability. Fit scaling laws to a smooth metric (log-likelihood, cross-entropy), not to pass/fail scores.
-- **Double descent link.** Chapter 35 showed that test error versus capacity can be non-monotonic: it rises near the interpolation threshold, then falls again. The scaling-law power law describes the *far right* side of that curve, where models are overparameterized and trained on enough data, and the fits assume you are well past the peak. Fitting a power law across the interpolation threshold, or on a heavily overtrained small model, gives a wrong exponent. Epoch-wise double descent in small-data regimes likewise breaks the clean $B/D^\beta$ form.
+- **Loss is not capability.** Smooth power-law loss coexists with abrupt jumps in downstream benchmark accuracy ("emergent" abilities [3]). Much of that apparent discontinuity can be a metric artifact [4]: accuracy thresholds a smooth underlying probability. Fit scaling laws to a smooth metric (log-likelihood, cross-entropy), not to pass/fail scores.
+- **Double descent link.** Chapter 35 showed that test error versus capacity can be non-monotonic: it rises near the interpolation threshold, then falls again [5]. The scaling-law power law describes the *far right* side of that curve, where models are overparameterized and trained on enough data, and the fits assume you are well past the peak. Fitting a power law across the interpolation threshold, or on a heavily overtrained small model, gives a wrong exponent. Epoch-wise double descent in small-data regimes [6] likewise breaks the clean $B/D^\beta$ form.
 - **Data repetition and quality.** The data term assumes fresh tokens. Repeating data for many epochs, or filtering for quality, changes the effective $D$ and the constants, so the fitted $\beta$ is specific to a data recipe.
 - **Regime change.** Architecture changes, a different optimizer, or a shift to reinforcement-learning-based post-training (Chapters 38-39) need their own fits; exponents do not transfer between regimes.
 
@@ -254,3 +254,19 @@ Fix: fit $aN^{-b}+c$ by nonlinear least squares (or fit $\log(L-c)$ for a profil
 ## What's next
 
 Chapter 46, **Stochastic Processes for Quants**, moves from fitting curves to modelling random paths: random walks, martingales, Brownian motion and the processes behind pricing and risk. It builds directly on the expectation, variance and concentration tools you have been using throughout the book.
+
+## References
+
+[1] Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Chess, B., Child, R., et al. (2020). Scaling Laws for Neural Language Models. arXiv preprint. <https://arxiv.org/abs/2001.08361>
+
+[2] Hoffmann, J., Borgeaud, S., Mensch, A., Buchatskaya, E., Cai, T., Rutherford, E., et al. (2022). Training Compute-Optimal Large Language Models. arXiv preprint. <https://arxiv.org/abs/2203.15556>
+
+[3] Wei, J., Tay, Y., Bommasani, R., Raffel, C., Zoph, B., Borgeaud, S., et al. (2022). Emergent Abilities of Large Language Models. arXiv preprint. <https://arxiv.org/abs/2206.07682>
+
+[4] Schaeffer, R., Miranda, B., Koyejo, S. (2023). Are Emergent Abilities of Large Language Models a Mirage? arXiv preprint. <https://arxiv.org/abs/2304.15004>
+
+[5] Belkin, M., Hsu, D., Ma, S., Mandal, S. (2019). Reconciling Modern Machine-Learning Practice and the Classical Bias-Variance Trade-off. *Proceedings of the National Academy of Sciences*, 116(32), 15849-15854. <https://doi.org/10.1073/pnas.1903070116>
+
+[6] Nakkiran, P., Kaplun, G., Bansal, Y., Yang, T., Barak, B., Sutskever, I. (2019). Deep Double Descent: Where Bigger Models and More Data Hurt. arXiv preprint. <https://arxiv.org/abs/1912.02292>
+
+[7] Efron, B. (1979). Bootstrap Methods: Another Look at the Jackknife. *The Annals of Statistics*, 7(1), 1-26. <https://doi.org/10.1214/aos/1176344552>

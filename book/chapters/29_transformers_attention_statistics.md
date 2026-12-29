@@ -2,7 +2,7 @@
 
 ## The idea this chapter builds toward
 
-Every GPT, Claude, Gemini, and Llama model - and the diffusion systems of Chapter 28 that use text conditioning - is built on one operation: **attention**. It sounds exotic, but it is a soft, data-dependent **weighted average**, which is something you already do every time you compute an expectation (Chapter 7). The whole trick of a transformer is: for each token, decide *how much to pay attention* to every other token, then take the correspondingly weighted average. This chapter strips attention down to its statistical bones - a softmax-weighted mean (Chapter 25's softmax), a variance-control scaling (Chapter 7's $\text{Var}(aX)=a^2\text{Var}(X)$), and a learned kernel smoothing (a Nadaraya-Watson estimator) - and shows you can compute one attention output entirely by hand with real numbers.
+Every GPT, Claude, Gemini, and Llama model - and the diffusion systems of Chapter 28 that use text conditioning - is built on one operation: **attention** [1]. It sounds exotic, but it is a soft, data-dependent **weighted average**, which is something you already do every time you compute an expectation (Chapter 7). The whole trick of a transformer is: for each token, decide *how much to pay attention* to every other token, then take the correspondingly weighted average. This chapter strips attention down to its statistical bones - a softmax-weighted mean (Chapter 25's softmax), a variance-control scaling (Chapter 7's $\text{Var}(aX)=a^2\text{Var}(X)$), and a learned kernel smoothing (a Nadaraya-Watson estimator) - and shows you can compute one attention output entirely by hand with real numbers.
 
 > **Intuition, in one breath:** Attention is just a weighted average where the weights are computed on the fly from how similar each item is to the query - so the model softly blends information from wherever it is most relevant.
 
@@ -23,7 +23,7 @@ It is a weighted mean, structurally identical to Chapter 7's expectation - the n
 
 ## Queries, keys, and values - three views of each token
 
-Each token is projected (via learned linear maps, Chapter 14's regression weights in disguise) into three vectors:
+Each token is projected (via learned linear maps, Chapter 14's regression weights in disguise) into three vectors [1]:
 
 - **Query** $q$: "what am I looking for?" - the request from the current token.
 - **Key** $k$: "what do I offer, as a matchable label?" - how a token advertises itself.
@@ -55,7 +55,7 @@ This is the exact softmax of Chapter 25 - exponentiate to force positivity, norm
 <div class="labcanvas-wrap"><canvas id="ch29_canvas" width="820" height="240"></canvas></div>
 <div class="labstat-grid">
   <div class="labstat"><div class="lbl">Top weight</div><div class="val" id="ch29_top">-</div></div>
-  <div class="labstat"><div class="lbl">Output[0]</div><div class="val" id="ch29_out">-</div></div>
+  <div class="labstat"><div class="lbl">Output (dim 0)</div><div class="val" id="ch29_out">-</div></div>
   <div class="labstat"><div class="lbl">Entropy</div><div class="val" id="ch29_ent">-</div></div>
 </div>
 <p class="labnote">Bar heights are the softmax attention weights of the chosen query over the 5 tokens. Low temperature sharpens attention onto a single best-matching token; high temperature flattens it toward a uniform average.</p>
@@ -102,11 +102,11 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ## Scaling by $1/\sqrt{d}$ - variance control, not decoration
 
-The transformer divides scores by $\sqrt{d}$ (where $d$ is the key/query dimension) before softmax. This is not cosmetic. If queries and keys have $d$ independent coordinates each with mean 0 and variance 1, then the dot product $q\cdot k = \sum_{d'} q_{d'}k_{d'}$ is a sum of $d$ independent terms, each of variance 1, so (Chapter 7's variance-of-a-sum rule) $\text{Var}(q\cdot k) = d$. Dividing the score by $\sqrt{d}$ gives a quantity of variance $d \cdot (1/\sqrt{d})^2 = 1$ - exactly the $a^2\text{Var}(X)$ scaling rule from Chapter 7 applied to kill the growth. Without it, large $d$ produces huge scores, softmax saturates to near-one-hot, and gradients vanish - the same signal-explosion failure mode as bad weight initialization in Chapter 25.
+The transformer divides scores by $\sqrt{d}$ (where $d$ is the key/query dimension) before softmax [1]. This is not cosmetic. If queries and keys have $d$ independent coordinates each with mean 0 and variance 1, then the dot product $q\cdot k = \sum_{d'} q_{d'}k_{d'}$ is a sum of $d$ independent terms, each of variance 1, so (Chapter 7's variance-of-a-sum rule) $\text{Var}(q\cdot k) = d$. Dividing the score by $\sqrt{d}$ gives a quantity of variance $d \cdot (1/\sqrt{d})^2 = 1$ - exactly the $a^2\text{Var}(X)$ scaling rule from Chapter 7 applied to kill the growth. Without it, large $d$ produces huge scores, softmax saturates to near-one-hot, and gradients vanish - the same signal-explosion failure mode as bad weight initialization in Chapter 25.
 
 ## Attention is a learned kernel - the Nadaraya-Watson estimator
 
-Now the punchline that makes attention feel inevitable. **Nadaraya-Watson kernel regression** (1964) estimates a function's value at a query $x$ by a weighted average of observed $y_j$:
+Now the punchline that makes attention feel inevitable. **Nadaraya-Watson kernel regression** (1964) [2, 3] estimates a function's value at a query $x$ by a weighted average of observed $y_j$:
 
 $$\hat f(x) = \sum_j \frac{K\!\left(\frac{x-x_j}{h}\right)}{\sum_{j'} K\!\left(\frac{x-x_{j'}}{h}\right)}\, y_j,$$
 
@@ -118,11 +118,11 @@ $$\hat f(x) = \sum_j \frac{K\!\left(\frac{x-x_j}{h}\right)}{\sum_{j'} K\!\left(\
 - **the fraction** - the kernel value divided by the sum of all kernel values, normalizing similarities into weights that sum to one.
 - **$\sum_j \ldots y_j$** - the weighted average of the observed outputs, where nearby inputs (large kernel) get more say.
 
-where $K$ is a kernel (a similarity function; Chapter 6's Gaussian bell is the classic choice) and $h$ is a bandwidth. Compare to attention with a naive fixed similarity $s_j = x\cdot x_j$ and softmax weights: **they are the same equation.** Attention *is* Nadaraya-Watson kernel regression, where the kernel is learned (the $q\cdot k$ construction replaces a fixed $K$) and the softmax temperature plays the role of the bandwidth. In fact a plain Nadaraya-Watson estimator is exactly attention *without the softmax* - just normalized similarities as weights. So the transformer's core operation was hiding inside classical nonparametric regression since 1964; the transformer's contribution was making the kernel (and the whole thing) learnable and stacking it in depth.
+where $K$ is a kernel (a similarity function; Chapter 6's Gaussian bell is the classic choice) and $h$ is a bandwidth. Compare to attention with a naive fixed similarity $s_j = x\cdot x_j$ and softmax weights: **they are the same equation.** Attention *is* Nadaraya-Watson kernel regression, where the kernel is learned (the $q\cdot k$ construction replaces a fixed $K$) and the softmax temperature plays the role of the bandwidth [4]. In fact, with a Gaussian kernel the Nadaraya-Watson weights are exactly a softmax of the negative squared distances, so a Gaussian-kernel Nadaraya-Watson estimator is softmax attention with a fixed, unlearned similarity. So the transformer's core operation was hiding inside classical nonparametric regression since 1964; the transformer's contribution was making the kernel (and the whole thing) learnable and stacking it in depth.
 
 ## Positional encodings - attention is order-blind, so add order back
 
-The weighted average $\sum_j a_j v_j$ is a **sum** - it treats its inputs as an unordered set. Permuting the tokens permutes the summands but leaves the result unchanged, so raw attention cannot tell "dog bites man" from "man bites dog." **Positional encodings** fix this by adding a position-dependent vector to each token's representation, so token identity carries a location tag. Original transformers used fixed sinusoids of varying frequency (a Fourier-style code); modern LLMs commonly use *learned* or *rotary* (RoPE) encodings. Either way, the statistical purpose is the same: inject the ordering information that a plain set-average throws away.
+The weighted average $\sum_j a_j v_j$ is a **sum** - it treats its inputs as an unordered set. Permuting the tokens permutes the summands but leaves the result unchanged, so raw attention cannot tell "dog bites man" from "man bites dog." **Positional encodings** fix this by adding a position-dependent vector to each token's representation, so token identity carries a location tag. Original transformers used fixed sinusoids of varying frequency (a Fourier-style code) [1]; modern LLMs commonly use *learned* or *rotary* (RoPE) [5] encodings. Either way, the statistical purpose is the same: inject the ordering information that a plain set-average throws away.
 
 ## Worked example - by hand, larger
 
@@ -195,9 +195,9 @@ A positional encoding adds a position-dependent vector to each token's key/value
 **In AI / machine learning:**
 
 - **Every modern LLM** - GPT, Claude, Gemini, Llama - is a stack of attention layers; the softmax-weighted average computed here is the fundamental building block performed trillions of times per training run.
-- **The KV cache** in inference serving stores the keys and values of already-seen tokens so each new token's attention query only needs to score against cached $(\text{key},\text{value})$ pairs - a direct engineering consequence of attention being "query against all stored keys, average the stored values," and the reason long-context inference is memory-bound.
-- **Multi-head attention and long-context tricks** (grouped-query attention, sliding-window and sparse attention) are all schemes for choosing *which* tokens to include in that weighted average, trading compute against quality.
-- **Temperature and top-p sampling** in text generation manipulate the same softmax-from-scores machinery this chapter uses for attention, sharing the entropy-control logic of Chapters 21 and 25.
+- **The KV cache** in inference serving stores the keys and values of already-seen tokens so each new token's attention query only needs to score against cached $(\text{key},\text{value})$ pairs - a direct engineering consequence of attention being "query against all stored keys, average the stored values," and the reason long-context inference is memory-bound [6].
+- **Multi-head attention and long-context tricks** (grouped-query attention [7], sliding-window [8] and sparse attention [9]) are all schemes for choosing *which* tokens to include in that weighted average, trading compute against quality.
+- **Temperature and top-p sampling** in text generation [10] manipulate the same softmax-from-scores machinery this chapter uses for attention, sharing the entropy-control logic of Chapters 21 and 25.
 
 **In everyday, non-AI life:**
 
@@ -207,3 +207,25 @@ A positional encoding adds a position-dependent vector to each token's key/value
 ## What's next
 
 Chapter 30 turns to how a model like the transformers of this chapter is *optimized to do the right thing* - not merely to predict the next token, but to make decisions that maximize long-run reward: **Reinforcement Learning and Policy Gradients**. There you'll see Chapter 10's likelihood and Chapter 21's KL divergence reappear as the mathematics of improving a policy, connecting the generation machinery of Chapters 28 and 29 to the learning-from-feedback loop behind modern RLHF.
+
+## References
+
+[1] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., Polosukhin, I. (2017). Attention Is All You Need. *Advances in Neural Information Processing Systems 30 (NeurIPS 2017)*. <https://arxiv.org/abs/1706.03762>
+
+[2] Nadaraya, E. A. (1964). On Estimating Regression. *Theory of Probability and Its Applications*, 9(1), 141-142. <https://doi.org/10.1137/1109020>
+
+[3] Watson, G. S. (1964). Smooth Regression Analysis. *Sankhya: The Indian Journal of Statistics, Series A*, 26(4), 359-372. <https://pub.uni-bielefeld.de/record/2715511>
+
+[4] Tsai, Y.-H. H., Bai, S., Yamada, M., Morency, L.-P., Salakhutdinov, R. (2019). Transformer Dissection: A Unified Understanding of Transformer's Attention via the Lens of Kernel. *Proceedings of EMNLP-IJCNLP 2019*. <https://arxiv.org/abs/1908.11775>
+
+[5] Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., Liu, Y. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding. *arXiv preprint*. <https://arxiv.org/abs/2104.09864>
+
+[6] Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., et al. (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention. *Proceedings of the 29th ACM Symposium on Operating Systems Principles (SOSP 2023)*. <https://arxiv.org/abs/2309.06180>
+
+[7] Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebron, F., Sanghai, S. (2023). GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints. *Proceedings of EMNLP 2023*. <https://arxiv.org/abs/2305.13245>
+
+[8] Beltagy, I., Peters, M. E., Cohan, A. (2020). Longformer: The Long-Document Transformer. *arXiv preprint*. <https://arxiv.org/abs/2004.05150>
+
+[9] Child, R., Gray, S., Radford, A., Sutskever, I. (2019). Generating Long Sequences with Sparse Transformers. *arXiv preprint*. <https://arxiv.org/abs/1904.10509>
+
+[10] Holtzman, A., Buys, J., Du, L., Forbes, M., Choi, Y. (2020). The Curious Case of Neural Text Degeneration. *International Conference on Learning Representations (ICLR 2020)*. <https://arxiv.org/abs/1904.09751>

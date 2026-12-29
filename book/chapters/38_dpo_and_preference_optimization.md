@@ -2,17 +2,17 @@
 
 ## The idea this chapter builds toward
 
-Chapter 37 gave us a reward model: a learned, noisy scalar that predicts human preference. The classic way to use it - **RLHF** - is to run a policy-gradient algorithm (Chapter 30's PPO) to push a language model toward high-reward text, with a KL leash (Chapter 21) tying it to a reference model so it doesn't chase the reward model into gibberish. That works, but it's a complicated, unstable, three-model juggling act. This chapter's payoff is a genuinely beautiful statistical result: the KL-regularized reward-maximization objective has a **closed-form optimal policy**, and inverting that formula lets you express the reward *in terms of the policy itself* - which turns RLHF into a plain **binary-classification loss on preference pairs**, with **no reward model and no RL loop**. That method is **Direct Preference Optimization (DPO)**, and understanding *why* it works is a masterclass in using Chapter 21's KL divergence and Chapter 10's log-likelihood to collapse a hard reinforcement problem into an easy supervised one.
+Chapter 37 gave us a reward model: a learned, noisy scalar that predicts human preference. The classic way to use it - **RLHF** - is to run a policy-gradient algorithm (Chapter 30's PPO [1]) to push a language model toward high-reward text, with a KL leash (Chapter 21) tying it to a reference model so it doesn't chase the reward model into gibberish. That works, but it's a complicated, unstable, three-model juggling act. This chapter's payoff is a genuinely beautiful statistical result: the KL-regularized reward-maximization objective has a **closed-form optimal policy**, and inverting that formula lets you express the reward *in terms of the policy itself* - which turns RLHF into a plain **binary-classification loss on preference pairs**, with **no reward model and no RL loop**. That method is **Direct Preference Optimization (DPO)** [2], and understanding *why* it works is a masterclass in using Chapter 21's KL divergence and Chapter 10's log-likelihood to collapse a hard reinforcement problem into an easy supervised one.
 
 > **Intuition, in one breath:** The best policy for a KL-constrained reward is just the reference policy reweighted by how good each answer is, and that relationship can be flipped - so instead of learning a reward and then doing reinforcement learning, you can directly train the model to make preferred answers more likely than rejected ones.
 
 ## Recap: the RLHF pipeline (Chapters 30, 37, 21)
 
-RLHF, the technique behind InstructGPT and most aligned chat models, assembles three earlier chapters into one loop:
+RLHF, the technique behind InstructGPT [3] and most aligned chat models, assembles three earlier chapters into one loop:
 
 1. **Collect comparisons.** Humans pick the preferred response from pairs, producing the preference data of Chapter 37.
 2. **Fit a reward model** $r_\phi(x,y)$ via Bradley-Terry MLE (Chapters 37 and 10) - a learned scorer for "preferred-ness" given prompt $x$ and response $y$.
-3. **Run PPO** (Chapter 30's clipped policy gradient) on the language model policy $\pi_\theta(y\mid x)$ to maximize the reward, with a **KL penalty** $-\beta\,D_{KL}(\pi_\theta \| \pi_{\mathrm{ref}})$ toward the frozen pretrained reference $\pi_{\mathrm{ref}}$ (Chapter 21) to prevent the reward-hacking collapse of Chapter 27.
+3. **Run PPO** (Chapter 30's clipped policy gradient) on the language model policy $\pi_\theta(y\mid x)$ to maximize the reward, with a **KL penalty** $-\beta\,D_{KL}(\pi_\theta \| \pi_{\mathrm{ref}})$ toward the frozen pretrained reference $\pi_{\mathrm{ref}}$ (Chapter 21; the KL penalty in language-model fine-tuning goes back to [4]) to prevent the reward-hacking collapse of Chapter 27.
 
 The full objective RLHF maximizes is
 
@@ -163,11 +163,11 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ## DPO vs. PPO - simplicity versus on-policy flexibility
 
-PPO keeps three models (policy, reference, reward) and an RL loop sampling on-policy; DPO needs only policy and reference and trains supervised on fixed offline pairs, making it simpler, cheaper, and more stable - but bound to the comparisons it was given. PPO is **on-policy**: it samples fresh responses and scores them with the reward model, so it explores beyond the comparison set and can integrate signals (a compiler, Chapter 27's verifiers) a preference pair can't express. DPO is **offline and pairwise**: it learns only *relative* preference from the pairs shown and inherits their coverage gaps. DPO also has a subtle failure mode - pushing up the *relative* probability of winner over loser can drive both down while separating them, whereas PPO's reward term anchors absolute quality.
+PPO keeps three models (policy, reference, reward) and an RL loop sampling on-policy; DPO needs only policy and reference and trains supervised on fixed offline pairs, making it simpler, cheaper, and more stable - but bound to the comparisons it was given. PPO is **on-policy**: it samples fresh responses and scores them with the reward model, so it explores beyond the comparison set and can integrate signals (a compiler, Chapter 27's verifiers) a preference pair can't express. DPO is **offline and pairwise**: it learns only *relative* preference from the pairs shown and inherits their coverage gaps. DPO also has a subtle failure mode - pushing up the *relative* probability of winner over loser can drive both down while separating them (the standard DPO loss can reduce the likelihood of the preferred examples, as reported in [5]), whereas PPO's reward term anchors absolute quality.
 
 ## GRPO - group-relative advantages, no value network (Chapter 7)
 
-Another line of attack keeps the RL loop but simplifies it. **Group Relative Policy Optimization (GRPO)**, popularized for training reasoning models (e.g. DeepSeek), drops PPO's learned **value network** (the baseline $V(s)$ of Chapter 7). Instead, for each prompt it samples a *group* of several responses, scores them with the reward, and uses each response's reward *relative to the group's mean* as the advantage:
+Another line of attack keeps the RL loop but simplifies it. **Group Relative Policy Optimization (GRPO)**, introduced in DeepSeekMath [6] and used for training reasoning models such as DeepSeek-R1 [7], drops PPO's learned **value network** (the baseline $V(s)$ of Chapter 7). Instead, for each prompt it samples a *group* of several responses, scores them with the reward, and uses each response's reward *relative to the group's mean* as the advantage:
 
 $$A_i = \frac{r_i - \text{mean}(\{r_1,\ldots,r_G\})}{\text{std}(\{r_1,\ldots,r_G\})}.$$
 
@@ -275,8 +275,8 @@ PPO is **on-policy**: it samples fresh responses from the *current* policy, so t
 
 **In AI / machine learning:**
 
-- **Open-weight preference-tuned models**: Llama-style and many research models are aligned with DPO or its variants (IPO, KTO, ORPO), precisely because it turns RLHF into a stable, reward-model-free classification loss that anyone can run.
-- **GRPO and reasoning-model training**: Group-relative advantages power the reward-driven training of modern reasoning models (DeepSeek-R1-style), replacing PPO's value network with a cheap group baseline (Chapter 7).
+- **Open-weight preference-tuned models**: Llama-style and many research models are aligned with DPO or its variants (IPO [8], KTO [9], ORPO [10]) - Llama 3's post-training, for example, applies supervised fine-tuning followed by DPO [11] - because DPO turns RLHF into a stable, reward-model-free classification loss that anyone can run.
+- **GRPO and reasoning-model training**: Group-relative advantages power the reward-driven training of modern reasoning models (DeepSeek-R1-style [7]), replacing PPO's value network with a cheap group baseline (Chapter 7).
 - **Alignment-pipeline design**: the closed-form $\pi^* \propto \pi_{\mathrm{ref}}e^{r/\beta}$ result explains *why* RLHF's KL leash is more than a heuristic - it's the exact optimal solution of the constrained objective (Chapter 21).
 - **Mitigating reward hacking**: $\beta$ and the reference anchor in DPO, like the KL penalty in PPO, are the concrete knobs that bound over-optimization of a fallible preference proxy (Chapter 27).
 
@@ -288,3 +288,27 @@ PPO is **on-policy**: it samples fresh responses from the *current* policy, so t
 ## What's next
 
 Chapter 39, **Reinforcement Learning With Verifiable Rewards - and How Reasoning Models Are Trained**, takes the next step beyond learned preference proxies entirely. When a task has a *checkable* answer - a math result you can verify, code that compiles and passes tests - you can replace the noisy, hackable reward model with ground truth, and train reasoning models with exactly the GRPO machinery and policy gradients you've now seen. It's the bridge from "predicting human preference" to "optimizing against verifiable correctness," and it's where this book's thread reaches the current frontier.
+
+## References
+
+[1] Schulman, J., Wolski, F., Dhariwal, P., Radford, A., Klimov, O. (2017). Proximal Policy Optimization Algorithms. *arXiv preprint arXiv:1707.06347*. <https://arxiv.org/abs/1707.06347>
+
+[2] Rafailov, R., Sharma, A., Mitchell, E., Ermon, S., Manning, C. D., Finn, C. (2023). Direct Preference Optimization: Your Language Model is Secretly a Reward Model. *arXiv preprint arXiv:2305.18290*. <https://arxiv.org/abs/2305.18290>
+
+[3] Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C. L., Mishkin, P., et al. (2022). Training language models to follow instructions with human feedback. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. <https://arxiv.org/abs/2203.02155>
+
+[4] Ziegler, D. M., Stiennon, N., Wu, J., Brown, T. B., Radford, A., Amodei, D., Christiano, P. (2019). Fine-Tuning Language Models from Human Preferences. *arXiv preprint arXiv:1909.08593*. <https://arxiv.org/abs/1909.08593>
+
+[5] Pal, A., Karkhanis, D., Dooley, S., Roberts, M., Naidu, S., White, C. (2024). Smaug: Fixing Failure Modes of Preference Optimisation with DPO-Positive. *arXiv preprint arXiv:2402.13228*. <https://arxiv.org/abs/2402.13228>
+
+[6] Shao, Z., Wang, P., Zhu, Q., Xu, R., Song, J., Bi, X., et al. (2024). DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. *arXiv preprint arXiv:2402.03300*. <https://arxiv.org/abs/2402.03300>
+
+[7] DeepSeek-AI, Guo, D., Yang, D., Zhang, H., Song, J., Wang, P., et al. (2025). DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning. *Nature*, 645, 633-638. <https://arxiv.org/abs/2501.12948>
+
+[8] Azar, M. G., Rowland, M., Piot, B., Guo, D., Calandriello, D., Valko, M., Munos, R. (2023). A General Theoretical Paradigm to Understand Learning from Human Preferences. *arXiv preprint arXiv:2310.12036*. <https://arxiv.org/abs/2310.12036>
+
+[9] Ethayarajh, K., Xu, W., Muennighoff, N., Jurafsky, D., Kiela, D. (2024). KTO: Model Alignment as Prospect Theoretic Optimization. *Proceedings of the 41st International Conference on Machine Learning (ICML 2024)*. <https://arxiv.org/abs/2402.01306>
+
+[10] Hong, J., Lee, N., Thorne, J. (2024). ORPO: Monolithic Preference Optimization without Reference Model. *arXiv preprint arXiv:2403.07691*. <https://arxiv.org/abs/2403.07691>
+
+[11] Grattafiori, A., Dubey, A., Jauhri, A., Pandey, A., Kadian, A., Al-Dahle, A., et al. (2024). The Llama 3 Herd of Models. *arXiv preprint arXiv:2407.21783* (Section 4.1.4, Direct Preference Optimization). <https://arxiv.org/abs/2407.21783>

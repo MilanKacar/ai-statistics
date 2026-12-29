@@ -2,7 +2,7 @@
 
 ## The idea this chapter builds toward
 
-Chapter 7 warned you that correlation is not causation with the ice-cream-and-drowning example, and Chapter 15 flagged Simpson's paradox without resolving it. This chapter finally builds the machinery to *do* something about it. The central object is a distinction that looks like a small notational tweak and turns out to reorganize everything: $P(Y\mid X)$ - what you see - is not $P(Y\mid do(X))$ - what happens when you *intervene*. Judea Pearl's **do-calculus** gives you rules for moving between them, and **DAGs** let you write down your causal assumptions so they can be checked instead of hidden.
+Chapter 7 warned you that correlation is not causation with the ice-cream-and-drowning example, and Chapter 15 flagged Simpson's paradox without resolving it. This chapter finally builds the machinery to *do* something about it. The central object is a distinction that looks like a small notational tweak and turns out to reorganize everything: $P(Y\mid X)$ - what you see - is not $P(Y\mid do(X))$ - what happens when you *intervene*. Judea Pearl's **do-calculus** [1] gives you rules for moving between them, and **DAGs** let you write down your causal assumptions so they can be checked instead of hidden.
 
 > **Intuition, in one breath:** Observing that people who take a vitamin are healthier doesn't tell you whether the vitamin helps - maybe health-conscious people just take vitamins - so causal inference is the discipline of asking "what if I *forced* this?" rather than "what do the people who already have it look like?", and do-calculus is how you answer that from data you didn't have to randomize.
 
@@ -18,9 +18,9 @@ Push the notation carefully, because the entire chapter lives in this gap.
 
 $P(Y \mid X = x)$ is a **conditional**, and Chapter 3/4 already told you exactly what it is: the distribution of $Y$ among the units that *happen to have* $X=x$. It is a filter on an observed population.
 
-$P(Y \mid do(X = x))$ is an **interventional** distribution: the distribution of $Y$ in a world where we *step in and set* $X=x$ for everyone, breaking whatever causes $X$ normally. In Pearl's notation the $do(\cdot)$ operator *deletes the arrows into $X$*. Observation just looks; intervention reaches in and rewrites the mechanism.
+$P(Y \mid do(X = x))$ is an **interventional** distribution: the distribution of $Y$ in a world where we *step in and set* $X=x$ for everyone, breaking whatever causes $X$ normally. In Pearl's notation the $do(\cdot)$ operator *deletes the arrows into $X$* [1, 2]. Observation just looks; intervention reaches in and rewrites the mechanism.
 
-When do these two coincide? Precisely when the units taking $X=x$ are not otherwise different from those taking other values - i.e., when $X$ has no confounders (no common causes with $Y$). A **randomized controlled experiment** (Chapter 13's design principle) forces this by construction: the coin flip that assigns treatment is a cause of $X$ but has no other path to $Y$, so "who happened to get $X=x$" carries no information beyond $X$ itself. That single fact is why randomization is the gold standard, and why every observational method in this chapter is a patch to *simulate* it.
+When do these two coincide? Precisely when the units taking $X=x$ are not otherwise different from those taking other values - i.e., when $X$ has no confounders (no common causes with $Y$). A **randomized controlled experiment** (Chapter 13's design principle) forces this by construction: the coin flip that assigns treatment is a cause of $X$ but has no other path to $Y$, so "who happened to get $X=x$" carries no information beyond $X$ itself. That single fact is why randomization is the gold standard, and why every observational method in this chapter is a patch to *simulate* it [3].
 
 ## Directed acyclic graphs - writing down your assumptions
 
@@ -45,7 +45,7 @@ Three structures explain almost everything:
 
 ## The backdoor criterion - how to actually compute a causal effect
 
-The backdoor criterion tells you which variables to adjust for. A set $Z$ satisfies the **backdoor criterion** for estimating the effect of $X$ on $Y$ if (1) no member of $Z$ is a descendant of $X$, and (2) $Z$ blocks every "backdoor" path from $X$ to $Y$ - every path that enters $X$ through an arrow pointing *into* it. Intuitively, $Z$ must block all the spurious routes created by confounders while leaving the genuine $X\to Y$ routes alone.
+The backdoor criterion tells you which variables to adjust for. A set $Z$ satisfies the **backdoor criterion** [1, 2] for estimating the effect of $X$ on $Y$ if (1) no member of $Z$ is a descendant of $X$, and (2) $Z$ blocks every "backdoor" path from $X$ to $Y$ - every path that enters $X$ through an arrow pointing *into* it. Intuitively, $Z$ must block all the spurious routes created by confounders while leaving the genuine $X\to Y$ routes alone.
 
 When such a $Z$ exists, the causal effect is recovered by the **backdoor adjustment formula**:
 
@@ -157,7 +157,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ## Worked example - by hand, larger
 
-A hospital studies whether a drug improves recovery. It is observational: doctors give the drug mostly to *older, sicker* patients, and older patients recover less on their own. We will show the naive association says the drug **hurts**, Simpson's paradox flips it, and the backdoor adjustment reveals the drug **helps**.
+A hospital studies whether a drug improves recovery. It is observational: doctors give the drug mostly to *older, sicker* patients, and older patients recover less on their own. We will show the naive association says the drug **hurts**, Simpson's paradox [4] flips it, and the backdoor adjustment reveals the drug **helps**.
 
 The confounder is age, split into "young" and "old." Here is the full table of recovery counts:
 
@@ -204,7 +204,7 @@ Adjusted causal effect: $0.8000 - 0.7429 = +0.0571$ - the drug **helps** by abou
 
 The cleanest fix is the one from Chapter 13: **randomize**. Assign treatment by coin flip, and the randomization arrow into $X$ has no path to $Y$ except through $X$, so there are no backdoor paths at all and $P(Y\mid do(X)) = P(Y\mid X)$ automatically. No adjustment needed - the design did the work that the arithmetic above did post hoc.
 
-When you cannot randomize, fallbacks exist. **Instrumental variables** use a variable $I$ that affects $X$ but reaches $Y$ *only* through $X$ (no direct or confounding path) - like a lottery assignment that nudges who takes the drug without influencing recovery directly. Under strong assumptions, $I$ isolates the causal part of $X$'s variation. And **selection**: sometimes a "sample" is chosen on a variable related to both treatment and outcome (hospitalizing only severe cases), which is a collider-like bias - no amount of in-sample adjustment fixes it if the selection itself is the problem. Knowing which of these structures you face is the whole game.
+When you cannot randomize, fallbacks exist. **Instrumental variables** use a variable $I$ that affects $X$ but reaches $Y$ *only* through $X$ (no direct or confounding path) - like a lottery assignment that nudges who takes the drug without influencing recovery directly. Under strong assumptions, $I$ isolates the causal part of $X$'s variation [5]. And **selection**: sometimes a "sample" is chosen on a variable related to both treatment and outcome (hospitalizing only severe cases), which is a collider-like bias - no amount of in-sample adjustment fixes it if the selection itself is the problem. Knowing which of these structures you face is the whole game.
 
 ## Check your understanding
 
@@ -275,3 +275,14 @@ So "adjust for everything" is not conservative - it trades one bias for others. 
 ## What's next
 
 Chapter 34 turns the DAGs of this chapter into full probabilistic machinery. Once causal structure is written as a graph, the same graph can be *run* - messages passed along its edges to compute marginals, conditionals, and likelihoods efficiently. That is **Graphical Models and Message Passing**, and it is where the structures you just drew by hand become algorithms the computer executes for you.
+## References
+
+[1] Pearl, J. (1995). Causal diagrams for empirical research. *Biometrika*, 82(4), 669-688. <https://doi.org/10.1093/biomet/82.4.669>
+
+[2] Pearl, J. (2009). *Causality: Models, Reasoning, and Inference*, 2nd ed. Cambridge University Press. ISBN 978-0-521-89560-6. <https://www.cambridge.org/core/books/causality/B0046844FAE10CBF274D4ACBDAEB5F5B>
+
+[3] Hernan, M. A., Robins, J. M. (2020). *Causal Inference: What If*. Chapman & Hall/CRC. <https://miguelhernan.org/whatifbook>
+
+[4] Simpson, E. H. (1951). The Interpretation of Interaction in Contingency Tables. *Journal of the Royal Statistical Society, Series B*, 13(2), 238-241. <https://doi.org/10.1111/j.2517-6161.1951.tb00088.x>
+
+[5] Angrist, J. D., Imbens, G. W., Rubin, D. B. (1996). Identification of Causal Effects Using Instrumental Variables. *Journal of the American Statistical Association*, 91(434), 444-455. <https://doi.org/10.1080/01621459.1996.10476902>

@@ -26,11 +26,11 @@ The notebook picture is right that the model has a bounded memory and must decid
 
 ## The backstory
 
-Chapter 54 showed how to make attention run faster without changing its maths. Attention still stores every token (the "KV cache") and still does quadratic work to train. Mamba (arXiv 2312.00752) comes at it from the other side. In the paper's words, a fundamental problem of sequence modelling is **compressing context into a smaller state**: "attention is both effective and inefficient because it explicitly does not compress context at all", whereas "recurrent models are efficient because they have a finite state, implying constant-time inference and linear-time training", but they are only as good as how well that state has compressed the past.
+Chapter 54 showed how to make attention run faster without changing its maths. Attention still stores every token (the "KV cache") and still does quadratic work to train. Mamba (arXiv 2312.00752) [1] comes at it from the other side. In the paper's words, a fundamental problem of sequence modelling is **compressing context into a smaller state**: "attention is both effective and inefficient because it explicitly does not compress context at all", whereas "recurrent models are efficient because they have a finite state, implying constant-time inference and linear-time training" [1], but they are only as good as how well that state has compressed the past.
 
-Many sub-quadratic architectures existed (linear attention, gated convolutions, recurrent models and structured state space models), but the paper says they "have not performed as well as attention on important modalities such as language". The authors identify the reason as an inability to do **content-based reasoning**.
+Many sub-quadratic architectures existed (linear attention, gated convolutions, recurrent models and structured state space models), but the paper says they "have not performed as well as attention on important modalities such as language" [1]. The authors identify the reason as an inability to do **content-based reasoning** [1].
 
-The line of work that Mamba builds on is **S4**, "Efficiently Modeling Long Sequences with Structured State Spaces" (arXiv 2111.00396). Its abstract describes starting from the classical state space model, noting that a prior approach was too expensive to use in general, and proposing a new parameterisation of $A$ (a low-rank correction that lets it be diagonalised stably, reducing computation to a Cauchy kernel). It reports 91% on sequential CIFAR-10, and solving the Path-X task of length 16k that all prior work failed on. S4 and its descendants are all **time-invariant** (the same rule at every step), which is what allowed their efficient convolution trick. Mamba keeps the SSM but gives up time-invariance, and then needs a new way to compute it fast.
+The line of work that Mamba builds on is **S4**, "Efficiently Modeling Long Sequences with Structured State Spaces" (arXiv 2111.00396) [2]. Its abstract describes starting from the classical state space model, noting that a prior approach was too expensive to use in general, and proposing a new parameterisation of $A$ (a low-rank correction that lets it be diagonalised stably, reducing computation to a Cauchy kernel). It reports 91% on sequential CIFAR-10, and solving the Path-X task of length 16k that all prior work failed on. S4 and its descendants are all **time-invariant** (the same rule at every step), which is what allowed their efficient convolution trick. Mamba keeps the SSM but gives up time-invariance, and then needs a new way to compute it fast.
 
 ## The core idea in plain words
 
@@ -59,7 +59,7 @@ The first diagram is the whole Mamba block: how a token tensor enters, splits in
 1. **Block input $(B,L,D)$.** A batch of $B$ sequences of $L$ token vectors of width $D$. It goes two ways: through the block, and along the dashed path to the residual add.
 2. **Normalisation.** Rescales each token vector so the numbers stay in a sane range; the paper says the blocks are stacked with standard normalisation and residual connections.
 3. **Expanding projection.** Two linear maps widen $D$ to $ED$ (the paper fixes $E=2$) and produce the main-branch input $x$ and the gate-branch input $z$. These two projections hold $2ED^2$ parameters, most of the block's $3ED^2$.
-4. **Causal conv1d (main branch).** A short convolution looking only at current and earlier tokens, for each channel. I could not check its exact width in the paper's Figure 3 (image only), so treat details as unverified; the paper notes that H3, the block it builds on, uses a local convolution before the SSM.
+4. **Causal conv1d (main branch).** A short convolution looking only at current and earlier tokens, for each channel. I could not check its exact width in the paper's Figure 3 (image only), so treat details as unverified; the paper notes that H3, the block it builds on, uses a local convolution before the SSM [1].
 5. **SiLU.** A smooth non-linearity, $\mathrm{SiLU}(u)=u\sigma(u)$.
 6. **Selection.** Linear layers read $x_t$ and produce $\Delta_t$, $B_t$, $C_t$. This is the new idea of the paper. A dashed side path also passes $x$ itself, unchanged, to the scan.
 7. **Selective scan.** Runs $h_t=\bar A_th_{t-1}+\bar B_tx_t$, $y_t=C_th_t$ over the sequence. The expanded state of size $N$ per channel is only formed in fast on-chip memory.
@@ -89,7 +89,7 @@ The first diagram is the whole Mamba block: how a token tensor enters, splits in
 
 ### The continuous system
 
-Paper version (Mamba's Eq. 1; S4's abstract writes the same system with $x,u$ in place of $h,x$ and an extra skip term $Du$):
+Paper version (Mamba's Eq. 1 [1]; S4's abstract [2] writes the same system with $x,u$ in place of $h,x$ and an extra skip term $Du$):
 
 $$\begin{aligned}
 h'(t) &= \mathbf{A}\,h(t) + \mathbf{B}\,x(t), \\
@@ -101,13 +101,13 @@ y(t) &= \mathbf{C}\,h(t).
 - $x(t)$ is the input signal, a single number at each time; $y(t)$ the output; $h(t)\in\mathbb{R}^N$ the hidden state (the notebook), where $N$ is the state size.
 - $h'(t)$ is the rate of change of the state: the notebook changes because of its own current contents ($\mathbf{A}h$) plus new input ($\mathbf{B}x$).
 - $\mathbf{A}$ controls how the old contents evolve (with negative entries, they decay). $\mathbf{B}$ controls how input enters. $\mathbf{C}$ controls how the state is read out. Set $\mathbf{B}=0$ and the system ignores input; set $\mathbf{C}=0$ and it outputs nothing.
-- In the paper the model is applied independently to each of the $D$ channels of the input, with a diagonal $\mathbf{A}$ so that it is represented by $N$ numbers per channel.
+- In the paper [1] the model is applied independently to each of the $D$ channels of the input, with a diagonal $\mathbf{A}$ so that it is represented by $N$ numbers per channel.
 
-**In numbers.** Toy: $A=-1$, $B=1$, $C=1$, and a constant input $x=1$ starting from $h=0$. The equation $h'=-h+1$ has the solution $h(t)=1-e^{-t}$, so $h(1)=0.632$ and $h$ creeps towards 1 (the state fills up and then saturates). Real structure (paper): $A$ is diagonal, so each channel needs only $N$ numbers for $A$, and the paper says the effective state expansion is "$N$ ($\approx10$-$100$)" per channel with no efficiency penalty in the time-invariant case.
+**In numbers.** Toy: $A=-1$, $B=1$, $C=1$, and a constant input $x=1$ starting from $h=0$. The equation $h'=-h+1$ has the solution $h(t)=1-e^{-t}$, so $h(1)=0.632$ and $h$ creeps towards 1 (the state fills up and then saturates). Real structure (paper [1]): $A$ is diagonal, so each channel needs only $N$ numbers for $A$, and the paper says the effective state expansion is "$N$ ($\approx10$-$100$)" per channel with no efficiency penalty in the time-invariant case.
 
 ### Discretisation (zero-order hold)
 
-Computers see tokens, not continuous time. The paper's Eq. 4 turns $(\Delta,\mathbf{A},\mathbf{B})$ into $(\bar{\mathbf{A}},\bar{\mathbf{B}})$:
+Computers see tokens, not continuous time. The paper's Eq. 4 [1] turns $(\Delta,\mathbf{A},\mathbf{B})$ into $(\bar{\mathbf{A}},\bar{\mathbf{B}})$:
 
 $$\begin{aligned}
 \bar{\mathbf{A}} &= \exp(\Delta\mathbf{A}), \\
@@ -145,15 +145,15 @@ y &= x \ast \bar{\mathbf{K}}.
 ### Costs: recurrence vs attention vs convolution
 
 - **Attention**: scores between all pairs, $O(L^2)$ time during training, and $O(L)$ memory for the KV cache at inference (each new token looks at all stored ones).
-- **SSM recurrence**: one fixed-size update per token. The paper counts $O(BLDN)$ FLOPs for the naive recurrence ($B$ batch, $L$ length, $D$ channels, $N$ state size), linear in $L$; inference needs only the current state.
+- **SSM recurrence**: one fixed-size update per token. The paper counts $O(BLDN)$ FLOPs for the naive recurrence [1] ($B$ batch, $L$ length, $D$ channels, $N$ state size), linear in $L$; inference needs only the current state.
 - **SSM convolution** (LTI case): $O(BLD\log L)$ FLOPs via the FFT, and it avoids materialising the state of shape $(B,L,D,N)$, which is a factor $N$ larger than the input.
-- The paper observes that for long sequences and modest $N$ the recurrent mode can use *fewer* FLOPs than the convolution, though it has the sequential-dependency and memory problems discussed below.
+- The paper observes [1] that for long sequences and modest $N$ the recurrent mode can use *fewer* FLOPs than the convolution, though it has the sequential-dependency and memory problems discussed below.
 
 **In numbers (real-scale, our illustrative sizes).** Take $L=100{,}000$ tokens, width $D=2048$, expansion $E=2$ (paper) so $ED=4096$ channels, state $N=16$. Attention's KV cache for one layer (keys and values, $D=2048$, 16-bit) is $100{,}000\cdot2\cdot2048\cdot2$ bytes $=781$ MiB and grows with every new token. The SSM state is $ED\cdot N\cdot2=4096\cdot16\cdot2=128$ KiB and stays that size: 6,250 times smaller at this length. Training-time scores: $L^2=10^{10}$ per channel versus $L\cdot N=1.6\cdot10^6$ for the recurrence. And if the expanded state were written to HBM it would hold $L\cdot ED\cdot N=6.55\cdot10^9$ numbers (12.2 GiB in 16-bit), 16 times the size of the input - the reason the paper keeps it in SRAM.
 
 ### What "selective" means
 
-Paper's Algorithm 2 (S6) changes three things from Algorithm 1 (S4):
+Paper's Algorithm 2 (S6) changes three things from Algorithm 1 (S4) [1]:
 
 $$\begin{aligned}
 \mathbf{B}_t &= s_B(x_t) = \mathsf{Linear}_N(x_t), \\
@@ -166,13 +166,13 @@ $$\begin{aligned}
 **Reading it like a sentence:**
 
 - Each of $\mathbf{B},\mathbf{C},\Delta$ is now computed *from the current token* by a small linear layer. They gain a length dimension $L$: the model has gone from time-invariant to **time-varying**.
-- $\Delta_t$ is the gate on forgetting and writing. The paper: large $\Delta$ resets the state and focuses on the current input; small $\Delta$ keeps the state and ignores the current input.
+- $\Delta_t$ is the gate on forgetting and writing. The paper [1]: large $\Delta$ resets the state and focuses on the current input; small $\Delta$ keeps the state and ignores the current input.
 - $\mathbf{B}_t$ decides whether the token is let into the state; $\mathbf{C}_t$ decides whether the state is let into the output.
 - Softplus keeps $\Delta>0$. Making all three constant again gives back S4.
 
 **In numbers.** One channel, three tokens whose projections give $\Delta=0.0025$ (chatter), $6.0$ (important), $0.0025$ (chatter), and $A=-1$. Then $\bar A=(0.9975,\,0.0025,\,0.9975)$ and $g=1-\bar A=(0.0025,\,0.9975,\,0.0025)$: the first token barely enters the state, the second overwrites almost everything, the third barely disturbs what the second left. $B_t$ and $C_t$ do the same for "let this in" and "let this out", per state dimension.
 
-**The link to RNN gates (the paper's Theorem 1).** When $N=1$, $A=-1$, $B=1$, $s_\Delta=\mathsf{Linear}(x)$, $\tau_\Delta=\mathsf{softplus}$:
+**The link to RNN gates (the paper's Theorem 1 [1]).** When $N=1$, $A=-1$, $B=1$, $s_\Delta=\mathsf{Linear}(x)$, $\tau_\Delta=\mathsf{softplus}$:
 
 $$\begin{aligned}
 g_t &= \sigma\big(\mathsf{Linear}(x_t)\big), \\
@@ -190,19 +190,19 @@ h_t &= (1-g_t)\,h_{t-1} + g_t\,x_t .
 
 ### Why selectivity breaks the convolution, and how the scan rescues it
 
-With a time-varying rule, unrolling gives $h_t=\sum_{s\le t}\Big(\prod_{k=s+1}^{t}\bar A_k\Big)\bar B_s x_s$. The weight on $x_s$ is now a product of factors from the tokens *in between*, so it depends on content, not just on the lag $t-s$. There is no single kernel $\bar K$, so the convolution form (and its FFT shortcut) disappears: the paper says the model "loses the equivalence to convolutions" and is computed only as a recurrence (scan).
+With a time-varying rule, unrolling gives $h_t=\sum_{s\le t}\Big(\prod_{k=s+1}^{t}\bar A_k\Big)\bar B_s x_s$. The weight on $x_s$ is now a product of factors from the tokens *in between*, so it depends on content, not just on the lag $t-s$. There is no single kernel $\bar K$, so the convolution form (and its FFT shortcut) disappears: the paper says the model "loses the equivalence to convolutions" [1] and is computed only as a recurrence (scan).
 
 Two difficulties follow, as the paper states them: the recurrence is sequential, and materialising the state of shape $(B,L,D,N)$ costs a lot of memory traffic. The paper's answer uses three classical techniques - **kernel fusion, parallel scan and recomputation**:
 
 - *Kernel fusion (the Chapter 54 idea).* Load $(\Delta,A,B,C)$ from slow HBM to fast SRAM, discretise and run the recurrence in SRAM, and write only the output of size $(B,L,D)$ back.
-- *Parallel scan.* The paper says the recurrence can be parallelised with a work-efficient parallel scan (citing Blelloch, 1990; Martin and Cundy, 2018; Smith et al., 2023). Why this is possible (my own illustration, not the paper's derivation): the update $h\mapsto a_t h+b_t$ is a linear map, and composing two such maps gives another of the same form:
+- *Parallel scan.* The paper says the recurrence can be parallelised with a work-efficient parallel scan (citing Blelloch, 1990; Martin and Cundy, 2018; Smith et al., 2023) [1]. Why this is possible (my own illustration, not the paper's derivation): the update $h\mapsto a_t h+b_t$ is a linear map, and composing two such maps gives another of the same form:
 
 $$(a_2,b_2)\circ(a_1,b_1) = (a_2a_1,\ a_2b_1+b_2).$$
 
 Composition is associative, so the prefix compositions for all $t$ can be computed in a tree with $O(\log L)$ parallel rounds instead of $L$ sequential steps. The script checks this against the sequential loop.
-- *Recomputation (the Chapter 54 idea again).* Do not store the intermediate states for backpropagation; recompute them in the backward pass. The paper says the fused layer then has the same memory requirements as an optimised Transformer with FlashAttention.
+- *Recomputation (the Chapter 54 idea again).* Do not store the intermediate states for backpropagation; recompute them in the backward pass. The paper says the fused layer then has the same memory requirements as an optimised Transformer with FlashAttention [1, 3].
 
-**In numbers (the scan).** Composing $(0.5,1)$ then $(0.8,2)$ gives $(0.4,2.8)$: check with $h=1$: $0.5\cdot1+1=1.5$, then $0.8\cdot1.5+2=3.2$; and $0.4\cdot1+2.8=3.2$. Real scale: $L=100{,}000$ steps would take 100,000 sequential updates, but a balanced tree needs $\lceil\log_2100000\rceil=17$ rounds (each round doing parallel work). The paper reports its scan implementation is up to 3 times faster than previous methods on A100 GPUs (paper-reported).
+**In numbers (the scan).** Composing $(0.5,1)$ then $(0.8,2)$ gives $(0.4,2.8)$: check with $h=1$: $0.5\cdot1+1=1.5$, then $0.8\cdot1.5+2=3.2$; and $0.4\cdot1+2.8=3.2$. Real scale: $L=100{,}000$ steps would take 100,000 sequential updates, but a balanced tree needs $\lceil\log_2100000\rceil=17$ rounds (each round doing parallel work). The paper reports its scan implementation is up to 3 times faster than previous methods on A100 GPUs (paper-reported [1]).
 
 ## Derive it step by step
 
@@ -267,7 +267,7 @@ All numbers are produced by `book/code/ch55_mamba_ssm.py`. The toy is an illustr
 | Rule depends on content? | yes (attention weights) | no | yes ($\Delta,B,C$) |
 | Convolution form | not applicable | yes | no (scan only) |
 
-Paper-reported results (reported by the authors, not independently reproduced here): Mamba "enjoys fast inference (5x higher throughput than Transformers) and linear scaling in sequence length, and its performance improves on real data up to million-length sequences"; on language modelling "our Mamba-3B model outperforms Transformers of the same size and matches Transformers twice its size, both in pretraining and downstream evaluation". The architecture simplifies the H3-plus-MLP design into one homogeneous block repeated; with expansion factor $E=2$ the paper uses two stacks of the block to match the $12D^2$ parameters of a Transformer's attention-plus-MLP pair, and most block parameters ($3ED^2$) sit in the linear projections rather than in the SSM itself.
+Paper-reported results (reported by the authors [1], not independently reproduced here): Mamba "enjoys fast inference (5x higher throughput than Transformers) and linear scaling in sequence length, and its performance improves on real data up to million-length sequences"; on language modelling "our Mamba-3B model outperforms Transformers of the same size and matches Transformers twice its size, both in pretraining and downstream evaluation". The architecture simplifies the H3-plus-MLP design into one homogeneous block repeated; with expansion factor $E=2$ the paper uses two stacks of the block to match the $12D^2$ parameters of a Transformer's attention-plus-MLP pair [1], and most block parameters ($3ED^2$) sit in the linear projections rather than in the SSM itself.
 
 ## Run it yourself
 
@@ -360,3 +360,11 @@ Reading order: Mamba's abstract and Figure 1, Section 2 (the four equations), Se
 ## What's next
 
 Chapter 36, **Time Series and Sequence Models**, is the statistical home of state space models (hidden states, recurrences); Chapter 54 explains the hardware ideas the Mamba scan borrows. To see attention itself, revisit Chapter 29.
+
+## References
+
+[1] Gu, A., Dao, T. (2023). Mamba: Linear-Time Sequence Modeling with Selective State Spaces. arXiv preprint arXiv:2312.00752 (version 2, 31 May 2024, the version read). <https://arxiv.org/abs/2312.00752>
+
+[2] Gu, A., Goel, K., Ré, C. (2022). Efficiently Modeling Long Sequences with Structured State Spaces. *International Conference on Learning Representations (ICLR 2022)*. <https://arxiv.org/abs/2111.00396>
+
+[3] Dao, T., Fu, D. Y., Ermon, S., Rudra, A., Ré, C. (2022). FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. <https://arxiv.org/abs/2205.14135>

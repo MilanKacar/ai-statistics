@@ -21,11 +21,11 @@ The professor-and-student picture gets the main thing right: cheap guesses, one 
 
 ## The backstory
 
-A modern language model generates by *autoregressive sampling*: given the text so far, compute a probability distribution over the next token, sample one, append it, repeat. Each step needs the whole model's weights to be read from memory. Both papers stress that for large models this is **memory-bandwidth bound**: the chip spends its time waiting for weights to arrive rather than doing arithmetic. Chen et al. put it as a hard ceiling - model size divided by total memory bandwidth bounds the sampling speed.
+A modern language model generates by *autoregressive sampling*: given the text so far, compute a probability distribution over the next token, sample one, append it, repeat. Each step needs the whole model's weights to be read from memory. Both papers stress that for large models this is **memory-bandwidth bound**: the chip spends its time waiting for weights to arrive rather than doing arithmetic [1, 2]. Chen et al. put it as a hard ceiling - model size divided by total memory bandwidth across all chips bounds the sampling speed [2].
 
 That has a strange consequence: checking *several* tokens in one pass costs almost the same time as producing one, because the weights are read once either way and the arithmetic is cheap. Leviathan et al. therefore ask: can we spend spare compute to cut the number of serial passes through the big model?
 
-Two groups arrived at the idea independently. Leviathan, Kalman and Matias (Google) posted *Fast Inference from Transformers via Speculative Decoding* on 30 Nov 2022. Chen, Borgeaud, Irving, Lespiau, Sifre and Jumper (DeepMind) posted *Accelerating Large Language Model Decoding with Speculative Sampling* on 2 Feb 2023, and say their work was "undertaken concurrently and independently." Earlier methods like block-parallel sampling or aggressive decoding worked only with greedy decoding or biased the results; the new part was an accept/reject rule that is exact for *sampling*.
+Two groups arrived at the idea independently. Leviathan, Kalman and Matias (Google) posted *Fast Inference from Transformers via Speculative Decoding* on 30 Nov 2022 [1]. Chen, Borgeaud, Irving, Lespiau, Sifre and Jumper (DeepMind) posted *Accelerating Large Language Model Decoding with Speculative Sampling* on 2 Feb 2023, and say their work was "undertaken concurrently and independently" of the first one [2]. Earlier speculative-execution methods did not offer this: blockwise parallel decoding supports only greedy decoding, and shallow aggressive decoding only copies the input to the output and does not support general sampling (related-work section of [1]). The new part was an accept/reject rule that is exact for *sampling*.
 
 ## The core idea in plain words
 
@@ -74,7 +74,7 @@ Every round yields at least one token (the target's own), at most $\gamma+1$, wh
 
 ## The math, simplified
 
-**Notation warning.** I use Leviathan et al.'s letters: $p(x)$ is the **target** distribution, $q(x)$ is the **draft** distribution, $\gamma$ is the number of guesses. Chen et al. use the *opposite* letters ($q$ = target, $p$ = draft) and call the number of guesses $K$. Everything below is the same math with the letters swapped.
+**Notation warning.** I use Leviathan et al.'s letters [1]: $p(x)$ is the **target** distribution, $q(x)$ is the **draft** distribution, $\gamma$ is the number of guesses. Chen et al. use the *opposite* letters ($q$ = target, $p$ = draft) and call the number of guesses $K$. Everything below is the same math with the letters swapped.
 
 ### 1. The accept/reject rule
 
@@ -96,7 +96,7 @@ $$p'(x)=\operatorname{norm}\big(\max(0,\ p(x)-q(x))\big)=\frac{\max(0,\,p(x)-q(x
 
 ### 2. Proof that the output is exactly $p$ (general vocabulary)
 
-Fix a prefix and let $X$ be the token this procedure returns. Following Leviathan Appendix A.1, let $\beta=\sum_x\min(p(x),q(x))$ be the probability that the draft guess is accepted (justified in the next section). Split the event $\{X=x\}$ into "accepted" and "rejected":
+Fix a prefix and let $X$ be the token this procedure returns. Following Appendix A.1 of [1], let $\beta=\sum_x\min(p(x),q(x))$ be the probability that the draft guess is accepted (justified in the next section). Split the event $\{X=x\}$ into "accepted" and "rejected":
 
 $$\begin{aligned}
 P(X=x) &= P(\text{guess}=x,\ \text{accepted}) + P(\text{rejected},\ \text{repair}=x)
@@ -148,7 +148,7 @@ Intuition check: the draft over-proposes B and C (it says 0.5 and 0.3, the targe
 
 ### 4. The acceptance rate $\beta$ and $\alpha$
 
-Leviathan defines the acceptance rate $\beta$ for a prefix as the probability that $x\sim q$ is accepted. Then (Theorem 3.5 and Lemma 3.3 in the paper)
+Leviathan defines the acceptance rate $\beta$ for a prefix as the probability that $x\sim q$ is accepted. Then (Theorem 3.5 and Lemma 3.3 of [1])
 
 $$\beta=\mathbb E_{x\sim q}\min\!\Big(1,\frac{p(x)}{q(x)}\Big)=\sum_x\min\big(p(x),q(x)\big)=1-D_{LK}(p,q)$$
 
@@ -176,7 +176,7 @@ $$\begin{aligned}
 &= \frac{1-\alpha^{\gamma+1}}{1-\alpha}
 \end{aligned}$$
 
-This is Equation 1 of Leviathan et al.
+This is Equation 1 of [1].
 
 **Reading it like a sentence:**
 - The leading $1$ is the token you always get (repair token or bonus token).
@@ -196,7 +196,7 @@ This is Equation 1 of Leviathan et al.
 
 ### 6. Speedup
 
-Let $c$ be the cost coefficient: the time of one draft call divided by the time of one target call (Definition 3.7). One round costs $\gamma c T+T$ (draft $\gamma$ times, target once, where $T$ is one target pass) and yields $\mathbb E[N]$ tokens, whereas plain decoding spends $T$ per token. So (Theorem 3.8):
+Let $c$ be the cost coefficient: the time of one draft call divided by the time of one target call (Definition 3.7). One round costs $\gamma c T+T$ (draft $\gamma$ times, target once, where $T$ is one target pass) and yields $\mathbb E[N]$ tokens, whereas plain decoding spends $T$ per token. So (Theorem 3.8 of [1]):
 
 $$\text{improvement factor}=\frac{1-\alpha^{\gamma+1}}{(1-\alpha)(\gamma c+1)}$$
 
@@ -204,15 +204,15 @@ $$\text{improvement factor}=\frac{1-\alpha^{\gamma+1}}{(1-\alpha)(\gamma c+1)}$$
 - Numerator - tokens gained per round. Denominator - the price of a round measured in "target passes": one for the target plus $\gamma c$ for the drafts.
 - If drafting is free ($c=0$) the speedup is $\mathbb E[N]$. If the draft is as slow as the target ($c=1$) it is hopeless.
 - Larger $\gamma$ adds tokens with diminishing returns (each term is $\alpha^n$, shrinking) but costs a constant $c$ per guess, so there is a best $\gamma$.
-- Corollary 3.9: if $\alpha>c$ then some $\gamma$ gives a speedup, at least $\frac{1+\alpha}{1+c}$ (the $\gamma=1$ value).
+- Corollary 3.9 of [1]: if $\alpha>c$ then some $\gamma$ gives a speedup, at least $\frac{1+\alpha}{1+c}$ (the $\gamma=1$ value).
 
-The paper also analyzes arithmetic: the total operations rise by the factor $\frac{(1-\alpha)(\gamma\hat c+\gamma+1)}{1-\alpha^{\gamma+1}}$ (Theorem 3.11, where $\hat c$ is the ratio of arithmetic per token of draft to target), because rejected guesses waste computation. Fewer memory reads, more arithmetic - a good trade only when memory bandwidth is the bottleneck.
+The paper also analyzes arithmetic [1]: the total operations rise by the factor $\frac{(1-\alpha)(\gamma\hat c+\gamma+1)}{1-\alpha^{\gamma+1}}$ (Theorem 3.11, where $\hat c$ is the ratio of arithmetic per token of draft to target), because rejected guesses waste computation. Fewer memory reads, more arithmetic - a good trade only when memory bandwidth is the bottleneck.
 
-**In numbers.** *Toy:* $\alpha=0.8$, $\gamma=4$, $c=0.05$: tokens per round $3.3616$, round cost $1+4\cdot0.05=1.2$ passes, speedup $3.3616/1.2=2.80$. *Real latencies:* Chen et al. report Chinchilla 70B at $14.1$ ms/token and their 4B draft at $1.8$ ms/token, so $c=1.8/14.1=0.128$. With my assumed $\alpha=0.8$, $\gamma=4$ (an illustration, not their measurement): a round costs $(1+4\times0.128)\times14.1=21.3$ ms and yields $3.36$ tokens, i.e. $6.34$ ms per token instead of $14.1$: a $2.23\times$ speedup (their reported measured speedups were 2-2.5x). Reading weights from memory also drops: target weights are read once per round, so $3.36\times$ fewer reads per token. *Extra arithmetic* (Theorem 3.11, $\alpha=0.8,\gamma=4,\hat c=0.05$): $\frac{0.2\,(0.2+4+1)}{1-0.8^5}=1.547$, so about $55\%$ more arithmetic, bought to save memory traffic. *When it fails:* $\alpha=0.1$, $c=0.2$ gives $(1+0.1)/(1+0.2)=0.917$: slower than plain decoding.
+**In numbers.** *Toy:* $\alpha=0.8$, $\gamma=4$, $c=0.05$: tokens per round $3.3616$, round cost $1+4\cdot0.05=1.2$ passes, speedup $3.3616/1.2=2.80$. *Real latencies:* Chen et al. report Chinchilla 70B at $14.1$ ms/token and their 4B draft at $1.8$ ms/token [2], so $c=1.8/14.1=0.128$. With my assumed $\alpha=0.8$, $\gamma=4$ (an illustration, not their measurement): a round costs $(1+4\times0.128)\times14.1=21.3$ ms and yields $3.36$ tokens, i.e. $6.34$ ms per token instead of $14.1$: a $2.23\times$ speedup (their reported measured speedups were 2-2.5x). Reading weights from memory also drops: target weights are read once per round, so $3.36\times$ fewer reads per token. *Extra arithmetic* (Theorem 3.11, $\alpha=0.8,\gamma=4,\hat c=0.05$): $\frac{0.2\,(0.2+4+1)}{1-0.8^5}=1.547$, so about $55\%$ more arithmetic, bought to save memory traffic. *When it fails:* $\alpha=0.1$, $c=0.2$ gives $(1+0.1)/(1+0.2)=0.917$: slower than plain decoding.
 
 ### 7. Chen et al.'s version
 
-Chen et al. state the same scheme (their Algorithm 2). Draft tokens $\tilde x_t\sim p$ (draft), accept with probability $\min\big(1,\frac{q(\tilde x)}{p(\tilde x)}\big)$ (target $q$ over draft $p$), and on rejection sample from $(q-p)_+$ where $(f(x))_+=\dfrac{\max(0,f(x))}{\sum_x\max(0,f(x))}$. If all $K$ tokens are accepted, they sample an extra token from the target. Their Theorem 1 is the proof of Section 2 above with swapped letters: $P(X=x)=\min(p,q)+\max(0,q-p)=q(x)$.
+Chen et al. state the same scheme (their Algorithm 2 [2]). Draft tokens $\tilde x_t\sim p$ (draft), accept with probability $\min\big(1,\frac{q(\tilde x)}{p(\tilde x)}\big)$ (target $q$ over draft $p$), and on rejection sample from $(q-p)_+$ where $(f(x))_+=\dfrac{\max(0,f(x))}{\sum_x\max(0,f(x))}$. If all $K$ tokens are accepted, they sample an extra token from the target. Their Theorem 1 [2] is the proof of Section 2 above with swapped letters: $P(X=x)=\min(p,q)+\max(0,q-p)=q(x)$.
 
 **In numbers.** With letters swapped (target $q=(0.6,0.3,0.1)$, draft $p=(0.2,0.5,0.3)$) the acceptance probabilities $\min(1,q/p)=(1,0.6,1/3)$ are the same as before, because only the names changed.
 
@@ -279,7 +279,7 @@ $\mathbb E[N]=1(0.4)+2(0.24)+3(0.36)=0.4+0.48+1.08=1.96$, and the formula gives 
 | Extra training | - | none (the papers use an existing smaller model as draft) |
 | Arithmetic | baseline | higher (parallel scoring plus rejected guesses) |
 
-Reported results (quoted from the papers; I did not reproduce them): Leviathan et al. report an out-of-the-box 2X-3X walltime improvement for T5-XXL (11B) against the T5X baseline with unchanged outputs, and say that in their experiments $c$ was always below $0.05$. Chen et al. report a 2-2.5x decoding speedup for Chinchilla (70B) in a distributed setup, using a 4-billion-parameter draft that samples at 1.8 ms/token versus 14.1 ms/token for Chinchilla, with matching quality metrics on XSum and HumanEval.
+Reported results (quoted from the papers; I did not reproduce them): Leviathan et al. report an out-of-the-box 2X-3X walltime improvement for T5-XXL (11B) against the T5X baseline with unchanged outputs, and say that in their experiments $c$ was always below $0.05$ [1]. Chen et al. report a 2-2.5x decoding speedup for Chinchilla (70B) in a distributed setup, using a 4-billion-parameter draft that samples at 1.8 ms/token versus 14.1 ms/token for Chinchilla, with matching quality metrics on XSum and HumanEval [2].
 
 ## Run it yourself
 
@@ -379,3 +379,9 @@ Read in this order: Leviathan Section 2.3 and Appendix A.1 (the rule and the pro
 ## What's next
 
 Chapter 56 showed how to make a model cheap to *train* for a task; this chapter made it cheap to *sample from*. Next, return to Chapter 29 (Transformers and Attention) to see why each decoding step is a full forward pass, and to Chapter 24 for the Metropolis accept/reject rule that is this chapter's close cousin.
+
+## References
+
+[1] Leviathan, Y., Kalman, M., Matias, Y. (2022; v2 2023). Fast Inference from Transformers via Speculative Decoding. *Proceedings of the 40th International Conference on Machine Learning (ICML 2023)*, PMLR 202. arXiv:2211.17192 (v1 30 Nov 2022, v2 18 May 2023; v2 read). <https://arxiv.org/abs/2211.17192>
+
+[2] Chen, C., Borgeaud, S., Irving, G., Lespiau, J.-B., Sifre, L., Jumper, J. (2023). Accelerating Large Language Model Decoding with Speculative Sampling. arXiv:2302.01318 (v1, 2 Feb 2023, read). <https://arxiv.org/abs/2302.01318>

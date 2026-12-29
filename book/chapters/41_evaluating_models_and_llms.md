@@ -8,7 +8,7 @@ A new model scores 82.0% on a benchmark; the old one scored 78.0%. The release n
 
 ## A benchmark score is a binomial proportion
 
-Suppose a model answers $n$ independent questions, each correct with unknown probability $p$. The number correct $K$ is Binomial$(n,p)$ and the reported accuracy is $\hat p=K/n$. Its standard error is $\sqrt{\hat p(1-\hat p)/n}$, which is at most $0.5/\sqrt n$. With 1,000 questions and $\hat p=0.78$:
+Suppose a model answers $n$ independent questions, each correct with unknown probability $p$. The number correct $K$ is Binomial$(n,p)$ and the reported accuracy is $\hat p=K/n$. Its standard error is $\sqrt{\hat p(1-\hat p)/n}$, which is at most $0.5/\sqrt n$ (the use of such standard errors for language-model evaluations is laid out in [1]). With 1,000 questions and $\hat p=0.78$:
 
 $$\text{SE}=\sqrt{\frac{0.78\times0.22}{1000}}=0.0131,\qquad \hat p\pm1.96\,\text{SE}=0.78\pm0.0257=(0.754,\ 0.806).$$
 
@@ -16,7 +16,7 @@ So a "78%" model is statistically anywhere from 75.4% to 80.6%. This **Wald inte
 
 ### The Wilson interval
 
-The **Wilson score interval** inverts the test instead of plugging in $\hat p$ for $p$, which keeps it inside $[0,1]$ and gives far better coverage:
+The **Wilson score interval** [2] inverts the test instead of plugging in $\hat p$ for $p$, which keeps it inside $[0,1]$ and gives far better coverage [3]:
 
 $$\tilde p=\frac{\hat p+\dfrac{z^2}{2n}}{1+\dfrac{z^2}{n}},\qquad \text{half-width}=\frac{z}{1+\dfrac{z^2}{n}}\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}.$$
 
@@ -35,7 +35,7 @@ For 48/50: $z^2=3.8416$, $\tilde p=(0.96+0.03842)/(1.07683)=0.9272$ and the half
 
 The most common mistake is to compute two intervals, see that they overlap or not, and declare a winner. Both models answered the *same* questions, so their results are positively correlated: an easy question is easy for both. Comparing them as if they were two independent samples throws that correlation away, inflating the noise. The right unit is the **per-question difference**.
 
-Build a $2\times2$ table of how the two models did on each question. Only the **discordant** questions - where exactly one model was right - carry information about which is better. If A and B are equally good, each discordant question is a fair coin flip toward A or toward B. That is **McNemar's test**: with $b$ questions only A got right and $c$ only B got right,
+Build a $2\times2$ table of how the two models did on each question. Only the **discordant** questions - where exactly one model was right - carry information about which is better. If A and B are equally good, each discordant question is a fair coin flip toward A or toward B. That is **McNemar's test** [4]: with $b$ questions only A got right and $c$ only B got right,
 
 $$\begin{aligned}\chi^2&=\frac{(b-c)^2}{b+c}\quad\text{(1 degree of freedom)},\\[4pt] \widehat{\text{SE}}(\hat p_A-\hat p_B)&=\frac{\sqrt{b+c-(b-c)^2/n}}{n}.\end{aligned}$$
 
@@ -48,13 +48,13 @@ $$\begin{aligned}\chi^2&=\frac{(b-c)^2}{b+c}\quad\text{(1 degree of freedom)},\\
 
 ### The paired bootstrap
 
-When the metric is not an accuracy (F1, BLEU, win-rate, a rubric score) there is no neat formula, so use Chapter 18's bootstrap but keep the pairing: **resample question indices** with replacement, recompute *both* models' metric on the *same* resampled questions, and record the difference. Repeat several thousand times; the 2.5th and 97.5th percentiles of the differences form a 95% interval. Because both models see identical resamples, the question-difficulty noise cancels, just as in McNemar.
+When the metric is not an accuracy (F1, BLEU, win-rate, a rubric score) there is no neat formula, so use Chapter 18's bootstrap but keep the pairing: **resample question indices** with replacement, recompute *both* models' metric on the *same* resampled questions, and record the difference. Repeat several thousand times; the 2.5th and 97.5th percentiles of the differences form a 95% interval (the case for paired analysis of question-level differences is made in [1]). Because both models see identical resamples, the question-difficulty noise cancels, just as in McNemar.
 
 <div class="lab" data-lab="bootstrap"></div>
 
 ## Questions that share a source are not independent
 
-Benchmarks are rarely 1,000 independent draws. Ten questions come from the same Wikipedia article, five from one coding problem, twenty from one reading passage. A model that misunderstands the passage fails all twenty. Observations in the same **cluster** are positively correlated, and the effective sample size is smaller than the question count. With $m$ questions per cluster and within-cluster correlation $\rho$, the **design effect** is
+Benchmarks are rarely 1,000 independent draws. Ten questions come from the same Wikipedia article, five from one coding problem, twenty from one reading passage. A model that misunderstands the passage fails all twenty. Observations in the same **cluster** are positively correlated, and the effective sample size is smaller than the question count. With $m$ questions per cluster and within-cluster correlation $\rho$, the **design effect** [5] is
 
 $$\text{DEFF}=1+(m-1)\rho,\qquad n_{\text{eff}}=\frac{n}{\text{DEFF}},\qquad \text{SE}_{\text{cluster}}=\text{SE}_{\text{naive}}\sqrt{\text{DEFF}}.$$
 
@@ -68,13 +68,13 @@ With $n=1000$, $m=10$, $\rho=0.3$: $\text{DEFF}=1+9\times0.3=3.7$, so $n_{\text{
 
 ## Seeds, sampling, and run-to-run variance
 
-A *test-set* error bar captures which questions you drew. There is a second, independent source of noise: the *training and inference* randomness - initialization, data order, dropout, sampling temperature. Two runs of the same recipe can differ by a point or more. Treat the seed as another random draw: train or evaluate $r$ times, report the mean and the standard error of the mean $s/\sqrt r$, and use a $t$ interval (Chapter 11) because $r$ is small.
+A *test-set* error bar captures which questions you drew. There is a second, independent source of noise: the *training and inference* randomness - initialization, data order, dropout, sampling temperature. Two runs of the same recipe can differ measurably, and the size of that spread has been measured for LLM benchmarks [6]. Treat the seed as another random draw: train or evaluate $r$ times, report the mean and the standard error of the mean $s/\sqrt r$, and use a $t$ interval (Chapter 11) because $r$ is small.
 
 Five seeds give accuracies $0.81, 0.78, 0.83, 0.80, 0.79$: mean $0.802$, standard deviation $s=0.0192$, standard error $0.0192/\sqrt5=0.0086$, and with $t_{0.975,4}=2.776$ the interval is $0.802\pm0.0239=(0.778,\ 0.826)$. A claimed "+1.5 points from our trick" is well inside that run-to-run spread; **a single-seed improvement smaller than the seed-to-seed standard deviation is not evidence.** The same logic applies to sampled generations: evaluate at temperature 0, or average several samples.
 
 ## Calibration: does 80% confident mean 80% right?
 
-Accuracy is not the whole story. A model that says "I am 95% sure" and is right 70% of the time is dangerous even if its accuracy is fine, since downstream systems (abstention, human review, retrieval triggers) act on the confidence. **Calibration** asks whether predicted probabilities match observed frequencies. Two standard summaries:
+Accuracy is not the whole story. A model that says "I am 95% sure" and is right 70% of the time is dangerous even if its accuracy is fine, since downstream systems (abstention, human review, retrieval triggers) act on the confidence. **Calibration** asks whether predicted probabilities match observed frequencies. Two standard summaries (ECE as popularized for neural networks in [7, 8], the Brier score from [9]):
 
 $$\text{ECE}=\sum_{b=1}^{B}\frac{n_b}{N}\,\big|\,\text{acc}(b)-\text{conf}(b)\,\big|,\qquad \text{Brier}=\frac1N\sum_{i=1}^{N}(\hat p_i-y_i)^2.$$
 
@@ -106,14 +106,14 @@ To detect a lift from 70% to 72%: $(2.8016)^2\times(0.21+0.2016)/0.0004=7.849\ti
 If you compare 20 model variants against a baseline at $\alpha=0.05$ each, the chance of *at least one* false "significant win" is $1-0.95^{20}=0.642$. A leaderboard with hundreds of entries, or a team that tries many prompts and keeps the best, is a multiple-comparison machine and the top score is biased upward (the winner's curse of Chapter 27). Three standard corrections (Chapter 12 introduced the idea):
 
 - **Bonferroni**: reject only if $p\le\alpha/m$; with 20 tests the per-test level is $0.0025$. Simple, conservative.
-- **Holm**: sort p-values, compare the smallest to $\alpha/m$, the next to $\alpha/(m-1)$, and so on, stopping at the first failure. Uniformly more powerful than Bonferroni, same guarantee.
-- **Benjamini-Hochberg (BH)**: controls the *false discovery rate*, the expected fraction of false claims among those you make. Find the largest $k$ with $p_{(k)}\le \alpha k/m$ and reject the $k$ smallest.
+- **Holm** [10]: sort p-values, compare the smallest to $\alpha/m$, the next to $\alpha/(m-1)$, and so on, stopping at the first failure. Uniformly more powerful than Bonferroni, same guarantee.
+- **Benjamini-Hochberg (BH)** [11]: controls the *false discovery rate*, the expected fraction of false claims among those you make. Find the largest $k$ with $p_{(k)}\le \alpha k/m$ and reject the $k$ smallest.
 
 With eight sorted p-values $0.001, 0.008, 0.012, 0.03, 0.04, 0.2, 0.5, 0.7$: Bonferroni's cutoff is $0.00625$, so only the first is rejected; Holm also stops after one ($0.008>0.05/7=0.0071$); BH thresholds are $0.00625, 0.0125, 0.01875, 0.025,\dots$ and the third p-value ($0.012\le0.01875$) passes while the fourth ($0.03>0.025$) fails, so BH rejects **three**. Choose the correction by the cost of a false positive: strict (Bonferroni/Holm) for a deployment decision, BH for exploratory screening.
 
 ## Code generation: the pass@k estimator
 
-For code and math, a model is often sampled $k$ times and counted correct if *any* sample passes the tests. The naive way to estimate pass@$k$ is to draw exactly $k$ samples per problem, which is high-variance. The **unbiased estimator** draws $n\ge k$ samples per problem, counts $c$ correct, and computes
+For code and math, a model is often sampled $k$ times and counted correct if *any* sample passes the tests. The naive way to estimate pass@$k$ is to draw exactly $k$ samples per problem, which is high-variance. The **unbiased estimator** of Chen et al. [12] draws $n\ge k$ samples per problem, counts $c$ correct, and computes
 
 $$\text{pass@}k=1-\frac{\binom{n-c}{k}}{\binom{n}{k}},$$
 
@@ -129,7 +129,7 @@ With $n=20$ samples and $c=5$ correct: pass@1 $=1-15/20=0.25$; pass@5 $=1-\binom
 
 ## LLM-as-judge: noise and agreement
 
-Using a strong model to grade outputs is cheap and scalable, but the judge is itself a noisy measurement instrument with biases (preference for longer answers, for its own style, for the first option shown). Before trusting it, measure agreement against human labels on a calibration set. Raw agreement is misleading when one label is common, so use **Cohen's kappa**, which subtracts the agreement expected by chance:
+Using a strong model to grade outputs is cheap and scalable, but the judge is itself a noisy measurement instrument with biases (preference for longer answers, for its own style, for the first option shown) [13]. Before trusting it, measure agreement against human labels on a calibration set. Raw agreement is misleading when one label is common, so use **Cohen's kappa** [14], which subtracts the agreement expected by chance:
 
 $$\kappa=\frac{p_o-p_e}{1-p_e}.$$
 
@@ -139,7 +139,7 @@ $$\kappa=\frac{p_o-p_e}{1-p_e}.$$
 - **$p_o-p_e$** - agreement above chance.
 - **$1-p_e$** - the maximum possible agreement above chance, so $\kappa=1$ is perfect and $\kappa=0$ is no better than guessing.
 
-**Hand example.** 100 items: both say "good" on 40, both "bad" on 30, judge good/human bad on 10, judge bad/human good on 20. Then $p_o=0.70$; the judge says good 50% of the time and the human 60%, so $p_e=0.5\times0.6+0.5\times0.4=0.50$ and $\kappa=0.20/0.50=0.40$. Despite 70% raw agreement the judge is only "moderately" aligned (values of 0.4-0.6 are conventionally moderate, above 0.8 near perfect). Judge noise is *extra* measurement error: if the judge is wrong 15% of the time at random, observed win-rates shrink toward 50% and confidence intervals must be widened. Mitigations: randomize answer order, average several judge samples, use rubrics, and validate on a human-labelled subset with its own interval.
+**Hand example.** 100 items: both say "good" on 40, both "bad" on 30, judge good/human bad on 10, judge bad/human good on 20. Then $p_o=0.70$; the judge says good 50% of the time and the human 60%, so $p_e=0.5\times0.6+0.5\times0.4=0.50$ and $\kappa=0.20/0.50=0.40$. Despite 70% raw agreement the judge is only "moderately" aligned (values of 0.4-0.6 are conventionally moderate, above 0.8 near perfect [15]). Judge noise is *extra* measurement error: if the judge is wrong 15% of the time at random, observed win-rates shrink toward 50% and confidence intervals must be widened. Mitigations: randomize answer order, average several judge samples, use rubrics, and validate on a human-labelled subset with its own interval.
 
 ## The workflow: is A really better than B?
 
@@ -248,3 +248,35 @@ Overlapping separate intervals do not imply a non-significant difference: the ri
 ## What's next
 
 Chapter 42, **Bandits and Thompson Sampling**, moves from *measuring* options after the fact to *choosing* among them while you learn: the same confidence-interval logic of this chapter, used online to decide which model, prompt or arm to try next.
+
+## References
+
+[1] Miller, E. (2024). Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations. arXiv preprint. <https://arxiv.org/abs/2411.00640>
+
+[2] Wilson, E. B. (1927). Probable Inference, the Law of Succession, and Statistical Inference. *Journal of the American Statistical Association*, 22(158), 209-212. <https://doi.org/10.1080/01621459.1927.10502953>
+
+[3] Brown, L. D., Cai, T. T., DasGupta, A. (2001). Interval Estimation for a Binomial Proportion. *Statistical Science*, 16(2), 101-133. <https://doi.org/10.1214/ss/1009213286>
+
+[4] McNemar, Q. (1947). Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages. *Psychometrika*, 12(2), 153-157. <https://doi.org/10.1007/BF02295996>
+
+[5] Kish, L. (1965). *Survey Sampling*. John Wiley & Sons, New York. <https://openlibrary.org/works/OL2512606W>
+
+[6] Madaan, L., Singh, A. K., Schaeffer, R., Poulton, A., Koyejo, S., Stenetorp, P., et al. (2024). Quantifying Variance in Evaluation Benchmarks. arXiv preprint. <https://arxiv.org/abs/2406.10229>
+
+[7] Guo, C., Pleiss, G., Sun, Y., Weinberger, K. Q. (2017). On Calibration of Modern Neural Networks. *Proceedings of the 34th International Conference on Machine Learning (ICML 2017)*, PMLR 70. <https://arxiv.org/abs/1706.04599>
+
+[8] Naeini, M. P., Cooper, G. F., Hauskrecht, M. (2015). Obtaining Well Calibrated Probabilities Using Bayesian Binning. *Proceedings of the 29th AAAI Conference on Artificial Intelligence*. <https://doi.org/10.1609/aaai.v29i1.9602>
+
+[9] Brier, G. W. (1950). Verification of Forecasts Expressed in Terms of Probability. *Monthly Weather Review*, 78(1), 1-3. <https://doi.org/10.1175/1520-0493(1950)078%3C0001:VOFEIT%3E2.0.CO;2>
+
+[10] Holm, S. (1979). A Simple Sequentially Rejective Multiple Test Procedure. *Scandinavian Journal of Statistics*, 6(2), 65-70. <https://www.jstor.org/stable/4615733>
+
+[11] Benjamini, Y., Hochberg, Y. (1995). Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing. *Journal of the Royal Statistical Society: Series B*, 57(1), 289-300. <https://doi.org/10.1111/j.2517-6161.1995.tb02031.x>
+
+[12] Chen, M., Tworek, J., Jun, H., Yuan, Q., Pinto, H. P. de O., Kaplan, J., et al. (2021). Evaluating Large Language Models Trained on Code. arXiv preprint. <https://arxiv.org/abs/2107.03374>
+
+[13] Zheng, L., Chiang, W.-L., Sheng, Y., Zhuang, S., Wu, Z., Zhuang, Y., et al. (2023). Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena. *Advances in Neural Information Processing Systems 36 (NeurIPS 2023), Datasets and Benchmarks Track*. <https://arxiv.org/abs/2306.05685>
+
+[14] Cohen, J. (1960). A Coefficient of Agreement for Nominal Scales. *Educational and Psychological Measurement*, 20(1), 37-46. <https://doi.org/10.1177/001316446002000104>
+
+[15] Landis, J. R., Koch, G. G. (1977). The Measurement of Observer Agreement for Categorical Data. *Biometrics*, 33(1), 159-174. <https://doi.org/10.2307/2529310>

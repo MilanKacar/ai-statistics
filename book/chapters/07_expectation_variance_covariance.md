@@ -90,7 +90,7 @@ If you measure height in centimeters vs. meters, the covariance between height a
 
 $$\rho = \text{Corr}(X,Y) = \frac{\text{Cov}(X,Y)}{\sigma_X \sigma_Y}$$
 
-Dividing by both standard deviations cancels out the units entirely, so $\rho$ (Pearson's correlation coefficient) always falls between $-1$ and $+1$:
+Dividing by both standard deviations cancels out the units entirely, so $\rho$ (Pearson's correlation coefficient; see Chapter 4 of [1]) always falls between $-1$ and $+1$:
 
 - $\rho = +1$: perfect positive linear relationship (as X goes up, Y goes up, exactly proportionally).
 - $\rho = -1$: perfect negative linear relationship.
@@ -107,7 +107,7 @@ Ice cream sales and drowning deaths are strongly positively correlated across mo
 
 ## The backstory - Galton's sweet peas and "regression to the mean"
 
-Francis Galton, in the 1870s-80s, was obsessed with heredity and measurement (he was Darwin's half-cousin and a committed, if ethically troubling by modern standards, eugenicist - worth naming honestly rather than politely skipping). He measured the sizes of sweet-pea seeds and their offspring, and later human heights across parents and children, and noticed something that surprised him: tall parents tended to have somewhat shorter children than themselves (on average), and short parents tended to have somewhat taller children - offspring sizes drifted back *toward* the population average rather than preserving the full extremity of the parent. He called this "regression toward mediocrity" (we now say **regression to the mean**), and to quantify *how strongly* two measurements (parent height, child height) moved together, he needed exactly the tool this chapter builds: a number that captures "when one goes up, does the other reliably go up too, and how strongly." Galton himself sketched the geometric idea (fitting a line through a scatter of points and measuring how tightly points hugged it), but it was his student **Karl Pearson** who in 1895 turned Galton's intuition into the precise formula you learned above - the covariance-divided-by-both-standard-deviations construction - which is exactly why today's standard correlation coefficient is called the **Pearson correlation coefficient**.
+Francis Galton, in the 1870s-80s, was obsessed with heredity and measurement (he was Darwin's half-cousin and a committed, if ethically troubling by modern standards, eugenicist - worth naming honestly rather than politely skipping). He measured the sizes of sweet-pea seeds and their offspring, and later human heights across parents and children [2], and noticed something that surprised him: tall parents tended to have somewhat shorter children than themselves (on average), and short parents tended to have somewhat taller children - offspring sizes drifted back *toward* the population average rather than preserving the full extremity of the parent. He called this "regression toward mediocrity" [3] (we now say **regression to the mean**), and to quantify *how strongly* two measurements (parent height, child height) moved together, he needed exactly the tool this chapter builds: a number that captures "when one goes up, does the other reliably go up too, and how strongly." Galton himself sketched the geometric idea (fitting a line through a scatter of points and measuring how tightly points hugged it), but it was his younger collaborator **Karl Pearson** who in 1896 [2, 4], building on earlier mathematics by Auguste Bravais, turned Galton's intuition into the precise formula you learned above - the covariance-divided-by-both-standard-deviations construction - which is exactly why today's standard correlation coefficient is called the **Pearson correlation coefficient**.
 
 It's worth sitting with *why* "regression to the mean" happens at all, because it trips people up constantly even today: it is not that genetics is "pulling" extreme values back down - it is a near-mechanical consequence of the fact that any single measurement (a parent's height) is a mix of a true underlying genetic signal plus some randomness/luck, and when you select on an *extreme* observed value, you've disproportionately selected for people who got lucky on the random part too - and luck doesn't carry over to the next measurement, so the next measurement (the child, or a repeated measurement of the same quantity) tends to land closer to the true average. This exact "regression to the mean" trap explains why, e.g., a sports player's spectacular rookie season is often followed by a more average "sophomore slump" season - not because they got worse, but because some of that spectacular performance was variance, not pure skill, and variance doesn't repeat.
 
@@ -203,3 +203,13 @@ Because $Y = X^2$ is symmetric about $X=0$, positive and negative deviations of 
 ## What's next
 
 Chapter 8 proves - visually and conceptually, not just by assertion - the single fact that makes almost all of classical inferential statistics (Chapters 9-13) work: the **Central Limit Theorem**, which explains why sample means tend toward a Normal distribution regardless of the shape of the underlying data.
+
+## References
+
+[1] Casella, G., Berger, R. L. (2002). *Statistical Inference*, 2nd ed. Duxbury/Thomson Learning. ISBN 978-0-534-24312-8. <https://openlibrary.org/books/OL3943908M>
+
+[2] Stanton, J. M. (2001). Galton, Pearson, and the Peas: A Brief History of Linear Regression for Statistics Instructors. *Journal of Statistics Education* 9(3). <https://jse.amstat.org/v9n3/stanton.html>
+
+[3] Galton, F. (1886). Regression Towards Mediocrity in Hereditary Stature. *The Journal of the Anthropological Institute of Great Britain and Ireland* 15, 246-263. <https://doi.org/10.2307/2841583>
+
+[4] Pearson, K. (1896). Mathematical Contributions to the Theory of Evolution. III. Regression, Heredity, and Panmixia. *Philosophical Transactions of the Royal Society of London, Series A* 187, 253-318. <https://doi.org/10.1098/rsta.1896.0007>

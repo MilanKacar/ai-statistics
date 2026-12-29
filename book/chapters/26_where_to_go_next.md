@@ -8,19 +8,19 @@ Looking back across this book: you started with the raw idea that any number you
 
 ## Causal inference - going beyond "correlation isn't causation"
 
-This book has repeatedly flagged correlation-vs-causation as a trap (Chapter 7's ice cream/drowning example, Simpson's Paradox in Chapter 15) without giving you the formal tools to resolve it. **Causal inference** is the field that does exactly that - formalizing *when* you can legitimately conclude "X causes Y" from observational data (not just a designed experiment), using tools like **directed acyclic graphs (DAGs)** to explicitly represent assumed causal structure, the **do-calculus** (Judea Pearl's framework, distinguishing $P(Y\mid X)$ from the subtly different $P(Y\mid \text{do}(X))$ - "what Y looks like when you *observe* X" vs. "what Y looks like when you *intervene* and force X"), and techniques like instrumental variables, propensity score matching, and difference-in-differences for extracting causal effects from messy real-world data where a clean randomized experiment isn't available. This is the natural next stop if you work with observational data and need genuinely defensible "what if we changed X" claims, not just "X and Y are related" claims.
+This book has repeatedly flagged correlation-vs-causation as a trap (Chapter 7's ice cream/drowning example, Simpson's Paradox in Chapter 15) without giving you the formal tools to resolve it. **Causal inference** is the field that does exactly that - formalizing *when* you can legitimately conclude "X causes Y" from observational data (not just a designed experiment), using tools like **directed acyclic graphs (DAGs)** to explicitly represent assumed causal structure, the **do-calculus** (Judea Pearl's framework [1, 2], distinguishing $P(Y\mid X)$ from the subtly different $P(Y\mid \text{do}(X))$ - "what Y looks like when you *observe* X" vs. "what Y looks like when you *intervene* and force X"), and techniques like instrumental variables, propensity score matching [3], and difference-in-differences for extracting causal effects from messy real-world data where a clean randomized experiment isn't available. This is the natural next stop if you work with observational data and need genuinely defensible "what if we changed X" claims, not just "X and Y are related" claims.
 
 ## Time series analysis - when your data points aren't independent
 
-Nearly every method in this book assumed independent observations (Chapter 3's independence assumption underlies almost everything downstream). Real sequential data - stock prices, sensor readings, website traffic over time - routinely violates this: today's value is correlated with yesterday's. **Time series analysis** builds the specific tools for this setting: autocorrelation (correlation of a series with a lagged version of itself - a direct extension of Chapter 7's correlation), classical models like ARIMA (combining autoregression, differencing for trend removal, and moving averages), and the specific statistical tests for stationarity (whether a series's statistical properties stay constant over time) that most time-series methods require as a prerequisite assumption - directly analogous to how Chapter 14's regression required checking the homoscedasticity assumption via residual plots.
+Nearly every method in this book assumed independent observations (Chapter 3's independence assumption underlies almost everything downstream). Real sequential data - stock prices, sensor readings, website traffic over time - routinely violates this: today's value is correlated with yesterday's. **Time series analysis** builds the specific tools for this setting: autocorrelation (correlation of a series with a lagged version of itself - a direct extension of Chapter 7's correlation), classical models like ARIMA (combining autoregression, differencing for trend removal, and moving averages) [4], and the specific statistical tests for stationarity (whether a series's statistical properties stay constant over time) that most time-series methods require as a prerequisite assumption - directly analogous to how Chapter 14's regression required checking the homoscedasticity assumption via residual plots.
 
 ## Experimental design and A/B testing at scale
 
-Chapter 12 gave you the mechanics of a single hypothesis test; real production A/B testing systems need to handle: sequential testing (making valid decisions as data streams in continuously, rather than waiting for one fixed, pre-planned sample size - naively peeking at results repeatedly as they arrive reintroduces exactly Chapter 12's multiple-comparisons problem, and specialized sequential testing methods exist specifically to control for this), multi-armed bandits (dynamically shifting traffic toward better-performing variants *during* the experiment, trading off exploration vs. exploitation - a genuinely different mathematical framework from classical fixed-sample hypothesis testing), and proper handling of network effects and interference between test subjects (when one user's experience isn't fully independent of another's, violating Chapter 3's independence assumption in a different way than time series does). Fisher's experimental design principles from Chapter 13 (randomization, blocking) remain the conceptual bedrock underneath all of this modern machinery.
+Chapter 12 gave you the mechanics of a single hypothesis test; real production A/B testing systems need to handle [5]: sequential testing (making valid decisions as data streams in continuously, rather than waiting for one fixed, pre-planned sample size - naively peeking at results repeatedly as they arrive reintroduces exactly Chapter 12's multiple-comparisons problem, and specialized sequential testing methods exist specifically to control for this [6, 7]), multi-armed bandits (dynamically shifting traffic toward better-performing variants *during* the experiment, trading off exploration vs. exploitation - a genuinely different mathematical framework from classical fixed-sample hypothesis testing), and proper handling of network effects and interference between test subjects (when one user's experience isn't fully independent of another's, violating Chapter 3's independence assumption in a different way than time series does). Fisher's experimental design principles from Chapter 13 (randomization, blocking) remain the conceptual bedrock underneath all of this modern machinery.
 
 ## Deepening any single chapter further
 
-If one particular chapter's topic especially grabbed you, here's where that thread typically leads next, concretely: Chapter 16/22 (bias-variance, learning theory) → PAC learning theory and generalization bounds for specific modern architectures. Chapter 17/24 (Bayesian stats, MCMC) → probabilistic programming (Stan, PyMC, NumPyro) and Bayesian deep learning. Chapter 20 (PCA) → other dimensionality reduction methods like t-SNE and UMAP, which handle nonlinear structure PCA's linear-only machinery can't. Chapter 21 (information theory) → the broader field of information theory itself, including channel capacity and coding theory, Shannon's original 1948 concerns. Chapter 23 (latent variables) → variational autoencoders and the broader modern generative modeling literature, including diffusion models, whose training objectives are, true to this book's recurring theme, ultimately variations on likelihood-based and KL-divergence-based losses dressed in new architectural clothing.
+If one particular chapter's topic especially grabbed you, here's where that thread typically leads next, concretely: Chapter 16/22 (bias-variance, learning theory) → PAC learning theory [8] and generalization bounds for specific modern architectures. Chapter 17/24 (Bayesian stats, MCMC) → probabilistic programming (Stan, PyMC, NumPyro) (Stan [9], PyMC [10], NumPyro [11]) and Bayesian deep learning. Chapter 20 (PCA) → other dimensionality reduction methods like t-SNE [12] and UMAP [13], which handle nonlinear structure PCA's linear-only machinery can't. Chapter 21 (information theory) → the broader field of information theory itself, including channel capacity and coding theory, Shannon's original 1948 concerns [14]. Chapter 23 (latent variables) → variational autoencoders [15] and the broader modern generative modeling literature, including diffusion models [16], whose training objectives are, true to this book's recurring theme, ultimately variations on likelihood-based and KL-divergence-based losses dressed in new architectural clothing.
 
 ## Worked example - by hand, larger
 
@@ -72,7 +72,7 @@ Given a single thread to deepen - say Chapter 24's MCMC - list two concrete next
 
 Two natural continuations:
 
-1. **Probabilistic programming (Stan, PyMC, NumPyro).** This extends Chapters 17 and 24 directly: it automates the Metropolis-Hastings/HMC sampling machinery so you can declare a model and let the tool build the Markov chain. Its Hamiltonian Monte Carlo improves on the naive random-walk proposals by using *gradients* - concretely, Chapter 0's derivative-as-slope idea - to propose smarter moves, which is why it's far more efficient in high dimensions.
+1. **Probabilistic programming (Stan, PyMC, NumPyro).** This extends Chapters 17 and 24 directly: it automates the Metropolis-Hastings/HMC sampling machinery so you can declare a model and let the tool build the Markov chain. Its Hamiltonian Monte Carlo improves on the naive random-walk proposals by using *gradients* [17] - concretely, Chapter 0's derivative-as-slope idea - to propose smarter moves, which is why it's far more efficient in high dimensions.
 
 2. **Variational inference.** This extends Chapters 17, 23, and 24 in a different direction: rather than sampling the posterior, it turns the inference problem into an optimization problem (Chapter 10's MLE-style fitting), trading exactness for speed. It is the engine behind Bayesian neural networks and the "ELBO" objective in VAEs (Chapter 23).
 
@@ -95,3 +95,39 @@ Both are legitimate forks of the same Chapter 24 trunk - one making sampling fas
 ## A closing thought on how to keep learning this
 
 The single habit this book has tried hardest to instill, across every chapter: when you meet a new formula, ask the three questions that structured this entire book - **what problem was this actually trying to solve, what did the person who invented it try first that didn't quite work, and what does this look like if I simulate it myself and watch the numbers move?** Formulas that feel like arbitrary incantations almost always have a genuinely traceable, often surprisingly human and improvisational origin story once you go looking for it - and a few hundred lines of Python can turn almost any abstract claim in statistics into something you've watched happen with your own eyes, which is a far more durable form of understanding than memorizing the formula alone ever provides. You now have the full vocabulary and the habit of mind to go find those origin stories and run those simulations yourself, for whatever comes next.
+
+## References
+
+[1] Pearl, J. (1995). Causal diagrams for empirical research. *Biometrika*, 82(4), 669-688. <https://doi.org/10.1093/biomet/82.4.669>
+
+[2] Pearl, J. (2009). *Causality: Models, Reasoning, and Inference*, 2nd ed. Cambridge University Press. ISBN 978-0-521-89560-6. <https://www.cambridge.org/core/books/causality/B0046844FAE10CBF274D4ACBDAEB5F5B>
+
+[3] Rosenbaum, P. R., Rubin, D. B. (1983). The central role of the propensity score in observational studies for causal effects. *Biometrika*, 70(1), 41-55. <https://doi.org/10.1093/biomet/70.1.41>
+
+[4] Hyndman, R. J., Athanasopoulos, G. (2021). *Forecasting: Principles and Practice*, 3rd ed. OTexts. <https://otexts.com/fpp3/>
+
+[5] Kohavi, R., Tang, D., Xu, Y. (2020). *Trustworthy Online Controlled Experiments: A Practical Guide to A/B Testing*. Cambridge University Press. ISBN 978-1-108-72426-5. <https://www.cambridge.org/core/books/trustworthy-online-controlled-experiments/D97B26382EB0EB2DC2019A7A7B518F59>
+
+[6] Wald, A. (1945). Sequential Tests of Statistical Hypotheses. *The Annals of Mathematical Statistics*, 16(2), 117-186. <https://doi.org/10.1214/aoms/1177731118>
+
+[7] Johari, R., Koomen, P., Pekelis, L., Walsh, D. (2017). Peeking at A/B Tests: Why it matters, and what to do about it. *Proceedings of the 23rd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD 2017)*, 1517-1525. <https://doi.org/10.1145/3097983.3097992>
+
+[8] Valiant, L. G. (1984). A theory of the learnable. *Communications of the ACM*, 27(11), 1134-1142. <https://doi.org/10.1145/1968.1972>
+
+[9] Carpenter, B., Gelman, A., Hoffman, M. D., Lee, D., Goodrich, B., Betancourt, M., et al. (2017). Stan: A Probabilistic Programming Language. *Journal of Statistical Software*, 76(1). <https://doi.org/10.18637/jss.v076.i01>
+
+[10] Salvatier, J., Wiecki, T. V., Fonnesbeck, C. (2016). Probabilistic programming in Python using PyMC3. *PeerJ Computer Science*, 2, e55. <https://doi.org/10.7717/peerj-cs.55>
+
+[11] Phan, D., Pradhan, N., Jankowiak, M. (2019). Composable Effects for Flexible and Accelerated Probabilistic Programming in NumPyro. *arXiv preprint*. <https://arxiv.org/abs/1912.11554>
+
+[12] van der Maaten, L., Hinton, G. (2008). Visualizing Data using t-SNE. *Journal of Machine Learning Research*, 9(86), 2579-2605. <https://jmlr.org/papers/v9/vandermaaten08a.html>
+
+[13] McInnes, L., Healy, J., Melville, J. (2018). UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction. *arXiv preprint*. <https://arxiv.org/abs/1802.03426>
+
+[14] Shannon, C. E. (1948). A Mathematical Theory of Communication. *Bell System Technical Journal*, 27(3), 379-423. <https://doi.org/10.1002/j.1538-7305.1948.tb01338.x>
+
+[15] Kingma, D. P., Welling, M. (2014). Auto-Encoding Variational Bayes. *International Conference on Learning Representations (ICLR 2014)*. <https://arxiv.org/abs/1312.6114>
+
+[16] Ho, J., Jain, A., Abbeel, P. (2020). Denoising Diffusion Probabilistic Models. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/2006.11239>
+
+[17] Neal, R. M. (2011). MCMC using Hamiltonian dynamics. In Brooks, S., Gelman, A., Jones, G., Meng, X.-L. (eds.), *Handbook of Markov Chain Monte Carlo*, Chapman & Hall/CRC, 113-162. <https://arxiv.org/abs/1206.1901>

@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', function(){
     var truePos = sick*lik, falsePos = healthy*notlik;
     var plot = SL.makePlot(document.getElementById('ch04inline_canvas'), {l:60,r:20,t:16,b:50});
     var maxV = Math.max(sick, truePos, falsePos, truePos+falsePos)*1.15;
-    plot.setDomain([0,4],[0,maxV]); plot.clear(); plot.axes('', 'people out of 10,000');
+    plot.setDomain([0,4.0],[0,maxV]); plot.clear(); plot.axes('', 'people out of 10,000');
     var ctx = plot.ctx;
     var bars = [
       {x:0.5, v:sick, color:SL.colors.accent2, label:'Truly has H'},
@@ -96,9 +96,9 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ## The backstory - a minister's thought experiment, and why it was controversial for 200 years
 
-Reverend Thomas Bayes, an English Presbyterian minister and amateur mathematician, worked this out in the 1740s/50s, apparently motivated by a philosophical/theological question: can we reason rigorously from observed *effects* back to their unknown *causes*? His essay was only published posthumously in 1763 by a friend, Richard Price. The derivation you worked through above (two equations for the same joint probability, set equal, rearranged) is essentially the exact algebraic path Bayes himself walked - it is not a complicated theorem, which is part of why it's remarkable it hadn't been written down clearly before him. The hard part was never the algebra; it was the philosophical leap of treating an unknown hypothesis (like "this coin is biased" or "this patient has the disease") as something that itself has a *probability distribution* that can be updated - at the time, many mathematicians considered probability to only sensibly apply to genuinely random future events (like dice), not to fixed-but-unknown facts about the world. This exact philosophical fork - "can an unknown fixed parameter have a probability?" - is the root of the frequentist-vs-Bayesian divide that still structures statistics today, and that we'll address head-on in Chapter 17.
+Reverend Thomas Bayes, an English Presbyterian minister and amateur mathematician, worked this out in the 1740s/50s, apparently motivated by a philosophical/theological question: can we reason rigorously from observed *effects* back to their unknown *causes*? His essay was only published posthumously in 1763 by a friend, Richard Price [1]. The derivation you worked through above (two equations for the same joint probability, set equal, rearranged) is essentially the exact algebraic path Bayes himself walked - it is not a complicated theorem, which is part of why it's remarkable it hadn't been written down clearly before him. The hard part was never the algebra; it was the philosophical leap of treating an unknown hypothesis (like "this coin is biased" or "this patient has the disease") as something that itself has a *probability distribution* that can be updated - at the time, many mathematicians considered probability to only sensibly apply to genuinely random future events (like dice), not to fixed-but-unknown facts about the world. This exact philosophical fork - "can an unknown fixed parameter have a probability?" - is the root of the frequentist-vs-Bayesian divide that still structures statistics today, and that we'll address head-on in Chapter 17.
 
-It was the French mathematician **Pierre-Simon Laplace**, working independently a few decades later and with far more mathematical firepower, who really developed Bayesian reasoning into a usable general tool - Laplace used it for things like estimating the probability a given birth would be a boy or girl, and for astronomical problems (inferring a planet's unknown orbit parameters from a handful of noisy telescope observations - structurally the same "infer the hidden cause from the observed evidence" problem as the medical test example below).
+It was the French mathematician **Pierre-Simon Laplace**, working independently a few decades later and with far more mathematical firepower, who really developed Bayesian reasoning into a usable general tool [2, 3] - Laplace used it for things like estimating the probability a given birth would be a boy or girl, and for astronomical problems (inferring a planet's unknown orbit parameters from a handful of noisy telescope observations - structurally the same "infer the hidden cause from the observed evidence" problem as the medical test example below).
 
 ## The classic worked example: medical testing (do this by hand, it's the whole point)
 
@@ -172,7 +172,7 @@ python book/code/ch04_bayes_theorem.py
 
 **In AI / machine learning:**
 
-- **Spam filters and Naive Bayes classifiers**: directly compute P(spam | words seen) from P(words | spam) and a prior spam rate -- this chapter's formula, applied word by word.
+- **Spam filters and Naive Bayes classifiers**: directly compute P(spam | words seen) from P(words | spam) and a prior spam rate -- this chapter's formula, applied word by word. Probabilistic classifiers of this kind were applied to junk e-mail filtering in 1998 [4].
 - **Bayesian A/B testing and Bayesian deep learning**: treat an unknown conversion rate or an unknown weight as a distribution to be updated, using exactly this posterior-equals-likelihood-times-prior recipe.
 - **RLHF and Bayesian preference modeling start from a prior**: reward models and RLHF pipelines place a prior over human preferences (often implicitly, via the pretrained model) and update it with relatively few human comparisons, which is why Bayesian regularization helps keep preference estimates stable on small feedback datasets.
 - **Naive Bayes spam filters and LLM token likelihoods both apply this formula at scale**: a transformer assigns $P(\text{next token} \mid \text{context})$ by conditioning on an enormous evidence set, and the "posterior becomes next prior" machinery is exactly what autoregressive decoding does as it appends each generated token to the context.
@@ -180,7 +180,7 @@ python book/code/ch04_bayes_theorem.py
 **In everyday, non-AI life:**
 
 - **Medical diagnosis**: doctors (should) combine a test's accuracy with how common a disease actually is in the patient's group -- exactly the worked example in this chapter, and a real source of diagnostic error when skipped.
-- **Legal reasoning**: evaluating DNA or forensic evidence against how many people could plausibly match by chance (the "prosecutor's fallacy" mentioned above) is Bayes' Theorem misapplied in real courtrooms, with real consequences.
+- **Legal reasoning**: evaluating DNA or forensic evidence against how many people could plausibly match by chance (the "prosecutor's fallacy" mentioned above [5]) is Bayes' Theorem misapplied in real courtrooms, with real consequences.
 
 ## Worked example - by hand, larger
 
@@ -239,3 +239,15 @@ If the model predicts "not fraud" for everything, it is 99% accurate (it gets th
 ## What's next
 
 Chapter 5 formalizes the idea of a **random variable** - a way to attach numbers to random outcomes - and introduces the standard discrete probability distributions (Bernoulli, Binomial, Poisson) that show up constantly in both classical statistics and in modeling events like click-through rates, number of errors per batch, and classification outcomes.
+
+## References
+
+[1] Bayes, T., Price, R. (1763). An Essay towards solving a Problem in the Doctrine of Chances. By the late Rev. Mr. Bayes, communicated by Mr. Price, in a letter to John Canton. *Philosophical Transactions of the Royal Society of London* 53, 370-418. <https://doi.org/10.1098/rstl.1763.0053>
+
+[2] Laplace, P.-S. (1774). Mémoire sur la probabilité des causes par les événements. *Mémoires de mathématique et de physique présentés à l'Académie royale des sciences* 6, 621-656. English translation: Stigler, S. M. (1986). Laplace's 1774 Memoir on Inverse Probability. *Statistical Science* 1(3). <https://projecteuclid.org/euclid.ss/1177013620>
+
+[3] Hald, A. (1998). *A History of Mathematical Statistics from 1750 to 1930*. Wiley. ISBN 978-0-471-17912-2. <https://openlibrary.org/works/OL2673850W>
+
+[4] Sahami, M., Dumais, S., Heckerman, D., Horvitz, E. (1998). A Bayesian Approach to Filtering Junk E-Mail. *AAAI-98 Workshop on Learning for Text Categorization*, Madison, Wisconsin, AAAI Technical Report WS-98-05, 55-62. <https://www.microsoft.com/en-us/research/publication/a-bayesian-approach-to-filtering-junk-e-mail/>
+
+[5] Thompson, W. C., Schumann, E. L. (1987). Interpretation of statistical evidence in criminal trials: The prosecutor's fallacy and the defense attorney's fallacy. *Law and Human Behavior* 11(3), 167-187. <https://doi.org/10.1007/BF01044641>

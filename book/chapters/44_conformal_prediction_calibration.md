@@ -2,7 +2,7 @@
 
 ## The idea this chapter builds toward
 
-Chapter 11 gave you confidence intervals for a *parameter*, and they leaned on a distributional story (Normal errors, a CLT, a known formula). But in AI the question is usually different: not "where is the true mean?" but "**how wrong could this one prediction be?**" A neural network, a gradient-boosted forest, or a language model hands you a point answer with no guarantee attached, and its own confidence scores (Chapter 25's softmax probabilities) are often badly miscalibrated. This chapter delivers a remarkable fix called **conformal prediction**: wrap *any* trained model, hold out a modest calibration set, and produce prediction intervals or prediction sets with a **finite-sample, distribution-free coverage guarantee** - no Gaussian assumption, no assumption that the model is correct, and a proof that fits on half a page using nothing but ranks (Chapter 4's symmetry arguments and the order statistics). We then connect to the older, complementary idea of **calibration** (temperature scaling, reliability diagrams) and to uncertainty for LLMs.
+Chapter 11 gave you confidence intervals for a *parameter*, and they leaned on a distributional story (Normal errors, a CLT, a known formula). But in AI the question is usually different: not "where is the true mean?" but "**how wrong could this one prediction be?**" A neural network, a gradient-boosted forest, or a language model hands you a point answer with no guarantee attached, and its own confidence scores (Chapter 25's softmax probabilities) are often badly miscalibrated. This chapter delivers a remarkable fix called **conformal prediction** [1, 2]: wrap *any* trained model, hold out a modest calibration set, and produce prediction intervals or prediction sets with a **finite-sample, distribution-free coverage guarantee** - no Gaussian assumption, no assumption that the model is correct, and a proof that fits on half a page using nothing but ranks (Chapter 4's symmetry arguments and the order statistics). We then connect to the older, complementary idea of **calibration** (temperature scaling, reliability diagrams) and to uncertainty for LLMs.
 
 > **Intuition, in one breath:** look at how wrong the model was on data it hasn't trained on, take a high quantile of those errors, and use that quantile as your error bar for the next case - exchangeability alone guarantees the bar is right often enough.
 
@@ -17,9 +17,9 @@ A model can be accurate but overconfident (poorly calibrated), and a calibrated 
 
 ## The setting and the one assumption: exchangeability
 
-Let $(X_1,Y_1),\dots,(X_n,Y_n)$ be a **calibration set** and $(X_{n+1},Y_{n+1})$ a new test point. The only assumption is **exchangeability**: the joint distribution of the $n+1$ pairs does not change if you shuffle their order. IID data is exchangeable (Chapter 5), so you already satisfy it in the usual supervised setting. (Time series with drift, covariate shift, and adversarial inputs violate it - the section on limits below says what to do.)
+Let $(X_1,Y_1),\dots,(X_n,Y_n)$ be a **calibration set** and $(X_{n+1},Y_{n+1})$ a new test point. The only assumption is **exchangeability** [1]: the joint distribution of the $n+1$ pairs does not change if you shuffle their order. IID data is exchangeable (Chapter 5), so you already satisfy it in the usual supervised setting. (Time series with drift, covariate shift, and adversarial inputs violate it - the section on limits below says what to do.)
 
-Train your model $\hat f$ on a *separate* training split - this is **split conformal prediction**. Define a **nonconformity score** $s(x,y)$ measuring how badly the model fits a pair. For regression the standard choice is the absolute residual:
+Train your model $\hat f$ on a *separate* training split - this is **split conformal prediction** [3, 4]. Define a **nonconformity score** $s(x,y)$ measuring how badly the model fits a pair. For regression the standard choice is the absolute residual:
 
 $$s(x,y) = |y - \hat f(x)|.$$
 
@@ -46,10 +46,10 @@ The inequality holds because $k\ge (n+1)(1-\alpha)$ by the ceiling. With continu
 
 $$1-\alpha\ \le\ P(Y_{n+1}\in C(X_{n+1}))\ \le\ 1-\alpha+\frac{1}{n+1}.$$
 
-So conformal intervals are valid *and* not wastefully conservative. Two subtleties matter in practice:
+So conformal intervals are valid *and* not wastefully conservative (this is the standard split-conformal guarantee [4], stated as a theorem in [2]). Two subtleties matter in practice:
 
 1. The guarantee is **marginal**: averaged over the draw of calibration set *and* test point. It does not say the interval covers 90% for every subgroup of inputs. A model that is hopeless on one region can be over-covering elsewhere and still hit 90% on average.
-2. For one fixed calibration set, the realized coverage is itself random. Specifically it follows a Beta distribution:
+2. For one fixed calibration set, the realized coverage is itself random. Specifically it follows a Beta distribution [5]:
 
 $$\text{Coverage}\mid \text{calibration set}\ \sim\ \text{Beta}\big(k,\ n+1-k\big),$$
 
@@ -94,7 +94,7 @@ The mean matches the theory at every size, including tiny $n$ and heavy tails, w
 
 ## Making intervals adaptive - conformalized quantile regression
 
-A constant half-width $\hat q$ is wasteful when noise varies: the model is more certain at some inputs than others. **Conformalized quantile regression (CQR)** fixes this. Train two quantile regressors (the pinball or quantile loss) for the $\alpha/2$ and $1-\alpha/2$ conditional quantiles, $\hat t_{lo}(x)$ and $\hat t_{hi}(x)$. Then use the score
+A constant half-width $\hat q$ is wasteful when noise varies: the model is more certain at some inputs than others. **Conformalized quantile regression (CQR)** [6] fixes this. Train two quantile regressors (the pinball or quantile loss) for the $\alpha/2$ and $1-\alpha/2$ conditional quantiles, $\hat t_{lo}(x)$ and $\hat t_{hi}(x)$. Then use the score
 
 $$s(x,y) = \max\{\hat t_{lo}(x) - y,\ y - \hat t_{hi}(x)\},$$
 
@@ -120,15 +120,15 @@ the probability mass the model *failed* to put on the true label. Compute $\hat 
 
 $$C(x) = \{\,y : \hat p(y\mid x)\ \ge\ 1-\hat q\,\}.$$
 
-Easy inputs (the model is sure) yield a single label; hard inputs yield several, and the size of the set is itself an uncertainty signal. In the script's 5-class example with $\alpha=0.1$, coverage is 89.8% and the average set has 2.64 of 5 labels. A common refinement (adaptive prediction sets) accumulates classes in descending probability order until a score threshold is reached, giving better conditional behavior at the price of a messier score; the proof is again the same rank argument.
+Easy inputs (the model is sure) yield a single label; hard inputs yield several, and the size of the set is itself an uncertainty signal. In the script's 5-class example with $\alpha=0.1$, coverage is 89.8% and the average set has 2.64 of 5 labels. A common refinement (adaptive prediction sets [7]) accumulates classes in descending probability order until a score threshold is reached, giving better conditional behavior at the price of a messier score; the proof is again the same rank argument.
 
 ## Calibration: making the probabilities themselves honest
 
-Conformal sets certify *coverage*; **calibration** repairs the *probabilities*. A classifier is calibrated if $P(Y=\hat y\mid \hat p_{\max}=c)=c$ for every confidence level $c$. Modern deep nets, trained with cross-entropy to near-zero training loss, are typically **overconfident**: they report 95% while being right 80% of the time.
+Conformal sets certify *coverage*; **calibration** repairs the *probabilities*. A classifier is calibrated if $P(Y=\hat y\mid \hat p_{\max}=c)=c$ for every confidence level $c$. Modern deep nets, trained with cross-entropy to near-zero training loss, are typically **overconfident** [8]: they report 95% while being right 80% of the time.
 
 **Reliability diagram.** Bin predictions by confidence (say ten bins), and plot the average accuracy within each bin against the average confidence. A calibrated model lies on the diagonal; overconfident models sag below it.
 
-**Expected calibration error (ECE).** Summarize the diagram with a weighted gap:
+**Expected calibration error (ECE)** [9]. Summarize the diagram with a weighted gap:
 
 $$\text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{n}\,\big|\,\text{acc}(B_m) - \text{conf}(B_m)\big|.$$
 
@@ -138,7 +138,7 @@ $$\text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{n}\,\big|\,\text{acc}(B_m) - \text{co
 - **$\text{conf}(B_m)$** - the mean predicted confidence in the bin.
 - **the sum of weighted absolute gaps** - an average miscalibration, in probability units, weighted by how many predictions fall in each bin.
 
-**Temperature scaling.** The simplest effective fix divides the logits $z$ by a single scalar $T>0$ fit on a validation set:
+**Temperature scaling** [8]. The simplest effective fix divides the logits $z$ by a single scalar $T>0$ fit on a validation set:
 
 $$\hat p_T(y\mid x) = \frac{\exp(z_y/T)}{\sum_j \exp(z_j/T)}, \qquad \hat T=\arg\min_T\ -\sum_i \log \hat p_T(y_i\mid x_i).$$
 
@@ -175,14 +175,14 @@ Adding: $\text{ECE}=0.005+0.020+0.045+0.0375+0.0225=0.130$. On average the model
 LLMs need these tools badly, because fluent text sounds equally sure whether right or wrong.
 
 - **Token and sequence confidence.** The raw sequence probability is poorly calibrated for factual correctness and penalizes length. Verbalized confidence ("I am 90% sure") and the model's probability on a single "True/False" token are both usually overconfident until recalibrated on held-out labeled questions - temperature scaling, or a one-feature logistic fit (Chapter 25), is the standard patch.
-- **Conformal factuality.** Score each candidate claim or answer with a confidence $c$ (from self-consistency, a verifier, or token probabilities), define the nonconformity score as $1-c$ for *correct* calibration claims, and compute $\hat q$ on a labeled calibration set. At test time, keep only the claims whose confidence clears the threshold. The guarantee: with probability at least $1-\alpha$ the retained output is correct. This trades **informativeness for validity** - the output gets shorter, never falsely certain.
+- **Conformal factuality** [10]. Score each candidate claim or answer with a confidence $c$ (from self-consistency, a verifier, or token probabilities), define the nonconformity score as $1-c$ for *correct* calibration claims, and compute $\hat q$ on a labeled calibration set. At test time, keep only the claims whose confidence clears the threshold. The guarantee: with probability at least $1-\alpha$ the retained output is correct. This trades **informativeness for validity** - the output gets shorter, never falsely certain.
 - **Selective prediction (abstention).** Answer only when confidence exceeds a threshold $\tau$, otherwise defer to a human or a bigger model. Plot **risk versus coverage**: as $\tau$ rises, the fraction answered falls and the error rate on answered items should fall too. Example: ten questions ranked by confidence, with correctness $1,1,1,1,0,\ 1,0,1,0,0$. Answering all ten gives accuracy $6/10$; answering only the top five gives $4/5=0.80$; only the top four gives $4/4=1.0$. A well-calibrated confidence makes this curve slope the right way; a miscalibrated one does not, which is why calibration quality is what actually matters for abstention.
 - **Multiple sampling as a score.** Sample the model $m$ times; the fraction of samples agreeing with the majority answer is a cheap confidence score that can feed any of the machinery above.
 
 ## Limits - what the guarantee does not cover
 
-- **Exchangeability can fail.** Under distribution shift (new user population, new topic, time drift) calibration and test data differ, and the guarantee degrades. Remedies: weighted conformal prediction (reweight by a density ratio, the importance-weighting idea) or adaptive methods that slowly adjust $\alpha$ online using the recent miss rate.
-- **Marginal, not conditional.** Coverage can be 90% overall and 60% on a minority subgroup. Conformal on each subgroup ("Mondrian" conformal) restores per-group validity if each group has enough calibration data.
+- **Exchangeability can fail.** Under distribution shift (new user population, new topic, time drift) calibration and test data differ, and the guarantee degrades. Remedies: weighted conformal prediction [11] (reweight by a density ratio, the importance-weighting idea) or adaptive methods that slowly adjust $\alpha$ online using the recent miss rate [12].
+- **Marginal, not conditional.** Coverage can be 90% overall and 60% on a minority subgroup. Conformal on each subgroup ("Mondrian" conformal [1]) restores per-group validity if each group has enough calibration data.
 - **Validity is not usefulness.** A terrible model gives enormous, valid intervals. Conformal never repairs a bad model; it just refuses to let you pretend it is good.
 - **Calibration set reuse.** The calibration points must not have been used for training or model selection; reusing them breaks exchangeability with the test point.
 
@@ -263,3 +263,29 @@ Repairs: (1) **weighted conformal prediction**, which reweights calibration scor
 ## What's next
 
 Chapter 45, **The Statistics of Scaling Laws**, turns the same lens on a very different kind of uncertainty: when you fit a power law to losses from small models and extrapolate to a model 100 times larger, how much should you trust the extrapolation? Bootstrap confidence intervals, irreducible loss, and a Lagrange-multiplier derivation of compute-optimal training are the tools.
+
+## References
+
+[1] Vovk, V., Gammerman, A., Shafer, G. (2022). *Algorithmic Learning in a Random World*, 2nd ed. Springer, Cham. ISBN 978-3-031-06648-1. <https://doi.org/10.1007/978-3-031-06649-8>
+
+[2] Angelopoulos, A. N., Bates, S. (2023). Conformal Prediction: A Gentle Introduction. *Foundations and Trends in Machine Learning*, 16(4), 494-591. Preprint: A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification. <https://arxiv.org/abs/2107.07511>
+
+[3] Papadopoulos, H., Proedrou, K., Vovk, V., Gammerman, A. (2002). Inductive Confidence Machines for Regression. *Machine Learning: ECML 2002*, LNCS 2430, 345-356. <https://doi.org/10.1007/3-540-36755-1_29>
+
+[4] Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J., Wasserman, L. (2018). Distribution-Free Predictive Inference for Regression. *Journal of the American Statistical Association*, 113(523), 1094-1111. <https://doi.org/10.1080/01621459.2017.1307116>
+
+[5] Vovk, V. (2012). Conditional Validity of Inductive Conformal Predictors. *Proceedings of the 4th Asian Conference on Machine Learning (ACML 2012)*, PMLR 25. <https://arxiv.org/abs/1209.2673>
+
+[6] Romano, Y., Patterson, E., Candès, E. J. (2019). Conformalized Quantile Regression. *Advances in Neural Information Processing Systems 32 (NeurIPS 2019)*. <https://arxiv.org/abs/1905.03222>
+
+[7] Romano, Y., Sesia, M., Candès, E. J. (2020). Classification with Valid and Adaptive Coverage. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/2006.02544>
+
+[8] Guo, C., Pleiss, G., Sun, Y., Weinberger, K. Q. (2017). On Calibration of Modern Neural Networks. *Proceedings of the 34th International Conference on Machine Learning (ICML 2017)*, PMLR 70. <https://arxiv.org/abs/1706.04599>
+
+[9] Naeini, M. P., Cooper, G. F., Hauskrecht, M. (2015). Obtaining Well Calibrated Probabilities Using Bayesian Binning. *Proceedings of the 29th AAAI Conference on Artificial Intelligence*. <https://doi.org/10.1609/aaai.v29i1.9602>
+
+[10] Mohri, C., Hashimoto, T. (2024). Language Models with Conformal Factuality Guarantees. *Proceedings of the 41st International Conference on Machine Learning (ICML 2024)*. <https://arxiv.org/abs/2402.10978>
+
+[11] Tibshirani, R. J., Barber, R. F., Candès, E. J., Ramdas, A. (2019). Conformal Prediction Under Covariate Shift. *Advances in Neural Information Processing Systems 32 (NeurIPS 2019)*. <https://arxiv.org/abs/1904.06019>
+
+[12] Gibbs, I., Candès, E. J. (2021). Adaptive Conformal Inference Under Distribution Shift. *Advances in Neural Information Processing Systems 34 (NeurIPS 2021)*. <https://arxiv.org/abs/2106.00170>

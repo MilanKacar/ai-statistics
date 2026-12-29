@@ -18,7 +18,7 @@ Because an estimator is a formula applied to *random* sample data, the estimator
 
 $$\text{Bias}(\hat\theta) = E[\hat\theta] - \theta$$
 
-**Intuition**: if you ran your estimation procedure over and over on many different samples, would the *average* of all those estimates converge to the true value, or would it systematically overshoot/undershoot? An estimator is **unbiased** if $E[\hat\theta] = \theta$ exactly - no systematic error, even though any *single* estimate will still be off due to sampling randomness.
+**Intuition**: if you ran your estimation procedure over and over on many different samples, would the *average* of all those estimates converge to the true value, or would it systematically overshoot/undershoot? An estimator is **unbiased** if $E[\hat\theta] = \theta$ exactly - no systematic error, even though any *single* estimate will still be off due to sampling randomness [1].
 
 This is exactly why Chapter 2 divides sample variance by $n-1$ instead of $n$: dividing by plain $n$ produces an estimator whose *average* value across many samples is systematically a bit too small (biased low) - dividing by $n-1$ corrects that bias to exactly zero. You can now see "Bessel's correction" for what it really is: a bias-correction derived directly from this chapter's definition.
 
@@ -28,7 +28,7 @@ How much does the estimate bounce around from sample to sample (exactly what Cha
 
 ### 3. The bias-variance tradeoff - a first preview
 
-You generally cannot minimize bias and variance simultaneously beyond a point - pushing one down can push the other up. A silly but illustrative extreme estimator: "always guess the number 50, no matter what data you see." This has zero variance (always the same answer!) but is almost certainly badly biased (unless the truth happens to be exactly 50). Meanwhile $\bar X$ has zero bias but nonzero variance. Which is "better" depends on the relative sizes of the two errors - a question we'll return to with real teeth in Chapter 16, where this exact tradeoff explains overfitting vs underfitting in machine learning models.
+You generally cannot minimize bias and variance simultaneously beyond a point - pushing one down can push the other up (see Section 7.3 of [4]). A silly but illustrative extreme estimator: "always guess the number 50, no matter what data you see." This has zero variance (always the same answer!) but is almost certainly badly biased (unless the truth happens to be exactly 50). Meanwhile $\bar X$ has zero bias but nonzero variance. Which is "better" depends on the relative sizes of the two errors - a question we'll return to with real teeth in Chapter 16, where this exact tradeoff explains overfitting vs underfitting in machine learning models.
 
 ![Four dartboards illustrating low/high bias crossed with low/high variance, with the bullseye representing the true value being estimated.](../images/ch09_bias_variance_dartboard.png)
 
@@ -36,11 +36,11 @@ You generally cannot minimize bias and variance simultaneously beyond a point - 
 
 ### 4. Consistency
 
-An estimator is **consistent** if, as sample size $n \to \infty$, the estimate converges to the true value with probability approaching 1 (i.e., with enough data, you're essentially guaranteed to get arbitrarily close to the truth). $\bar X$ is consistent - this is a direct consequence of the CLT's shrinking standard error ($\sigma/\sqrt n \to 0$ as $n \to \infty$) combined with being unbiased.
+An estimator is **consistent** if, as sample size $n \to \infty$, the estimate converges to the true value with probability approaching 1 (i.e., with enough data, you're essentially guaranteed to get arbitrarily close to the truth) [1]. $\bar X$ is consistent - this is a direct consequence of the CLT's shrinking standard error ($\sigma/\sqrt n \to 0$ as $n \to \infty$) combined with being unbiased.
 
 ### Reconstructing it yourself - proving bias and variance are the *only* two ways an estimator's error can arise
 
-This chapter has been asserting that an estimator's quality comes down to bias and variance, as if those were two independent, separately-chosen properties. **If your guess is that there's a single formula that mechanically forces total error to split into exactly those two pieces and nothing else - derive it.** Define the estimator's **mean squared error**, $MSE(\hat\theta) = E[(\hat\theta-\theta)^2]$ - the average squared gap between your estimator and the true value $\theta$, across many hypothetical repeated samples. Add and subtract $E[\hat\theta]$ inside the square (a classic "add zero in a useful form" trick used constantly in statistics proofs):
+This chapter has been asserting that an estimator's quality comes down to bias and variance, as if those were two independent, separately-chosen properties. **If your guess is that there's a single formula that mechanically forces total error to split into exactly those two pieces and nothing else - derive it.** Define the estimator's **mean squared error**, $MSE(\hat\theta) = E[(\hat\theta-\theta)^2]$ - the average squared gap between your estimator and the true value $\theta$, across many hypothetical repeated samples [1]. Add and subtract $E[\hat\theta]$ inside the square (a classic "add zero in a useful form" trick used constantly in statistics proofs):
 
 $$(\hat\theta - \theta)^2 = \big((\hat\theta - E[\hat\theta]) + (E[\hat\theta]-\theta)\big)^2$$
 
@@ -68,13 +68,13 @@ Suppose you want to estimate the "center" of a dataset. Candidate estimators: th
 
 ## The standard error, generalized
 
-Chapter 8 gave you the standard error of the mean specifically: $SE(\bar X) = \sigma/\sqrt n$. More generally, the **standard error of an estimator** is just the standard deviation of its sampling distribution - "how much does this specific estimator bounce around across different samples of this size." Every estimator has its own standard error formula; the mean's happens to be the clean $\sigma/\sqrt n$ one because of the CLT, but other estimators (like the median, or a regression coefficient in Chapter 14) have their own, sometimes more complex, standard error formulas. The *concept* - "quantify how much this number would change if we re-sampled" - is universal and is exactly what feeds into confidence intervals (Chapter 11).
+Chapter 8 gave you the standard error of the mean specifically: $SE(\bar X) = \sigma/\sqrt n$. More generally, the **standard error of an estimator** is just the standard deviation of its sampling distribution [1] - "how much does this specific estimator bounce around across different samples of this size." Every estimator has its own standard error formula; the mean's happens to be the clean $\sigma/\sqrt n$ one because of the CLT, but other estimators (like the median, or a regression coefficient in Chapter 14) have their own, sometimes more complex, standard error formulas. The *concept* - "quantify how much this number would change if we re-sampled" - is universal and is exactly what feeds into confidence intervals (Chapter 11).
 
 ## The backstory - Ronald Fisher turns "estimation" into a rigorous science
 
-Before the 1920s, statisticians used estimators somewhat informally - "take the average," "take the middle value" - without a crisp, general theory for comparing *why* one choice might be better than another. **Ronald A. Fisher**, working largely in the 1910s-20s (notably while analyzing decades of agricultural crop-yield data at the Rothamsted Experimental Station in England - the same work that leads directly into ANOVA in Chapter 13), set out to formalize exactly this comparison problem. He introduced much of the vocabulary you just learned - consistency, efficiency, and especially **sufficiency** (a related idea: does an estimator retain *all* the useful information in the data, or does it throw some away?) - as part of building statistics into a mathematically rigorous discipline rather than a bag of ad hoc recipes.
+Before the 1920s, statisticians used estimators somewhat informally - "take the average," "take the middle value" - without a crisp, general theory for comparing *why* one choice might be better than another. **Ronald A. Fisher**, working largely in the 1910s-20s (notably while analyzing decades of agricultural crop-yield data at the Rothamsted Experimental Station in England - the same work that leads directly into ANOVA in Chapter 13), set out to formalize exactly this comparison problem. He introduced much of the vocabulary you just learned - consistency, efficiency, and especially **sufficiency** (a related idea: does an estimator retain *all* the useful information in the data, or does it throw some away?) [2, 3] - as part of building statistics into a mathematically rigorous discipline rather than a bag of ad hoc recipes.
 
-Fisher's motivating puzzle, worth sitting with because it's a genuinely good intuition-builder: given two different *unbiased* estimators for the same parameter, how do you decide which is "better" if both are correct on average? His answer was variance - of two unbiased estimators, prefer the one that varies *less* across hypothetical repeated samples (this is literally the definition of **efficiency**: an "efficient" estimator is the lowest-variance one among the unbiased options). This is exactly why, when choosing between the sample mean and sample median as an estimator of a Normal distribution's center (both unbiased for symmetric data), statisticians default to the mean - it has strictly lower variance for Normal data specifically (though, as the "income" example in Chapter 2 hints, the median's extra variance is often a worthwhile price to pay for robustness against outliers in non-Normal, real-world data - a tradeoff Fisher's clean theoretical framework doesn't automatically resolve for you, and still requires human judgment about your actual data).
+Fisher's motivating puzzle, worth sitting with because it's a genuinely good intuition-builder: given two different *unbiased* estimators for the same parameter, how do you decide which is "better" if both are correct on average? His answer was variance - of two unbiased estimators, prefer the one that varies *less* across hypothetical repeated samples (this is essentially the textbook definition of **efficiency** [1]: an "efficient" estimator is the lowest-variance one among the unbiased options; Fisher's own 1922 definition was phrased for large samples, as the statistic whose distribution is approximately Normal with the least possible standard deviation [2]). This is exactly why, when choosing between the sample mean and sample median as an estimator of a Normal distribution's center (both unbiased for symmetric data), statisticians default to the mean - it has strictly lower variance for Normal data specifically (though, as the "income" example in Chapter 2 hints, the median's extra variance is often a worthwhile price to pay for robustness against outliers in non-Normal, real-world data - a tradeoff Fisher's clean theoretical framework doesn't automatically resolve for you, and still requires human judgment about your actual data).
 
 ## Why this matters for ML directly
 
@@ -180,3 +180,13 @@ The missing property: **consistency** - it does not converge to the true mean as
 ## What's next
 
 Chapter 10 introduces **Maximum Likelihood Estimation** - a single, general *principle* for constructing good estimators (rather than guessing formulas like "take the average" ad hoc), which turns out to be the exact same mathematical object as the "loss function" you minimize when training almost any machine learning model.
+
+## References
+
+[1] Casella, G., Berger, R. L. (2002). *Statistical Inference*, 2nd ed. Duxbury/Thomson Learning (now Cengage). ISBN 978-0-534-24312-8. <https://www.cengage.com/c/statistical-inference-2e-casella/9780534243128/>
+
+[2] Fisher, R. A. (1922). On the mathematical foundations of theoretical statistics. *Philosophical Transactions of the Royal Society of London, Series A* 222, 309-368. <https://doi.org/10.1098/rsta.1922.0009>
+
+[3] Aldrich, J. (1997). R. A. Fisher and the making of maximum likelihood 1912-1922. *Statistical Science* 12(3), 162-176. <https://doi.org/10.1214/ss/1030037906>
+
+[4] Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning: Data Mining, Inference, and Prediction*, 2nd ed. Springer. <https://hastie.su.domains/ElemStatLearn/>

@@ -10,7 +10,7 @@ Real-world outcomes rarely depend on just one input variable. **Multiple regress
 
 $$y = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \cdots + \beta_p x_p + \varepsilon$$
 
-Each $\beta_j$ now represents the effect of $x_j$ **holding all other predictors constant** - a key and non-obvious interpretation shift from simple regression. If house price depends on both square footage and number of bedrooms, and those two predictors are themselves correlated (bigger houses tend to have more bedrooms), then $\beta_{\text{bedrooms}}$ answers "what's the effect of one more bedroom, for houses of the *same* square footage" - not the naive, uncontrolled correlation between bedrooms and price alone. This "holding everything else fixed" interpretation is both multiple regression's main power and its main source of confusion (it requires caring about which other variables are in the model, since adding or removing predictors can change a coefficient's size or even its sign - a famous example of this is discussed below as **Simpson's Paradox**).
+Each $\beta_j$ now represents the effect of $x_j$ **holding all other predictors constant** (Section 3.2 of [1]) - a key and non-obvious interpretation shift from simple regression. If house price depends on both square footage and number of bedrooms, and those two predictors are themselves correlated (bigger houses tend to have more bedrooms), then $\beta_{\text{bedrooms}}$ answers "what's the effect of one more bedroom, for houses of the *same* square footage" - not the naive, uncontrolled correlation between bedrooms and price alone. This "holding everything else fixed" interpretation is both multiple regression's main power and its main source of confusion (it requires caring about which other variables are in the model, since adding or removing predictors can change a coefficient's size or even its sign - a famous example of this is discussed below as **Simpson's Paradox** [2]).
 
 ### Deriving the fit - the same recipe, one dimension up
 
@@ -18,7 +18,7 @@ The least-squares logic from Chapter 14 generalizes directly: minimize $SSE = \s
 
 ## Simpson's Paradox - why "holding other variables constant" really matters
 
-A famous real case: UC Berkeley's 1973 graduate admissions showed men were admitted at a notably higher overall rate than women - suggestive of bias. But when admissions were broken down *department by department*, women were admitted at an equal or *higher* rate than men in most individual departments. The resolution: women disproportionately applied to more competitive departments (with lower acceptance rates for everyone), while men disproportionately applied to less competitive ones - department choice was a **confounding variable** that reversed the apparent relationship once properly accounted for. This is exactly why multiple regression - explicitly controlling for a confound like department by including it as a predictor - is a core tool for avoiding exactly this kind of misleading aggregate conclusion, and why "correlation isn't causation" (Chapter 7) so often specifically needs multiple regression as its practical fix, not just a verbal caveat.
+A famous real case: UC Berkeley's 1973 graduate admissions showed men were admitted at a notably higher overall rate than women - suggestive of bias [3]. But when admissions were broken down *department by department*, women were admitted at an equal or *higher* rate than men in most individual departments. The resolution: women disproportionately applied to more competitive departments (with lower acceptance rates for everyone), while men disproportionately applied to less competitive ones - department choice was a **confounding variable** that reversed the apparent relationship once properly accounted for. This is exactly why multiple regression - explicitly controlling for a confound like department by including it as a predictor - is a core tool for avoiding exactly this kind of misleading aggregate conclusion, and why "correlation isn't causation" (Chapter 7) so often specifically needs multiple regression as its practical fix, not just a verbal caveat.
 
 ## R² always goes up when you add predictors - here's exactly why
 
@@ -28,7 +28,7 @@ This is the crux of the chapter, so follow the mechanism closely. $SSE$ (the lef
 
 $$R^2_{\text{adj}} = 1 - (1-R^2)\frac{n-1}{n-p-1}$$
 
-**Intuition**: this explicitly penalizes the raw $R^2$ for the number of predictors $p$ used, relative to the number of data points $n$. As $p$ grows (more predictors, for fixed $n$), the $\frac{n-1}{n-p-1}$ correction factor grows, pulling $R^2_{\text{adj}}$ down - unlike plain $R^2$, adjusted $R^2$ *can* decrease when you add a genuinely useless predictor, because the complexity penalty outweighs the small, noise-driven improvement in raw fit. This is your first explicit encounter with a recurring theme that dominates the rest of this book: **a good model-quality metric must explicitly trade off "fits the data well" against "isn't needlessly complex,"** or you will systematically be fooled into preferring overly complicated models. Adjusted R² is a fairly blunt, specific instrument for this; Chapter 16 generalizes the exact same idea (the **bias-variance tradeoff**) into the central organizing principle of practical machine learning, and Chapter 22 formalizes it even further into statistical learning theory.
+**Intuition**: this explicitly penalizes the raw $R^2$ for the number of predictors $p$ used, relative to the number of data points $n$ (Section 6.1.3 of [1]). As $p$ grows (more predictors, for fixed $n$), the $\frac{n-1}{n-p-1}$ correction factor grows, pulling $R^2_{\text{adj}}$ down - unlike plain $R^2$, adjusted $R^2$ *can* decrease when you add a genuinely useless predictor, because the complexity penalty outweighs the small, noise-driven improvement in raw fit. This is your first explicit encounter with a recurring theme that dominates the rest of this book: **a good model-quality metric must explicitly trade off "fits the data well" against "isn't needlessly complex,"** or you will systematically be fooled into preferring overly complicated models. Adjusted R² is a fairly blunt, specific instrument for this; Chapter 16 generalizes the exact same idea (the **bias-variance tradeoff**) into the central organizing principle of practical machine learning, and Chapter 22 formalizes it even further into statistical learning theory.
 
 ### Reconstructing it yourself - where that specific $\frac{n-1}{n-p-1}$ ratio comes from
 
@@ -170,3 +170,11 @@ The model is not broken; this is exactly its intended behavior. The raw single-v
 ## What's next
 
 Chapter 16 takes the overfitting phenomenon you just watched happen and gives it a rigorous mathematical decomposition - the **bias-variance tradeoff** - along with the standard practical tools (cross-validation, regularization) used throughout machine learning to detect and control it.
+
+## References
+
+[1] James, G., Witten, D., Hastie, T., Tibshirani, R. (2021). *An Introduction to Statistical Learning with Applications in R*, 2nd ed. Springer. <https://www.statlearning.com/>
+
+[2] Simpson, E. H. (1951). The interpretation of interaction in contingency tables. *Journal of the Royal Statistical Society, Series B* 13(2), 238-241. <https://doi.org/10.1111/j.2517-6161.1951.tb00088.x>
+
+[3] Bickel, P. J., Hammel, E. A., O'Connell, J. W. (1975). Sex bias in graduate admissions: data from Berkeley. *Science* 187(4175), 398-404. <https://doi.org/10.1126/science.187.4175.398>

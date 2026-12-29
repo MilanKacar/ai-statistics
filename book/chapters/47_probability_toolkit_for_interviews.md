@@ -12,11 +12,11 @@ Treat the chapter as a menu, not a story. Read the twelve techniques once, then 
 
 ### 1. Symmetry
 
-If the roles of several objects are interchangeable, their probabilities are equal, and you can often answer without any computation. For $n$ iid continuous variables every one of the $n!$ orderings is equally likely, so $P(X_1\text{ is the largest})=\frac1n$ and $P(X_1<X_2<X_3)=\frac1{3!}=\frac16$. In a shuffled deck the second card is as likely to be an ace as the first: $\frac{4}{52}=\frac1{13}$, even though the second card "depends" on the first. The script confirms $0.2004$ and $0.1661$ by simulation.
+If the roles of several objects are interchangeable, their probabilities are equal, and you can often answer without any computation. For $n$ iid continuous variables every one of the $n!$ orderings is equally likely, so $P(X_1\text{ is the largest})=\frac1n$ and $P(X_1<X_2<X_3)=\frac1{3!}=\frac16$ [1]. In a shuffled deck the second card is as likely to be an ace as the first: $\frac{4}{52}=\frac1{13}$, even though the second card "depends" on the first. The script confirms $0.2004$ and $0.1661$ by simulation.
 
 ### 2. Linearity of expectation and indicator variables
 
-Expectation of a sum is the sum of expectations **even when the terms are dependent**. Write the quantity as a sum of 0/1 indicators $I_j$ and use $\mathbb E[I_j]=P(\text{event } j)$:
+Expectation of a sum is the sum of expectations **even when the terms are dependent** [1]. Write the quantity as a sum of 0/1 indicators $I_j$ and use $\mathbb E[I_j]=P(\text{event } j)$:
 
 $$\mathbb E\Big[\sum_j I_j\Big]=\sum_j P(A_j).$$
 
@@ -25,7 +25,7 @@ $$\mathbb E\Big[\sum_j I_j\Big]=\sum_j P(A_j).$$
 - **$\sum_j I_j$** - the count of events that happened.
 - **$P(A_j)$** - usually trivial to compute on its own; the dependence between the events never matters.
 
-Example: a random permutation of $n$ items has $n$ possible fixed points, each with probability $\frac1n$, so the expected number of fixed points is $n\cdot\frac1n=1$ for every $n$ (simulation for $n=10$ gives $0.996$). Another: the expected number of distinct faces in 6 rolls of a die is $6\big(1-(\tfrac56)^6\big)=3.9906$, because each face is missing with probability $(\tfrac56)^6$. And the coupon collector needs $6\,(1+\tfrac12+\dots+\tfrac16)=14.7$ purchases to see all 6 coupons (sum of geometric waiting times).
+Example: a random permutation of $n$ items has $n$ possible fixed points, each with probability $\frac1n$, so the expected number of fixed points is $n\cdot\frac1n=1$ for every $n$ [2] (simulation for $n=10$ gives $0.996$). Another: the expected number of distinct faces in 6 rolls of a die is $6\big(1-(\tfrac56)^6\big)=3.9906$, because each face is missing with probability $(\tfrac56)^6$. And the coupon collector needs $6\,(1+\tfrac12+\dots+\tfrac16)=14.7$ purchases to see all 6 coupons (sum of geometric waiting times) [2].
 
 ### 3. Conditioning and first-step analysis
 
@@ -34,7 +34,7 @@ Condition on the outcome of the first step and write an equation for the unknown
 $$E=\sum_{\text{first outcomes}} P(\text{outcome})\,\big(1+E_{\text{after that outcome}}\big).$$
 
 **Reading it piece by piece:**
-- **Sum over first outcomes** - the law of total expectation from Chapter 7.
+- **Sum over first outcomes** - the law of total expectation from Chapter 7 [1].
 - **The $1$** - the cost (one flip, one roll) of the step just taken.
 - **$E_{\text{after}}$** - the expected remaining cost from the new situation, which is often $E$ itself or a smaller sibling.
 
@@ -46,7 +46,7 @@ When "at least one" is hard, count "none" and subtract. With independence this t
 
 $$P(\text{at least one})=1-P(\text{none})=1-\prod_j\big(1-p_j\big).$$
 
-Example: at least one six in four rolls is $1-(\tfrac56)^4=0.5177$ (slightly above one half, the famous de Mere puzzle). For the birthday problem with 23 people $P(\text{match})=1-\prod_{k=0}^{22}\frac{365-k}{365}=0.5073$.
+Example: at least one six in four rolls is $1-(\tfrac56)^4=0.5177$ (slightly above one half, the famous de Mere puzzle). For the birthday problem with 23 people $P(\text{match})=1-\prod_{k=0}^{22}\frac{365-k}{365}=0.5073$ [2, 3].
 
 <div class="lab" data-lab="birthday"></div>
 
@@ -56,7 +56,7 @@ Define the **state** (the minimal information that determines the future) and wr
 
 ### 6. Martingales and optional stopping
 
-Find a quantity whose expected value does not change over time, then evaluate it at the stopping time (Chapter 46). The casino argument for waiting times: imagine a gambler who bets $\$1$ that the next flip is the first letter of the target pattern, reinvests winnings at fair odds, and a fresh gambler arrives every flip. When the pattern first appears, the total money bet equals the number of flips $\tau$, while the total payout is $2^k$ for each suffix of the pattern that is also a prefix:
+Find a quantity whose expected value does not change over time, then evaluate it at the stopping time (Chapter 46). The casino argument for waiting times [4]: imagine a gambler who bets $\$1$ that the next flip is the first letter of the target pattern, reinvests winnings at fair odds, and a fresh gambler arrives every flip. When the pattern first appears, the total money bet equals the number of flips $\tau$, while the total payout is $2^k$ for each suffix of the pattern that is also a prefix:
 
 $$\mathbb E[\tau]=\sum_{k:\ \text{prefix}_k=\text{suffix}_k} 2^k,\qquad HH:\ 2^2+2^1=6,\quad HHH:\ 2^3+2^2+2^1=14,\quad HT:\ 2^2=4.$$
 
@@ -78,19 +78,19 @@ $$\big(x+x^2+x^3+x^4+x^5+x^6\big)^3 \;\Longrightarrow\; 27\ \text{ways},\qquad P
 - **The cube** - one factor per die, multiplied because the dice are independent.
 - **The coefficient** - the number of outcomes producing that total, which polynomial multiplication counts for you.
 
-Also useful: $G'(1)=\mathbb E[X]$, and setting $x=e^t$ gives the moment generating function.
+Also useful: $G'(1)=\mathbb E[X]$, and setting $x=e^t$ gives the moment generating function [1].
 
 ### 8. Reflection and the ballot problem
 
-For a symmetric random walk, paths that touch a barrier can be reflected after the touch to map them one-to-one onto paths ending beyond it. Result: $P(\max_{k\le n}S_k\ge a)=P(S_n\ge a)+P(S_n>a)$. For $a=3,n=10$: $S_{10}\ge 3$ means $S_{10}\ge4$ (parity), so $P=2\times\frac{176}{1024}=0.3438$ (simulation $0.3429$). The ballot theorem is the same argument: if candidate A gets $a$ votes and B gets $b<a$, the chance that A is strictly ahead throughout the count is $\frac{a-b}{a+b}$. For $6$ vs $4$ that is $0.2$ (simulation $0.2009$).
+For a symmetric random walk [3], paths that touch a barrier can be reflected after the touch to map them one-to-one onto paths ending beyond it. Result: $P(\max_{k\le n}S_k\ge a)=P(S_n\ge a)+P(S_n>a)$. For $a=3,n=10$: $S_{10}\ge 3$ means $S_{10}\ge4$ (parity), so $P=2\times\frac{176}{1024}=0.3438$ (simulation $0.3429$). The ballot theorem [3] is the same argument: if candidate A gets $a$ votes and B gets $b<a$, the chance that A is strictly ahead throughout the count is $\frac{a-b}{a+b}$. For $6$ vs $4$ that is $0.2$ (simulation $0.2009$).
 
 ### 9. Order statistics via ordering symmetry
 
-For $n$ iid $U(0,1)$ variables the $n+1$ gaps (including the two end gaps) are exchangeable and sum to 1, so each has expected length $\frac1{n+1}$ and the $k$-th smallest has mean $\frac{k}{n+1}$:
+For $n$ iid $U(0,1)$ variables the $n+1$ gaps (including the two end gaps) are exchangeable and sum to 1, so each has expected length $\frac1{n+1}$ and the $k$-th smallest has mean $\frac{k}{n+1}$ [1]:
 
 $$\mathbb E\big[X_{(k)}\big]=\frac{k}{n+1}.$$
 
-For $n=4$: $\mathbb E[\max]=\tfrac45=0.8$ and $\mathbb E[X_{(2)}]=0.4$. Breaking a stick at two uniform points gives three exchangeable pieces of mean $\tfrac13$; the expected longest piece is $\tfrac1{3}\big(1+\tfrac12+\tfrac13\big)=\tfrac{11}{18}=0.6111$ and the probability the pieces form a triangle (no piece above $\tfrac12$) is $\tfrac14$. Simulation: $0.6107$ and $0.2505$.
+For $n=4$: $\mathbb E[\max]=\tfrac45=0.8$ and $\mathbb E[X_{(2)}]=0.4$. Breaking a stick at two uniform points [2] gives three exchangeable pieces of mean $\tfrac13$; the expected longest piece is $\tfrac1{3}\big(1+\tfrac12+\tfrac13\big)=\tfrac{11}{18}=0.6111$ and the probability the pieces form a triangle (no piece above $\tfrac12$) is $\tfrac14$. Simulation: $0.6107$ and $0.2505$.
 
 ### 10. Change of variables
 
@@ -107,7 +107,7 @@ Simulation gives $0.5968$. A second example: for iid exponentials, $\frac{X}{X+Y
 
 ### 11. Bayes in odds form
 
-Chapter 4's theorem is fastest as **posterior odds = prior odds $\times$ likelihood ratio**:
+Chapter 4's theorem is fastest as **posterior odds = prior odds $\times$ likelihood ratio** [1]:
 
 $$\frac{P(H\mid E)}{P(\neg H\mid E)}=\frac{P(H)}{P(\neg H)}\times\frac{P(E\mid H)}{P(E\mid\neg H)}.$$
 
@@ -120,7 +120,7 @@ A bag holds 100 coins, one double-headed. You draw one and see 5 heads in a row.
 
 ### 12. Simulate to check
 
-When you have a candidate answer, write five lines of code and check it. This catches most algebra slips and is explicitly welcome in research (and sometimes in take-home quant tests). The Monty Hall answer is the canonical example: switching wins $\tfrac23$ (simulation $0.6655$ versus $0.3331$ for staying). Use a simulation to *confirm*, never to replace the derivation in a live interview.
+When you have a candidate answer, write five lines of code and check it. This catches most algebra slips and is explicitly welcome in research (and sometimes in take-home quant tests). The Monty Hall answer [1] is the canonical example: switching wins $\tfrac23$ (simulation $0.6655$ versus $0.3331$ for staying). Use a simulation to *confirm*, never to replace the derivation in a live interview.
 
 <div class="lab" data-lab="monty-hall"></div>
 
@@ -156,7 +156,7 @@ The answer matters, but interviewers mostly evaluate **how you think**. A reliab
 - **Treating dependent events as independent.** Two aces from a deck are $\tfrac4{52}\cdot\tfrac3{51}=\tfrac1{221}$, not $\tfrac1{13^2}$. Sampling without replacement, fixed totals and shared causes all create dependence.
 - **Assuming linearity applies to variance.** $\mathbb E[X+Y]$ is always additive, but $\operatorname{Var}(X+Y)$ needs $2\operatorname{Cov}(X,Y)$.
 - **Expectation of a function.** $\mathbb E[1/X]\ne1/\mathbb E[X]$ and $\mathbb E[X^2]\ne\mathbb E[X]^2$ (Jensen again). Median and mean of skewed variables differ.
-- **Infinite or undefined expectations.** The St. Petersburg game has infinite expected payoff, and optional stopping needs conditions (Chapter 46).
+- **Infinite or undefined expectations.** The St. Petersburg game [5] has infinite expected payoff, and optional stopping needs conditions (Chapter 46).
 
 ## One-page cheat sheet
 
@@ -328,3 +328,15 @@ $P=c(1-\ln c)$ at $c=\tfrac14$: $0.25\times2.3863=0.5966$.
 ## What's next
 
 You now have the toolkit; the rest is repetition. Work through the **[Probability Problem Bank](../problems.html)** by topic and difficulty, force yourself to name the technique before reading the first hint, and return to Chapter 46 for the continuous-time problems (Brownian motion, option pricing) that interviews at quant firms increasingly include.
+
+## References
+
+[1] Blitzstein, J. K., Hwang, J. (2019). *Introduction to Probability*, 2nd ed. Chapman and Hall/CRC (Taylor & Francis). <https://openlibrary.org/works/OL21641468W>
+
+[2] Mosteller, F. (1965). *Fifty Challenging Problems in Probability with Solutions*. Addison-Wesley (reprinted by Dover, 1987). <https://openlibrary.org/works/OL1248541W>
+
+[3] Feller, W. (1968). *An Introduction to Probability Theory and Its Applications, Volume 1*, 3rd ed. John Wiley & Sons. <https://openlibrary.org/works/OL29246736W>
+
+[4] Li, S.-Y. R. (1980). A martingale approach to the study of occurrence of sequence patterns in repeated experiments. *The Annals of Probability*, 8(6), 1171-1176. <https://doi.org/10.1214/aop/1176994578>
+
+[5] Bernoulli, D. (1954). Exposition of a new theory on the measurement of risk (translated by L. Sommer from the 1738 Latin original). *Econometrica*, 22(1), 23-36. <https://doi.org/10.2307/1909829>

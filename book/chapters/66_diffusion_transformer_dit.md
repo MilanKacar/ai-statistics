@@ -26,11 +26,11 @@ The meeting-room picture gets three things right: every tile ("token") talks to 
 
 ## The backstory
 
-Diffusion models (Chapter 28) generate by learning to remove noise. The network $\epsilon_\theta$ takes a noisy picture and the noise level and predicts which noise was added. The paper says that since Ho et al. the backbone has been a convolutional U-Net inherited from PixelCNN++: mostly ResNet blocks, with "additional spatial self-attention blocks" sprinkled in at low resolution, and adaptive normalisation layers to inject conditioning. The authors note that the high-level design "has largely remained intact".
+Diffusion models (Chapter 28) generate by learning to remove noise. The network $\epsilon_\theta$ takes a noisy picture and the noise level and predicts which noise was added. The paper says that since Ho et al. the backbone has been a convolutional U-Net inherited from PixelCNN++: mostly ResNet blocks, with "additional spatial self-attention blocks" sprinkled in at low resolution, and adaptive normalisation layers to inject conditioning [1, 2]. The authors note that the high-level design "has largely remained intact" [1].
 
-The paper's stated aim is "to demystify the significance of architectural choices in diffusion models". Their claim, in their words: "the U-Net inductive bias is not key to the performance of diffusion models, and they can be readily replaced with standard designs such as transformers." Why would that matter? A standardised architecture inherits tools, training recipes and scaling behaviour from every other area where transformers are used.
+The paper's stated aim is "to demystify the significance of architectural choices in diffusion models". Their claim, in their words: "the U-Net inductive bias is not crucial to the performance of diffusion models, and they can be readily replaced with standard designs such as transformers" [1]. Why would that matter? A standardised architecture inherits tools, training recipes and scaling behaviour from every other area where transformers are used.
 
-Two earlier ideas set the stage. **Latent diffusion** (Rombach et al., the Stable Diffusion recipe) trains the diffusion model not on pixels but on the compact output of a frozen autoencoder, which the paper says gives good performance "while using a fraction of the Gflops of pixel space diffusion models like ADM". **Vision Transformers (ViT)** cut an image into patches and feed them as tokens. DiT is the marriage of the two: a ViT operating on latent patches, conditioned through adaptive layer norm.
+Two earlier ideas set the stage. **Latent diffusion** (Rombach et al., the Stable Diffusion recipe [3]) trains the diffusion model not on pixels but on the compact output of a frozen autoencoder, which the paper says gives good performance "while using a fraction of the Gflops of pixel space diffusion models like ADM" [1, 4]. **Vision Transformers (ViT)** cut an image into patches and feed them as tokens [5]. DiT is the marriage of the two: a ViT operating on latent patches, conditioned through adaptive layer norm.
 
 The paper's second move is a way of measuring. Parameter counts are poor proxies for complexity of image models, they argue, because they ignore image resolution, so the whole scaling story is told in **Gflops of one forward pass**.
 
@@ -69,15 +69,15 @@ The answer: adaLN-Zero wins on quality and is the cheapest in compute, and what 
 ## Walking through the diagram, layer by layer
 
 1. **Training image.** An ImageNet photo of $256\times256\times3=196{,}608$ numbers with a class label (1000 classes). At sampling time this box does not exist.
-2. **VAE encoder (frozen).** A pre-trained convolutional VAE from Stable Diffusion shrinks height and width by 8, giving $32\times32\times4=4{,}096$ numbers, a 48x reduction. The paper never trains it; all DiT experiments live in this "$\mathcal Z$-space".
-3. **Noised latent.** We pick a random step $t\in\{1,\dots,1000\}$ and mix the clean latent with Gaussian noise. This is the picture the transformer must clean. The paper keeps ADM's schedule: 1000 steps with a linear variance schedule from $10^{-4}$ to $2\times10^{-2}$.
+2. **VAE encoder (frozen).** A pre-trained convolutional VAE from Stable Diffusion [1, 3] shrinks height and width by 8, giving $32\times32\times4=4{,}096$ numbers, a 48x reduction. The paper never trains it; all DiT experiments live in this "$\mathcal Z$-space".
+3. **Noised latent.** We pick a random step $t\in\{1,\dots,1000\}$ and mix the clean latent with Gaussian noise. This is the picture the transformer must clean. The paper keeps ADM's schedule: 1000 steps with a linear variance schedule from $10^{-4}$ to $2\times10^{-2}$ [1, 4].
 4. **Patchify.** The $32\times32$ grid is cut into non-overlapping $p\times p$ squares. Each square (all 4 channels) is flattened and passed through one shared linear layer to width $d$. With $p=2$ that gives 256 tokens. The paper tests $p=2,4,8$.
 5. **Position embedding.** Standard ViT sine-cosine (fixed) positions are added, so the transformer knows where every patch sits.
 6. **Conditioning embedding.** The step $t$ goes through a 256-dimensional frequency embedding and a two-layer MLP (SiLU) of width $d$. The class label is looked up in an embedding table that also contains a learned "null" label for guidance. For adaLN-style blocks the paper feeds the sum of the two embeddings onward. This vector $c$ goes to every block and the final layer.
 7. **N DiT blocks.** The compute. Each block is a ViT block (attention, then MLP) in which both layer norms are made adaptive, and each branch is gated. Expanded in the next diagram.
 8. **Final layer.** One more adaptive layer norm, then a linear map from $d$ to $p\cdot p\cdot2C$ numbers per token. The paper initialises this linear layer to zeros.
 9. **Rearrange.** The inverse of patchify: tokens go back to the positions of their patches, giving a $32\times32\times8$ map.
-10. **Noise and covariance prediction.** The first 4 channels are the predicted noise $\hat\epsilon$, the last 4 a learned diagonal covariance $\hat\Sigma$ (the paper follows Nichol and Dhariwal).
+10. **Noise and covariance prediction.** The first 4 channels are the predicted noise $\hat\epsilon$, the last 4 a learned diagonal covariance $\hat\Sigma$ (the paper follows Nichol and Dhariwal [6]).
 11. **Training loss.** Mean squared error on the noise, and the full variational KL term for the covariance. The VAE gets no gradient.
 12. **Sampling.** Start from pure noise, run the network repeatedly, step by step lowering the noise, and finally decode with the VAE decoder. With guidance each step uses two network passes.
 
@@ -87,7 +87,7 @@ The answer: adaLN-Zero wins on quality and is the cheapest in compute, and what 
 
 ### The diffusion recipe DiT relies on
 
-Paper notation (Section 3.1). A clean latent $z$ is noised by
+Paper notation (Section 3.1 of [1], the standard DDPM forward process of [2]). A clean latent $z$ is noised by
 
 $$\begin{aligned}
 q(x_t\mid x_0) &= \mathcal N\!\big(x_t;\ \sqrt{\bar\alpha_t}\,x_0,\ (1-\bar\alpha_t)\mathbf I\big),\\
@@ -109,7 +109,7 @@ x_t &= \sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon_t,\qquad \epsilo
 
 $$\mathcal L_{\text{simple}}(\theta)=\big\|\epsilon_\theta(x_t)-\epsilon_t\big\|_2^2 .$$
 
-The paper trains $\epsilon_\theta$ with this loss and the covariance $\Sigma_\theta$ with the full variational bound $\mathcal L=-p(x_0\mid x_1)+\sum_t D_{KL}\big(q^*(x_{t-1}\mid x_t,x_0)\,\|\,p_\theta(x_{t-1}\mid x_t)\big)$, following Nichol and Dhariwal.
+The paper trains $\epsilon_\theta$ with this loss and the covariance $\Sigma_\theta$ with the full variational bound $\mathcal L=-p(x_0\mid x_1)+\sum_t D_{KL}\big(q^*(x_{t-1}\mid x_t,x_0)\,\|\,p_\theta(x_{t-1}\mid x_t)\big)$, following Nichol and Dhariwal [6].
 
 **Reading it like a sentence:**
 
@@ -126,11 +126,11 @@ $$\hat\epsilon_\theta(x_t,c)=\epsilon_\theta(x_t,\emptyset)+s\cdot\big(\epsilon_
 **Reading it like a sentence:**
 
 - Run the model twice: once told the class $c$, once told "no class" ($\emptyset$, a learned null embedding). The difference is the direction that makes the image more class-like.
-- $s=1$ is plain sampling (the paper notes this); larger $s$ pushes harder along that direction.
+- $s=1$ is plain sampling (the paper notes this [1]); larger $s$ pushes harder along that direction.
 - During training the class is randomly replaced by the null embedding so the same network can do both.
-- The paper reports that larger scales raise visual fidelity and lower diversity.
+- The paper reports that larger scales raise visual fidelity and lower diversity (its Appendix B [1]). Classifier-free guidance itself is due to Ho and Salimans [7].
 
-**In numbers.** Take one position with unconditional prediction $0.2$ and conditional prediction $0.6$. At $s=1$ the result is $0.6$; at $s=1.5$ it is $0.2+1.5\cdot0.4=0.8$; at $s=4$ it is $1.8$. The paper's headline FID of 2.27 uses a scale of 1.5; at 1.25 it is 3.22 and without guidance 9.62 (their Table 2, 256 x 256). A paper detail worth knowing: guidance was applied only to the first three of the four latent channels, and the appendix says three-channel guidance at scale $1+x$ is roughly four-channel guidance at scale $1+\tfrac34x$. For $x=0.5$ that is $1.375$, which gave FID 2.20 in their check.
+**In numbers.** Take one position with unconditional prediction $0.2$ and conditional prediction $0.6$. At $s=1$ the result is $0.6$; at $s=1.5$ it is $0.2+1.5\cdot0.4=0.8$; at $s=4$ it is $1.8$. The paper's headline FID of 2.27 uses a scale of 1.5; at 1.25 it is 3.22 and without guidance 9.62 (their Table 2, 256 x 256) [1]. A paper detail worth knowing: guidance was applied only to the first three of the four latent channels [1], and the appendix says three-channel guidance at scale $1+x$ is roughly four-channel guidance at scale $1+\tfrac34x$. For $x=0.5$ that is $1.375$, which gave FID 2.20 in their check.
 
 ### Patchify and the token count
 
@@ -148,7 +148,7 @@ Here $I\times I\times C$ is the latent and $p\times p$ the patch. Each token sta
 
 ### What one forward pass costs: Gflops
 
-The paper reports Gflops; below is our own derivation that reproduces its numbers (we count one multiply-add as one flop, which is what matches the paper's table).
+The paper reports Gflops [1]; below is our own derivation that reproduces its numbers (we count one multiply-add as one flop, which is what matches the paper's table).
 
 Per block and per image, with $T$ tokens and width $d$ (every token passes through the same weight matrices):
 
@@ -172,7 +172,7 @@ Where the pieces come from: the query, key, value and output projections are fou
 
 ### The four ways to feed in conditioning
 
-The paper compares four block designs, all on DiT-XL/2, with Gflops as stated:
+The paper compares four block designs, all on DiT-XL/2, with Gflops as stated [1]:
 
 | Block | How $t$ and $c$ enter | Gflops (paper) |
 |---|---|---|
@@ -181,7 +181,7 @@ The paper compares four block designs, all on DiT-XL/2, with Gflops as stated:
 | adaLN | scale and shift regressed from $t+c$ | 118.6 |
 | adaLN-Zero | adaLN plus gates $\alpha$ initialised to zero | 118.6 |
 
-In numbers: cross-attention costs $137.6/118.6-1=16\%$ more (the paper says roughly 15%), in-context costs $0.7\%$ more. adaLN-Zero is both the cheapest and the best: at 400K training iterations "the FID achieved with the adaLN-Zero model is nearly half that of the in-context model", and it clearly beats plain adaLN, so initialisation matters.
+In numbers: cross-attention costs $137.6/118.6-1=16\%$ more (the paper says roughly 15%), in-context costs $0.7\%$ more. adaLN-Zero is both the cheapest and the best: at 400K training iterations "the FID achieved with the adaLN-Zero model is nearly half that of the in-context model" [1], and it clearly beats plain adaLN, so initialisation matters.
 
 ### The adaLN-Zero block
 
@@ -227,7 +227,7 @@ Here $\odot$ multiplies each channel of every token by the same per-channel numb
 
 **In numbers (toy).** Take a token $(1,2,3,6)$. LayerNorm gives $(-1.069,-0.535,0,1.604)$. With shift $0.5$ in every channel and scale $(1,0,-0.5,0)$ the modulation gives $(-1.069\cdot2+0.5,\ -0.535+0.5,\ 0\cdot0.5+0.5,\ 1.604+0.5)=(-1.638,\ -0.035,\ 0.5,\ 2.104)$. Suppose the attention output of this token is $(3,-2,1,0)$ and $\alpha_1=(0.5,1,0,0)$: the branch adds $(1.5,-2,0,0)$ to $x$. Channels with gate $0$ are untouched. In plain words: scale and shift reshape the input of a branch; the gate controls how much of the branch output survives.
 
-**In numbers (real scale).** For DiT-XL, $d=1152$, so the conditioning layer has $1152\cdot6912=7.96$ million weights per block, one third of that block's 23.9 million parameters (our count: attention $4d^2$, MLP $8d^2$, modulation $6d^2$, so $18d^2$ plus biases). Over 28 blocks that is $669$ million parameters, and with embeddings and the final layer about $675$ million for the whole model. The paper's Table 1 does not list parameter counts; this is our arithmetic. Our counts for the four sizes are about $33$, $130$, $458$ and $675$ million parameters for S, B, L and XL.
+**In numbers (real scale).** For DiT-XL, $d=1152$, so the conditioning layer has $1152\cdot6912=7.96$ million weights per block, one third of that block's 23.9 million parameters (our count: attention $4d^2$, MLP $8d^2$, modulation $6d^2$, so $18d^2$ plus biases). Over 28 blocks that is $669$ million parameters, and with embeddings and the final layer about $675$ million for the whole model. The paper's Table 1 [1] does not list parameter counts; this is our arithmetic. Our counts for the four sizes are about $33$, $130$, $458$ and $675$ million parameters for S, B, L and XL.
 
 ### Model sizes (paper's Table 1)
 
@@ -238,7 +238,7 @@ Here $\odot$ multiplies each channel of every token by the same per-channel numb
 | DiT-L | 24 | 1024 | 16 | 19.7 |
 | DiT-XL | 28 | 1152 | 16 | 29.1 |
 
-The configs run from 0.3 to 118.6 Gflops over the twelve models (four sizes times three patch sizes). A model is named by size and patch, so DiT-XL/2 is the XL config with $p=2$.
+The configs run from about 0.4 (DiT-S/8, 0.36) to 118.6 Gflops over the twelve models [1] (four sizes times three patch sizes). A model is named by size and patch, so DiT-XL/2 is the XL config with $p=2$.
 
 ### The final layer and the output
 
@@ -260,7 +260,7 @@ Setting: the conditioning MLP is $m=W_m\,\mathrm{SiLU}(c)+b_m$ with $W_m=0$ and 
 
 1. Then $m=0$ for every $c$, so all six vectors are zero: $\beta_1=\gamma_1=\alpha_1=\beta_2=\gamma_2=\alpha_2=0$.
 2. The first residual update is $x_{\text{mid}}=x+\alpha_1\odot A$ where $A=\mathrm{Attn}(\dots)$ is whatever the attention branch produced. With $\alpha_1=0$ the second term vanishes for any value of $A$: $x_{\text{mid}}=x$.
-3. The same argument for the MLP branch gives $x'=x_{\text{mid}}+0=x$. The whole block is the identity map; stacking $N$ blocks is still the identity. (Same idea as zero-initialising the last batch-norm scale in each ResNet block, which the paper cites.)
+3. The same argument for the MLP branch gives $x'=x_{\text{mid}}+0=x$. The whole block is the identity map; stacking $N$ blocks is still the identity. (Same idea as zero-initialising the last batch-norm scale in each ResNet block, which the paper cites [1, 8].)
 4. Does that kill learning? Check the gradient of a loss $\mathcal L$ with respect to each piece. Let $g=\partial\mathcal L/\partial x'$. Because $x'=x_{\text{mid}}+\alpha_2\odot M$ with $M$ the MLP branch, $\partial\mathcal L/\partial\alpha_2=g\odot M$ (summed over tokens). That is generally nonzero, because $M$ is whatever the (randomly initialised) MLP outputs.
 5. The gradient to the MLP's own weights flows through $\alpha_2\odot M$, so it is $\alpha_2\odot g$ times local derivatives, which is exactly zero at step 0 because $\alpha_2=0$. Likewise for attention weights and for $\gamma,\beta$ (they only act inside the branch).
 6. The modulation layer weights get $\partial\mathcal L/\partial W_m=(\partial\mathcal L/\partial m)\,\mathrm{SiLU}(c)^\top$, nonzero for the gate rows as soon as $\mathrm{SiLU}(c)\ne0$.
@@ -272,7 +272,7 @@ Setting: the conditioning MLP is $m=W_m\,\mathrm{SiLU}(c)+b_m$ with $W_m=0$ and 
 
 1. Parameters of a block come from matrices: $\approx 18d^2$ (derivation above), independent of the number of tokens $T$.
 2. Compute per image is $\approx 12Td^2+2T^2d$ per block, which grows with $T$.
-3. Change patch size from $p$ to $p/2$: $T\to4T$. The only changed matrices are the patch embedding ($p^2C\cdot d$ weights) and the final layer ($d\cdot p^2\cdot2C$ weights), and they get smaller or larger by a few hundred thousand numbers, a fraction of a percent of 675 million. So parameters stay almost fixed (the paper notes they even "slightly decrease") while compute grows about 4x.
+3. Change patch size from $p$ to $p/2$: $T\to4T$. The only changed matrices are the patch embedding ($p^2C\cdot d$ weights) and the final layer ($d\cdot p^2\cdot2C$ weights), and they get smaller or larger by a few hundred thousand numbers, a fraction of a percent of 675 million. So parameters stay almost fixed (the paper notes they even "slightly decrease" [1]) while compute grows about 4x.
 4. The paper's experiment: models with the same parameters but different $T$ have very different FID, and models with different parameters but similar Gflops (their examples: DiT-S/2 and DiT-B/4) reach similar FID. So compute, not size, is the better predictor.
 
 **In numbers.** The script counts $675.66$ M, $675.00$ M and $674.83$ M parameters for XL with $p=8,4,2$: a spread of under 1 M (0.1%) while Gflops go from $7.4$ (XL/8, our count) through $29.1$ (XL/4) to $118.6$ (XL/2), a $16\times$ range. In plain words: you buy quality with tokens as well as with width.
@@ -313,11 +313,11 @@ The script `ch66_dit.py` reproduces the patchify and unpatchify mechanics on an 
 | ImageNet 256 FID (paper, guided) | best prior diffusion: LDM-4-G 3.60 | DiT-XL/2-G 2.27 (scale 1.5), after 7M steps |
 | ImageNet 512 FID (paper, guided) | best prior: ADM-G + ADM-U 3.85 | DiT-XL/2-G 3.04 |
 
-Other facts from the paper: unguided DiT-XL/2 reaches FID 9.62 (256 x 256); with only 2.35M steps (about the budget of ADM) XL/2 still reaches FID 2.55. At 256 x 256 the paper's Table 2 puts StyleGAN-XL at 2.30, so DiT-XL/2-G at 2.27 is just below it; at 512 x 512 the same kind of table lists StyleGAN-XL at 2.41, lower than DiT's 3.04, so the 512 x 512 claim is about diffusion models only.
+Other facts from the paper [1]: unguided DiT-XL/2 reaches FID 9.62 (256 x 256); with only 2.35M steps (about the budget of ADM) XL/2 still reaches FID 2.55. At 256 x 256 the paper's Table 2 puts StyleGAN-XL at 2.30, so DiT-XL/2-G at 2.27 is just below it; at 512 x 512 the same kind of table lists StyleGAN-XL at 2.41, lower than DiT's 3.04, so the 512 x 512 claim is about diffusion models only.
 
-Training recipe (paper): AdamW, constant learning rate $10^{-4}$, no weight decay, batch size 256, horizontal flips only, EMA of weights with decay 0.9999, no learning-rate warmup and no regularisation needed, and "we did not observe any loss spikes". XL/2 trains at roughly 5.7 iterations per second on a TPU v3-256 pod: 7M steps is $7\times10^6/5.7/86400=14.2$ days (our arithmetic).
+Training recipe (paper [1]): AdamW, constant learning rate $10^{-4}$, no weight decay, batch size 256, horizontal flips only, EMA of weights with decay 0.9999, no learning-rate warmup and no regularisation needed, and "we did not observe any loss spikes". XL/2 trains at roughly 5.7 iterations per second on a TPU v3-256 pod: 7M steps is $7\times10^6/5.7/86400=14.2$ days (our arithmetic).
 
-**The scaling claim as the paper states it.** "DiTs with higher Gflops, through increased transformer depth/width or increased number of input tokens, consistently have lower FID", and "there is a strong correlation between the network complexity (measured by Gflops) vs. sample quality (measured by FID)". They also test whether spending more at sampling time can replace a bigger model: "scaling-up sampling compute does not compensate for a lack of model compute". Their example: DiT-L/2 with 1000 steps uses $80.7$ Tflops per image, while DiT-XL/2 with 128 steps uses $15.2$ Tflops ($118.6\cdot128/1000=15.2$, $5.3\times$ less), yet XL/2 has the better FID-10K (23.7 versus 25.9).
+**The scaling claim as the paper states it [1].** "DiTs with higher Gflops, through increased transformer depth/width or increased number of input tokens, consistently have lower FID", and "there is a strong correlation between the network complexity (measured by Gflops) vs. sample quality (measured by FID)". They also test whether spending more at sampling time can replace a bigger model: "scaling-up sampling compute does not compensate for a lack of model compute". Their example: DiT-L/2 with 1000 steps uses $80.7$ Tflops per image, while DiT-XL/2 with 128 steps uses $15.2$ Tflops ($118.6\cdot128/1000=15.2$, $5.3\times$ less), yet XL/2 has the better FID-10K (23.7 versus 25.9).
 
 ## Run it yourself
 
@@ -412,3 +412,21 @@ Reading order: abstract and Figure 3 (the architecture), then Section 3.2 (patch
 ## What's next
 
 Chapter 58 (flow matching) shows how to train the same transformer with a straight-line velocity target and fewer sampling steps. For the attention layers inside the block, Chapter 54 (FlashAttention) explains why 1024-token attention is cheap to run, and Chapter 67 asks whether attention itself can be replaced by a fixed-size recurrent state.
+
+## References
+
+[1] Peebles, W., Xie, S. (2022). Scalable Diffusion Models with Transformers. arXiv preprint arXiv:2212.09748 (read: v2, 2 March 2023). <https://arxiv.org/abs/2212.09748>
+
+[2] Ho, J., Jain, A., Abbeel, P. (2020). Denoising Diffusion Probabilistic Models. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/2006.11239>
+
+[3] Rombach, R., Blattmann, A., Lorenz, D., Esser, P., Ommer, B. (2022). High-Resolution Image Synthesis with Latent Diffusion Models. *IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR 2022)*. <https://arxiv.org/abs/2112.10752>
+
+[4] Dhariwal, P., Nichol, A. (2021). Diffusion Models Beat GANs on Image Synthesis. *Advances in Neural Information Processing Systems 34 (NeurIPS 2021)*. <https://arxiv.org/abs/2105.05233>
+
+[5] Dosovitskiy, A., Beyer, L., Kolesnikov, A., Weissenborn, D., Zhai, X., Unterthiner, T., et al. (2021). An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale. *International Conference on Learning Representations (ICLR 2021)*. <https://arxiv.org/abs/2010.11929>
+
+[6] Nichol, A., Dhariwal, P. (2021). Improved Denoising Diffusion Probabilistic Models. *Proceedings of the 38th International Conference on Machine Learning (ICML 2021)*. <https://arxiv.org/abs/2102.09672>
+
+[7] Ho, J., Salimans, T. (2022). Classifier-Free Diffusion Guidance. arXiv preprint arXiv:2207.12598. <https://arxiv.org/abs/2207.12598>
+
+[8] Goyal, P., Dollar, P., Girshick, R., Noordhuis, P., Wesolowski, L., Kyrola, A., Tulloch, A., Jia, Y., He, K. (2017). Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour. arXiv preprint arXiv:1706.02677. <https://arxiv.org/abs/1706.02677>

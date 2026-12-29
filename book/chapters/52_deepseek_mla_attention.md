@@ -28,16 +28,16 @@ The summary cards capture the right idea: remember something small, rebuild the 
 
 A transformer (Chapter 29) generates one token at a time. To produce token number $t$, each attention layer compares the new token's *query* with the *keys* of all $t$ earlier tokens and then averages their *values*. Recomputing every earlier key and value at every step would be wasteful, so inference engines **cache** them. The price is memory that grows linearly with context length, linearly with the number of layers, and linearly with the number of concurrent requests.
 
-The DeepSeek-V2 paper states the consequence directly: during generation, "its heavy Key-Value (KV) cache will become the bottleneck that limit the inference efficiency", and this "limits the maximum batch size and sequence length".
+The DeepSeek-V2 paper states the consequence directly: during generation, "its heavy Key-Value (KV) cache will become the bottleneck that limit the inference efficiency", and this "limits the maximum batch size and sequence length" (Section 2.1 of [1]).
 
 Two earlier fixes existed:
 
-- **Multi-Query Attention (MQA)** shares one key/value head among all query heads.
-- **Grouped-Query Attention (GQA)** shares one key/value head per *group* of query heads.
+- **Multi-Query Attention (MQA)** shares one key/value head among all query heads [2].
+- **Grouped-Query Attention (GQA)** shares one key/value head per *group* of query heads [3].
 
-Both shrink the cache, but the paper says "their performance does not match MHA", and it points to an ablation in its Appendix D.1. DeepSeek wanted the smaller cache *without* the quality loss.
+Both shrink the cache, but the paper says "their performance does not match MHA", and it points to an ablation in its Appendix D.1 [1], where multi-head attention (MHA) beats MQA and GQA on four hard benchmarks with 7B dense models. DeepSeek wanted the smaller cache *without* the quality loss.
 
-The architecture was introduced in DeepSeek-V2 (arXiv 2405.04434) and reused essentially unchanged in DeepSeek-V3 (arXiv 2412.19437), whose report says MLA and DeepSeekMoE "have been thoroughly validated by DeepSeek-V2".
+The architecture was introduced in DeepSeek-V2 (arXiv 2405.04434) [1] and reused essentially unchanged in DeepSeek-V3 (arXiv 2412.19437) [4], whose report says MLA and DeepSeekMoE "have been thoroughly validated by DeepSeek-V2" [4].
 
 ## The core idea in plain words
 
@@ -58,7 +58,7 @@ Three observations make this work:
 
 1. **Keys and values share one latent.** One small vector $\mathbf c_t^{KV}$ feeds both, so you cache it once, not twice.
 2. **You never have to rebuild keys or values.** The up-projection for keys can be multiplied into the query side, and the up-projection for values can be multiplied into the output projection. Attention then happens directly on the cached latent vectors.
-3. **Position needs special care.** Rotary position embeddings (RoPE) rotate keys by a position-dependent amount. Rotation would land in the middle of the product and block the trick in point 2. The fix is to carry position in a *separate*, small, shared key.
+3. **Position needs special care.** Rotary position embeddings (RoPE) [5] rotate keys by a position-dependent amount. Rotation would land in the middle of the product and block the trick in point 2. The fix is to carry position in a *separate*, small, shared key.
 
 ## The full picture, one token through MLA
 
@@ -66,7 +66,7 @@ Three observations make this work:
 
 ## Walking through the diagram, layer by layer
 
-Click the boxes in the diagram above while you read; the numbers below match the "Example" lines inside each box. "Paper config" means values stated in the DeepSeek-V3 report (the V2 report uses the same $d_c$, $d_c'$, $n_h$, $d_h$, $d_h^R$).
+Click the boxes in the diagram above while you read; the numbers below match the "Example" lines inside each box. "Paper config" means values stated in the DeepSeek-V3 report, Section 4.2 [4] (the V2 report, Section 3.1.2, uses the same $d_c$, $d_c'$, $n_h$, $d_h$, $d_h^R$ [1]).
 
 1. **Hidden state $\mathbf h_t$.** The vector of size $d$ (7168 in V3) that enters the attention layer for token $t$. It comes from the residual stream of the previous layer. Everything else in the diagram is a function of $\mathbf h_t$ and of cached data about earlier tokens. Three arrows leave it, towards the query latent, the shared RoPE key and the KV latent.
 2. **Query latent $\mathbf c^Q_t$.** $W^{DQ}$ squeezes $\mathbf h_t$ to $d_c'=1536$ numbers. It is used now and thrown away: it is not cached. The reason it exists is that the paper wants to save activation memory during training. It feeds two children, the content query and the RoPE query.
@@ -89,7 +89,7 @@ I use the paper's notation. The symbols are: $d$ embedding size, $n_h$ number of
 
 ### Standard multi-head attention (the baseline)
 
-The paper's equations (1)-(8) in DeepSeek-V2 produce queries, keys and values, split them into heads, and attend:
+The paper's equations (1)-(8) in DeepSeek-V2 [1] (standard multi-head attention as in [6]) produce queries, keys and values, split them into heads, and attend:
 
 $$
 \begin{aligned}
@@ -158,7 +158,7 @@ where $a_{t,j}$ are the softmax weights and $W^O_i$ is the block of columns of $
 
 RoPE rotates a vector by an angle proportional to its position. If it were applied to the up-projected key, then $\mathbf k_j = R_j W^{UK}\mathbf c_j$ and the score is $\mathbf q_t^T R_t^TR_jW^{UK}\mathbf c_j$. The matrix between the query and the latent now depends on the gap $t-j$, so you cannot precompute one absorbed matrix. The paper puts it this way: a RoPE matrix "related to the currently generating token will lie between $W^Q$ and $W^{UK}$ and matrix multiplication does not obey a commutative law", so you "must recompute the keys for all the prefix tokens".
 
-The remedy, the **decoupled RoPE strategy** (V2 eqs. 14-19; V3 eqs. 3, 8-11):
+The remedy, the **decoupled RoPE strategy** (V2 eqs. 14-19 [1]; V3 eqs. 3, 4, 8-11 [4]):
 
 $$
 \begin{aligned}
@@ -184,7 +184,7 @@ $$
 
 ### Comparing the cache sizes
 
-The V2 paper's Table 1 (elements per token, regardless of storage precision), with $n_g$ the number of GQA groups:
+The V2 paper's Table 1 [1] (elements per token, regardless of storage precision), with $n_g$ the number of GQA groups:
 
 | Mechanism | KV cache per token | Capability (paper's label) |
 |---|---|---|
@@ -193,7 +193,7 @@ The V2 paper's Table 1 (elements per token, regardless of storage precision), wi
 | MQA | $2d_hl$ | Weak |
 | MLA | $(d_c+d_h^R)l \approx \tfrac92 d_hl$ | Stronger |
 
-The "$\approx\frac92d_hl$" comes from the paper setting $d_c=4d_h$ and $d_h^R=d_h/2$ for DeepSeek-V2, so $(4+0.5)d_h l$. Equating with $2n_gd_hl$ gives $n_g=2.25$: "equal to GQA with only 2.25 groups". The paper claims MLA is nevertheless *stronger* than MHA (supported by its Appendix D.2, which I did not re-read in detail).
+The "$\approx\frac92d_hl$" comes from the paper setting $d_c=4d_h$ and $d_h^R=d_h/2$ for DeepSeek-V2, so $(4+0.5)d_h l$. Equating with $2n_gd_hl$ gives $n_g=2.25$: "equal to GQA with only 2.25 groups" [1]. The paper claims MLA is nevertheless *stronger* than MHA, supported by its Appendix D.2: MoE models with MLA versus MHA, two small ones of about 16B parameters trained on 1.33T tokens and two large ones of about 250B parameters trained on 420B tokens [1].
 
 **In numbers (the table).** Per token and per layer at the paper widths $n_h=128$, $d_h=128$: MHA stores $32{,}768$, GQA with 8 groups $2048$, MQA $256$, MLA $512+64=576$. So MLA is $56.9$ times smaller than MHA, and $2.25$ times *bigger* than MQA, while being, according to the paper, the strongest of the four. Over 61 layers and a 128K-token sequence ($131{,}072$ tokens) at 2 bytes per number: MHA 488 GiB, MLA 8.58 GiB. An 80 GB accelerator then holds about 8 such sequences' caches with MLA and none with the hypothetical MHA, ignoring weights (all of this is my arithmetic from verified config values).
 
@@ -245,21 +245,21 @@ Naive: the key is $\mathbf k=W^{UK}\mathbf c=(1,\,3)$, so the score is $\mathbf 
 
 Absorbed: $(W^{UK})^T\mathbf q=\begin{pmatrix}1&1\\0&1\end{pmatrix}\begin{pmatrix}2\\1\end{pmatrix}=(3,\,1)$, and its dot product with $\mathbf c$ is $3\cdot1+1\cdot2=5$. Same answer, but the second route never built $\mathbf k$.
 
-**Cache counting for the real configuration.** The paper's hyperparameters: V2 has $60$ layers, $n_h=128$, $d_h=128$, $d_c=512$, $d_h^R=64$ (V3 uses the same widths with $61$ layers).
+**Cache counting for the real configuration.** The paper's hyperparameters: V2 has $60$ layers, $n_h=128$, $d_h=128$, $d_c=512$, $d_h^R=64$ [1] (V3 uses the same widths with $61$ layers and hidden size $7168$ [4]).
 
 - V2, hypothetical MHA at that width: $2\cdot128\cdot128\cdot60=1{,}966{,}080$ elements per token.
 - V2 MLA: $(512+64)\cdot60=34{,}560$ elements per token.
 - V3 MLA: $(512+64)\cdot61=35{,}136$ elements per token.
 - Ratio of MHA to MLA at width $128\times128$: $2\cdot128\cdot128/576\approx56.9$.
 
-The MHA numbers here are *my arithmetic for a hypothetical MHA model of the same width*, not a figure from the paper. The paper's own headline is different: relative to DeepSeek 67B (a different model), DeepSeek-V2 "reduces the KV cache by 93.3%".
+The MHA numbers here are *my arithmetic for a hypothetical MHA model of the same width*, not a figure from the paper. The paper's own headline is different: relative to DeepSeek 67B (a different model), DeepSeek-V2 "reduces the KV cache by 93.3%" [1].
 
 At 2 bytes per element (my assumption, bf16), one 128K-token sequence needs about $480$ GiB for that hypothetical MHA and about $8.4$ GiB for V2's MLA.
 
 ## What actually changed vs. before
 
-- **Memory:** the cache per token goes from $2n_hd_hl$ to $(d_c+d_h^R)l$. The paper reports a 93.3% KV-cache reduction versus DeepSeek 67B, together with 42.5% lower training cost and maximum generation throughput boosted to 5.76 times (all three numbers are the paper's abstract claims about V2 vs. 67B, a comparison that also changes the MoE design, so they are not attributable to MLA alone).
-- **Quality:** the paper claims MLA beats MHA, while MQA and GQA lose to it (ablations in its Appendix D, which I did not independently reproduce).
+- **Memory:** the cache per token goes from $2n_hd_hl$ to $(d_c+d_h^R)l$. The paper reports a 93.3% KV-cache reduction versus DeepSeek 67B, together with 42.5% lower training cost and maximum generation throughput boosted to 5.76 times [1] (all three numbers are the paper's abstract claims about V2 vs. 67B, a comparison that also changes the MoE design, so they are not attributable to MLA alone).
+- **Quality:** the paper claims MLA beats MHA, while MQA and GQA lose to it (ablations in its Appendix D [1], which I did not independently reproduce).
 - **Compute at inference:** with absorption you work in the small latent space and do not rebuild keys and values.
 - **Positions:** handled by an extra, small, shared key, with its own $d_h^R$ columns of cache.
 - **V3 versus V2 for attention:** the same MLA structure. V3 reports $d_c=512$, $d_c'=1536$, $d_h^R=64$, $n_h=d_h=128$ (V2: the same values, $60$ layers instead of $61$).
@@ -353,8 +353,22 @@ No. Queries are not cached. The paper says it reduces *activation memory during 
 
 Read in this order: the V2 MLA section (2.1.1-2.1.4), then Appendix C of V2 for the full formulas (I did not read it line by line), then the V3 restatement to see what stayed the same.
 
-Not verified by me: the Appendix D ablations and the absolute throughput numbers.
+The Appendix D ablations (D.1 and D.2) and the throughput statement (more than 50K tokens per second on one node of 8 H800 GPUs, 5.76 times DeepSeek 67B) I checked against the text of version 5; I did not reproduce them.
 
 ## What's next
 
 Chapter 53 covers the other half of the same architecture: DeepSeekMoE, auxiliary-loss-free load balancing and multi-token prediction.
+
+## References
+
+[1] DeepSeek-AI, Liu, A., Feng, B., Wang, B., Wang, B., Liu, B., et al. (2024). DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model. arXiv preprint arXiv:2405.04434 (version 5, 19 June 2024). <https://arxiv.org/abs/2405.04434>
+
+[2] Shazeer, N. (2019). Fast Transformer Decoding: One Write-Head is All You Need. arXiv preprint arXiv:1911.02150. <https://arxiv.org/abs/1911.02150>
+
+[3] Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebron, F., Sanghai, S. (2023). GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints. *Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP 2023)*. <https://arxiv.org/abs/2305.13245>
+
+[4] DeepSeek-AI, Liu, A., Feng, B., Xue, B., Wang, B., Wu, B., et al. (2024). DeepSeek-V3 Technical Report. arXiv preprint arXiv:2412.19437 (version 2, 18 February 2025). <https://arxiv.org/abs/2412.19437>
+
+[5] Su, J., Lu, Y., Pan, S., Murtadha, A., Wen, B., Liu, Y. (2024). RoFormer: Enhanced Transformer with Rotary Position Embedding. *Neurocomputing* 568, 127063. <https://arxiv.org/abs/2104.09864>
+
+[6] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., Polosukhin, I. (2017). Attention Is All You Need. *Advances in Neural Information Processing Systems 30 (NeurIPS 2017)*. <https://arxiv.org/abs/1706.03762>

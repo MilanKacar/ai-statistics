@@ -2,7 +2,7 @@
 
 ## The idea this chapter builds toward
 
-Chapter 17 put a probability distribution on a *number* (a coin's bias, a mean). Chapter 42 used such posteriors to choose among a few arms. This chapter makes the leap to putting a probability distribution on an entire **function** $f(x)$ - and the remarkable fact is that it needs nothing beyond the multivariate Normal distribution and one matrix-algebra identity. The result, the **Gaussian process (GP)**, is a regression method that returns not just a prediction but an honest error bar that is small near the training data and grows away from it. That error bar is precisely what the exploration-exploitation machinery of Chapter 42 needs when the arms form a continuous space, which gives **Bayesian optimization**: the standard way to tune an expensive black-box - a learning rate, an architecture, a whole training recipe - in a few dozen evaluations instead of thousands.
+Chapter 17 put a probability distribution on a *number* (a coin's bias, a mean). Chapter 42 used such posteriors to choose among a few arms. This chapter makes the leap to putting a probability distribution on an entire **function** $f(x)$ - and the remarkable fact is that it needs nothing beyond the multivariate Normal distribution and one matrix-algebra identity. The result, the **Gaussian process (GP)** [1], is a regression method that returns not just a prediction but an honest error bar that is small near the training data and grows away from it. That error bar is precisely what the exploration-exploitation machinery of Chapter 42 needs when the arms form a continuous space, which gives **Bayesian optimization**: the standard way to tune an expensive black-box - a learning rate, an architecture, a whole training recipe - in a few dozen evaluations instead of thousands.
 
 > **Intuition, in one breath:** a GP says "nearby inputs have similar outputs" (that is all a kernel encodes), then conditions on the points you have seen; the posterior is a cloud of plausible curves pinned down near the data and free to wander far from it.
 
@@ -25,7 +25,7 @@ A **Gaussian process** $f\sim\mathcal{GP}(m,k)$ is a random function such that f
 
 ### Kernels
 
-Two workhorses, with length-scale $\ell$ and signal variance $\sigma_f^2$ (here $r=|x-x'|$):
+Two workhorses (see Chapter 4 of [1] for the full catalogue), with length-scale $\ell$ and signal variance $\sigma_f^2$ (here $r=|x-x'|$):
 
 $$k_{\mathrm{RBF}}(r)=\sigma_f^2\exp\!\Big(-\frac{r^2}{2\ell^2}\Big), \qquad k_{\mathrm{Matern}\,5/2}(r)=\sigma_f^2\Big(1+\frac{\sqrt5\,r}{\ell}+\frac{5r^2}{3\ell^2}\Big)e^{-\sqrt5\,r/\ell}.$$
 
@@ -33,13 +33,13 @@ $$k_{\mathrm{RBF}}(r)=\sigma_f^2\exp\!\Big(-\frac{r^2}{2\ell^2}\Big), \qquad k_{
 - **$\ell$ (length-scale)** - how far you must move in $x$ before the function can change substantially. Small $\ell$ gives wiggly functions, large $\ell$ near-straight ones.
 - **$\sigma_f^2$** - the vertical scale: how far the function typically strays from its mean.
 - **RBF** - infinitely differentiable, so samples are extremely smooth. Often *too* smooth for real data.
-- **Matern** - samples are only twice differentiable (for 5/2) - rougher and more realistic for physical and ML-performance surfaces. It is the usual default in Bayesian optimization.
+- **Matern** - samples are only twice differentiable (for 5/2) - rougher and more realistic for physical and ML-performance surfaces. It is the usual default in Bayesian optimization, recommended for exactly this reason in [2].
 
 A valid kernel must produce a positive semi-definite $K$ for any inputs; sums and products of kernels are again kernels, which lets you encode periodicity, trends, and so on.
 
 ## GP regression: the posterior formulas
 
-Observe $y_i=f(x_i)+\epsilon_i$ with $\epsilon_i\sim N(0,\sigma_n^2)$. Let $K$ be the kernel matrix of the training inputs, $\mathbf k_*$ the vector $k(x_i,x_*)$, and $k_{**}=k(x_*,x_*)$. The joint distribution of $(\mathbf y, f_*)$ is Normal, so conditioning (previous section) gives the **posterior at a new input $x_*$**:
+Observe $y_i=f(x_i)+\epsilon_i$ with $\epsilon_i\sim N(0,\sigma_n^2)$. Let $K$ be the kernel matrix of the training inputs, $\mathbf k_*$ the vector $k(x_i,x_*)$, and $k_{**}=k(x_*,x_*)$. The joint distribution of $(\mathbf y, f_*)$ is Normal, so conditioning (previous section) gives the **posterior at a new input $x_*$** (Chapter 2 of [1]):
 
 $$\begin{aligned}
 \bar f_* &= \mathbf k_*^\top\,(K+\sigma_n^2 I)^{-1}\,\mathbf y,\\
@@ -111,7 +111,7 @@ Too small a length-scale cannot explain the smooth data without huge complexity 
 
 ## Bayesian optimization
 
-We want $x^\dagger=\arg\max_x f(x)$ where each evaluation of $f$ is expensive (training a network for hours). The loop is: fit a GP to the evaluations so far, use an **acquisition function** $\alpha(x)$ computed from the posterior mean $\mu(x)$ and standard deviation $s(x)$ to choose the next point, evaluate it, repeat. Two classics, with $\tau$ the best value observed so far and $\Phi,\phi$ the standard Normal CDF and density:
+We want $x^\dagger=\arg\max_x f(x)$ where each evaluation of $f$ is expensive (training a network for hours). The loop is: fit a GP to the evaluations so far, use an **acquisition function** $\alpha(x)$ computed from the posterior mean $\mu(x)$ and standard deviation $s(x)$ to choose the next point, evaluate it, repeat. Two classics (UCB for GPs is analyzed in [3], expected improvement in [4]; [5] is a review), with $\tau$ the best value observed so far and $\Phi,\phi$ the standard Normal CDF and density:
 
 $$\mathrm{UCB}(x)=\mu(x)+\kappa\,s(x),\qquad \mathrm{EI}(x)=(\mu(x)-\tau)\,\Phi(z)+s(x)\,\phi(z),\quad z=\frac{\mu(x)-\tau}{s(x)}.$$
 
@@ -155,7 +155,7 @@ Note that step 4 maximizes a *cheap* function (the acquisition) to decide where 
 
 ## Link to neural networks
 
-A neural network with one hidden layer of $N$ i.i.d. random weights, as the width $N\to\infty$, becomes a Gaussian process at initialization (Neal, 1996): the output is a sum of $N$ independent terms, so by the central limit theorem (Chapter 9) it is Normal, and its covariance across inputs defines a kernel (the NNGP kernel; for ReLU it is the arc-cosine kernel). Deep networks give the same result layer by layer. Training with gradient descent in the infinite-width limit (the "lazy" or NTK regime) is equivalent to GP regression with the **Neural Tangent Kernel**. This explains why very wide networks behave like kernel machines and also why finite-width, feature-learning networks beat them - they escape the kernel regime. For practitioners, the lesson is that a GP is not an exotic competitor to neural networks; it is the infinite-width limit of the same model class, with exact uncertainty included.
+A neural network with one hidden layer of $N$ i.i.d. random weights, as the width $N\to\infty$, becomes a Gaussian process at initialization (Neal [6]): the output is a sum of $N$ independent terms, so by the central limit theorem (Chapter 9) it is Normal, and its covariance across inputs defines a kernel (the NNGP kernel; for ReLU it is the arc-cosine kernel). Deep networks give the same result layer by layer [7]. Training with gradient descent in the infinite-width limit (the "lazy" or NTK regime) is described by kernel regression with the **Neural Tangent Kernel** [8]. This explains why very wide networks behave like kernel machines and also why finite-width, feature-learning networks beat them - they escape the kernel regime. For practitioners, the lesson is that a GP is not an exotic competitor to neural networks; it is the infinite-width limit of the same model class, with exact uncertainty included.
 
 ## Run it yourself
 
@@ -169,7 +169,7 @@ python book/code/ch43_gaussian_processes_bayesian_optimization.py
 
 **In AI / machine learning:**
 
-- **Hyperparameter tuning**: Bayesian optimization (Optuna, Ax/BoTorch, Spearmint, Vertex Vizier) tunes learning rates, regularization and architecture choices for models whose single training run costs hours, using this chapter's GP-plus-acquisition loop.
+- **Hyperparameter tuning**: Bayesian optimization (for example Spearmint, Ax/BoTorch [9], Vertex Vizier) tunes learning rates, regularization and architecture choices for models whose single training run costs hours, using this chapter's GP-plus-acquisition loop.
 - **Calibrated uncertainty**: GPs give principled error bars, valuable in safety-critical regression and as the surrogate behind active-learning (choose the next label where the posterior variance is largest).
 - **Theory of wide networks**: the NNGP and NTK results explain initialization scaling, why overparameterized networks can interpolate yet generalize (Chapter 35), and give exact predictions in the infinite-width limit.
 - **Experiment design and science**: materials discovery, chip design and drug search all use BO, because each "evaluation" is a lab experiment or simulation costing real money.
@@ -251,3 +251,23 @@ $K=\begin{pmatrix}1&0.8\\0.8&1\end{pmatrix}$. Cholesky: $L_{11}=1$, $L_{21}=0.8$
 ## What's next
 
 The following material moves from learning functions to using them in decisions at scale. The common thread from Chapters 17, 42 and 43 - maintain calibrated uncertainty and spend your next experiment where it is worth the most - is what turns statistics from description into action.
+
+## References
+
+[1] Rasmussen, C. E., Williams, C. K. I. (2006). *Gaussian Processes for Machine Learning*. MIT Press. ISBN 0-262-18253-X. <https://gaussianprocess.org/gpml/>
+
+[2] Snoek, J., Larochelle, H., Adams, R. P. (2012). Practical Bayesian Optimization of Machine Learning Algorithms. *Advances in Neural Information Processing Systems 25 (NIPS 2012)*. <https://arxiv.org/abs/1206.2944>
+
+[3] Srinivas, N., Krause, A., Kakade, S. M., Seeger, M. (2010). Gaussian Process Optimization in the Bandit Setting: No Regret and Experimental Design. *Proceedings of the 27th International Conference on Machine Learning (ICML 2010)*. <https://arxiv.org/abs/0912.3995>
+
+[4] Jones, D. R., Schonlau, M., Welch, W. J. (1998). Efficient Global Optimization of Expensive Black-Box Functions. *Journal of Global Optimization*, 13(4), 455-492. <https://doi.org/10.1023/A:1008306431147>
+
+[5] Shahriari, B., Swersky, K., Wang, Z., Adams, R. P., de Freitas, N. (2016). Taking the Human Out of the Loop: A Review of Bayesian Optimization. *Proceedings of the IEEE*, 104(1), 148-175. <https://doi.org/10.1109/JPROC.2015.2494218>
+
+[6] Neal, R. M. (1996). *Bayesian Learning for Neural Networks*. Lecture Notes in Statistics 118, Springer, New York. ISBN 978-0-387-94724-2. <https://doi.org/10.1007/978-1-4612-0745-0>
+
+[7] Lee, J., Bahri, Y., Novak, R., Schoenholz, S. S., Pennington, J., Sohl-Dickstein, J. (2018). Deep Neural Networks as Gaussian Processes. *International Conference on Learning Representations (ICLR 2018)*. <https://arxiv.org/abs/1711.00165>
+
+[8] Jacot, A., Gabriel, F., Hongler, C. (2018). Neural Tangent Kernel: Convergence and Generalization in Neural Networks. *Advances in Neural Information Processing Systems 31 (NeurIPS 2018)*. <https://arxiv.org/abs/1806.07572>
+
+[9] Balandat, M., Karrer, B., Jiang, D. R., Daulton, S., Letham, B., Wilson, A. G., et al. (2020). BoTorch: A Framework for Efficient Monte-Carlo Bayesian Optimization. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/1910.06403>

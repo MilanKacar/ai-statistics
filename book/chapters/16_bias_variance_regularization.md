@@ -49,8 +49,8 @@ document.addEventListener('DOMContentLoaded', function(){
   function regenerate(){
     var noise = parseFloat(document.getElementById('ch16_noise').value);
     trainX=[]; trainY=[]; testX=[]; testY=[];
-    for(var i=0;i<22;i++){ var x = Math.random()*8; trainX.push(x); trainY.push(trueFn(x)+SL.randNormal(0,noise)); }
-    for(var j=0;j<300;j++){ var xx = Math.random()*8; testX.push(xx); testY.push(trueFn(xx)+SL.randNormal(0,noise)); }
+    for(var i=0;22>i;i++){ var x = Math.random()*8; trainX.push(x); trainY.push(trueFn(x)+SL.randNormal(0,noise)); }
+    for(var j=0;300>j;j++){ var xx = Math.random()*8; testX.push(xx); testY.push(trueFn(xx)+SL.randNormal(0,noise)); }
     draw();
   }
   function draw(){
@@ -66,9 +66,9 @@ document.addEventListener('DOMContentLoaded', function(){
     var plot = SL.makePlot(document.getElementById('ch16_canvas'));
     plot.setDomain([-0.3,8.3],[-6,6]); plot.clear(); plot.axes('x','y');
     plot.scatter(trainX.map(function(x,i){return [x,trainY[i]];}), SL.colors.inkSoft, 4);
-    var truePts = []; for(var x=0;x<=8;x+=0.05) truePts.push([x, trueFn(x)]);
+    var truePts = []; for(var x=0;8>=x;x+=0.05) truePts.push([x, trueFn(x)]);
     plot.line(truePts, SL.colors.accent3, 2);
-    var fitPts = []; for(var xf=0;xf<=8;xf+=0.03){ var y = SL.polyEval(coeffs,xf); y = Math.max(-6, Math.min(6, y)); fitPts.push([xf,y]); }
+    var fitPts = []; for(var xf=0;8>=xf;xf+=0.03){ var y = SL.polyEval(coeffs,xf); y = Math.max(-6, Math.min(6, y)); fitPts.push([xf,y]); }
     plot.line(fitPts, SL.colors.accent4, 2.5);
   }
   document.getElementById('ch16_deg').addEventListener('input', function(e){ document.getElementById('ch16_deg_label').textContent = e.target.value; draw(); });
@@ -80,13 +80,13 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ### Why this decomposition had to wait until now
 
-This derivation is often attributed to a clear articulation by Stuart Geman, Elie Bienenstock, and René Doursat in a widely-cited 1992 paper on neural networks, though the underlying idea (that model flexibility trades off two different error sources) had been swirling in the statistics literature for decades before that (closely related to Fisher's efficiency ideas from Chapter 9, and to the adjusted-R² complexity penalty from Chapter 15). The 1992 paper's real contribution was popularizing this specific clean decomposition and applying it explicitly to the then-emerging question of how complex a neural network should be allowed to get - making this one of the earliest rigorous statistical treatments of what we'd now unambiguously call a deep learning question, decades before "deep learning" was the term anyone used.
+This derivation is often attributed to a clear articulation by Stuart Geman, Elie Bienenstock, and René Doursat in a widely-cited 1992 paper on neural networks [1], though the underlying idea (that model flexibility trades off two different error sources) had been swirling in the statistics literature for decades before that (closely related to Fisher's efficiency ideas from Chapter 9, and to the adjusted-R² complexity penalty from Chapter 15). The 1992 paper's real contribution was popularizing this specific clean decomposition and applying it explicitly to the then-emerging question of how complex a neural network should be allowed to get - making this one of the earliest rigorous statistical treatments of what we'd now unambiguously call a deep learning question, decades before "deep learning" was the term anyone used.
 
 ## Cross-validation - honestly measuring where you are on the tradeoff
 
 The core problem Chapter 15 exposed: evaluating a model on the *same data it was trained on* is systematically misleading (training error always looks optimistic, arbitrarily so as complexity increases). **Cross-validation** fixes this by reusing a trick you already understand deeply from Chapter 1: hold out part of your data as a stand-in "unseen population" the model never gets to train on, and evaluate performance there instead.
 
-**k-fold cross-validation**, the standard version: split your data into $k$ roughly equal chunks ("folds"). For each fold in turn, train the model on the *other* $k-1$ folds and evaluate it on the held-out fold; average the $k$ resulting performance scores. This gives you an honest, low-variance estimate of how the model performs on data it hasn't seen, using *all* your data for both training and evaluation (just never the same data simultaneously) - directly addressing the population-vs-sample tension from Chapter 1 in a practical, repeatable procedure. A common choice is $k=5$ or $k=10$ - larger $k$ means more training data per fold (less bias in the error estimate) but more computation and, with $k=n$ (called **leave-one-out cross-validation**), potentially higher variance in the final averaged estimate, itself an echo of this chapter's central tradeoff theme appearing one level up, in how you evaluate models rather than in the models themselves.
+**k-fold cross-validation**, the standard version: split your data into $k$ roughly equal chunks ("folds"). For each fold in turn, train the model on the *other* $k-1$ folds and evaluate it on the held-out fold; average the $k$ resulting performance scores. This gives you an honest, low-variance estimate of how the model performs on data it hasn't seen, using *all* your data for both training and evaluation (just never the same data simultaneously) - directly addressing the population-vs-sample tension from Chapter 1 in a practical, repeatable procedure. A common choice is $k=5$ or $k=10$ [2] - larger $k$ means more training data per fold (less bias in the error estimate) but more computation and, with $k=n$ (called **leave-one-out cross-validation**), potentially higher variance in the final averaged estimate, itself an echo of this chapter's central tradeoff theme appearing one level up, in how you evaluate models rather than in the models themselves.
 
 ## Regularization - actively fighting high variance
 
@@ -94,7 +94,7 @@ Rather than just *measuring* overfitting (cross-validation's job), **regularizat
 
 $$\text{Loss} = SSE + \lambda \sum_j |\beta_j| \quad \text{(Lasso / L1)} \qquad \text{or} \qquad \text{Loss} = SSE + \lambda \sum_j \beta_j^2 \quad \text{(Ridge / L2)}$$
 
-**Intuition**: a model minimizing $SSE$ alone (Chapter 14/15) is free to inflate coefficients as much as needed to chase every wiggle in the training noise. Adding $\lambda\sum\beta_j^2$ (or $\lambda\sum|\beta_j|$) makes that inflation *costly* - the model must now justify any large coefficient by a genuinely large reduction in $SSE$, not just a marginal, noise-driven improvement. $\lambda$ (a **hyperparameter** you choose, often via cross-validation) controls the tradeoff directly: $\lambda=0$ recovers plain least-squares (potentially high variance); very large $\lambda$ forces coefficients toward zero (high bias, low variance, eventually underfitting if pushed too far). Ridge (L2) tends to shrink all coefficients smoothly toward zero without eliminating any; Lasso (L1) can push some coefficients to *exactly* zero, effectively performing automatic feature selection - a direct, surgical answer to Chapter 15's noise-column problem: Lasso regularization would, with the right $\lambda$, zero out most of those useless noise coefficients automatically.
+**Intuition**: a model minimizing $SSE$ alone (Chapter 14/15) is free to inflate coefficients as much as needed to chase every wiggle in the training noise. Adding $\lambda\sum\beta_j^2$ (or $\lambda\sum|\beta_j|$) makes that inflation *costly* - the model must now justify any large coefficient by a genuinely large reduction in $SSE$, not just a marginal, noise-driven improvement. $\lambda$ (a **hyperparameter** you choose, often via cross-validation) controls the tradeoff directly: $\lambda=0$ recovers plain least-squares (potentially high variance); very large $\lambda$ forces coefficients toward zero (high bias, low variance, eventually underfitting if pushed too far). Ridge (L2) [3] tends to shrink all coefficients smoothly toward zero without eliminating any; Lasso (L1) [4] can push some coefficients to *exactly* zero, effectively performing automatic feature selection - a direct, surgical answer to Chapter 15's noise-column problem: Lasso regularization would, with the right $\lambda$, zero out most of those useless noise coefficients automatically.
 
 ### Reconstructing it yourself - Ridge regression's closed-form solution
 
@@ -110,7 +110,7 @@ $$\hat\beta_{\text{ridge}} = (X^TX + \lambda I)^{-1}X^Ty$$
 
 ### Regularization is secretly a Bayesian prior - connecting back to Chapter 4
 
-Here's a genuinely striking fact to end on, previewed fully in Chapter 17: adding an L2 penalty ($\lambda\sum\beta_j^2$) to a least-squares loss is *mathematically identical* to performing MLE (Chapter 10) after first assuming a Normal-distributed **prior belief** (Chapter 4) that each $\beta_j$ is probably close to zero, before seeing any data. In other words, "regularization" isn't a separate ad hoc trick bolted onto least-squares - it's Bayesian reasoning (posterior ∝ likelihood × prior) wearing a classical-statistics costume. This single observation is one of the deepest unifications in this entire book: Chapters 4, 10, and 16 - Bayes' Theorem, Maximum Likelihood, and regularization - are, underneath, variations on one idea.
+Here's a genuinely striking fact to end on, previewed fully in Chapter 17: adding an L2 penalty ($\lambda\sum\beta_j^2$) to a least-squares loss is *mathematically identical* to performing MLE (Chapter 10) after first assuming a Normal-distributed **prior belief** (Chapter 4) that each $\beta_j$ is probably close to zero, before seeing any data (Section 3.3 of [5]). In other words, "regularization" isn't a separate ad hoc trick bolted onto least-squares - it's Bayesian reasoning (posterior ∝ likelihood × prior) wearing a classical-statistics costume. This single observation is one of the deepest unifications in this entire book: Chapters 4, 10, and 16 - Bayes' Theorem, Maximum Likelihood, and regularization - are, underneath, variations on one idea.
 
 ## Figures
 
@@ -134,9 +134,9 @@ python book/code/ch16_bias_variance_regularization.py
 
 **In AI / machine learning:**
 
-- **L1/L2 regularization, dropout, and cross-validation**: these are not separate tricks -- they are the standard, default tools in nearly every real ML training pipeline, and this chapter is their complete justification.
+- **L1/L2 regularization, dropout [6], and cross-validation**: these are not separate tricks -- they are the standard, default tools in nearly every real ML training pipeline, and this chapter is their complete justification.
 - **Hyperparameter tuning**: choosing a regularization strength, model depth, or number of training epochs via cross-validation is the single most common practical workflow in applied machine learning.
-- **Weight decay in transformer training**: the decoupled weight decay used by virtually every modern large language model optimizer is literally the L2 penalty $\lambda\sum\beta_j^2$ from this chapter applied to attention and feed-forward weights, and the $\lambda$ (usually tiny, like $0.01$) is tuned by exactly the cross-validation logic described here.
+- **Weight decay in transformer training**: the decoupled weight decay [7] used by virtually every modern large language model optimizer is literally the L2 penalty $\lambda\sum\beta_j^2$ from this chapter applied to attention and feed-forward weights, and the $\lambda$ (usually tiny, like $0.01$) is tuned by exactly the cross-validation logic described here.
 - **Early stopping as an implicit regularizer**: cutting training when validation loss stops improving restricts how far the parameters can drift toward memorizing noise, which is the same bias-variance bargain as an explicit penalty - one reason huge diffusion and LLM training runs rely on held-out validation curves rather than a closed-form penalty term.
 
 **In everyday, non-AI life:**
@@ -203,3 +203,19 @@ Dropout prevents any single unit from becoming over-reliant on specific other un
 ## What's next
 
 Chapter 17 goes deep on **Bayesian statistics** - the "posterior ∝ likelihood × prior" framework you've now seen echo through Bayes' Theorem (Chapter 4), MLE (Chapter 10), and regularization (this chapter) - formalizing it as a complete, coherent alternative to the frequentist machinery of Chapters 9-13, and resolving the confidence-interval interpretation discomfort flagged back in Chapter 11.
+
+## References
+
+[1] Geman, S., Bienenstock, E., Doursat, R. (1992). Neural Networks and the Bias/Variance Dilemma. *Neural Computation*, 4(1), 1-58. <https://doi.org/10.1162/neco.1992.4.1.1>
+
+[2] Hastie, T., Tibshirani, R., Friedman, J. (2009). *The Elements of Statistical Learning: Data Mining, Inference, and Prediction*, 2nd ed. Springer. ISBN 978-0-387-84857-0. <https://openlibrary.org/books/OL25536157M/The_Elements_of_Statistical_Learning>
+
+[3] Hoerl, A. E., Kennard, R. W. (1970). Ridge Regression: Biased Estimation for Nonorthogonal Problems. *Technometrics*, 12(1), 55-67. <https://doi.org/10.1080/00401706.1970.10488634>
+
+[4] Tibshirani, R. (1996). Regression Shrinkage and Selection via the Lasso. *Journal of the Royal Statistical Society: Series B*, 58(1), 267-288. <https://doi.org/10.1111/j.2517-6161.1996.tb02080.x>
+
+[5] Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer. ISBN 978-0-387-31073-2. <https://openlibrary.org/books/OL7445337M>
+
+[6] Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., Salakhutdinov, R. (2014). Dropout: A Simple Way to Prevent Neural Networks from Overfitting. *Journal of Machine Learning Research*, 15(56), 1929-1958. <https://jmlr.org/papers/v15/srivastava14a.html>
+
+[7] Loshchilov, I., Hutter, F. (2019). Decoupled Weight Decay Regularization. *International Conference on Learning Representations (ICLR 2019)*. <https://arxiv.org/abs/1711.05101>

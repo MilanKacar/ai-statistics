@@ -20,11 +20,11 @@ When you train a model, your training set is a *sample* from the real-world dist
 
 ## Reconstructing it yourself - the problem Laplace actually faced
 
-Put yourself in 1783 France. The king's finance minister wants to know the population of the entire country - a number needed for taxation and conscription planning - but a full door-to-door census of 25+ million people is impossibly slow and expensive. Pierre-Simon Laplace (the same Laplace who later perfected Bayes' Theorem, Chapter 4) was handed this exact problem. **If your first instinct is "just count the people in a few small regions, then scale up by area" - try that, and see where it breaks.**
+Put yourself in France around 1800. The government wants to know the population of the entire country, but a full door-to-door census of 25+ million people is impossibly slow and expensive. Pierre-Simon Laplace (the same Laplace who later perfected Bayes' Theorem, Chapter 4) sketched a solution to exactly this problem in a memoir of 1783 and put it into practice in a survey in 1802 [1]. **If your first instinct is "just count the people in a few small regions, then scale up by area" - try that, and see where it breaks.**
 
-Laplace's actual approach: he had reliable birth records (church registries recorded every baptism) for the whole country, and he knew that the *ratio* of total population to annual births was roughly constant across regions. So he picked a small number of specific regions (a sample), went through the trouble of actually counting every single person in just those regions (not estimating - a genuine, exhaustive local count), and divided each region's true population by its number of recorded births to get a ratio - "roughly 1 birth per 28 people," in his result. Then: multiply that ratio by the *nationally available* birth record count (which, unlike population, was already tracked everywhere) to estimate the national population, without ever counting most of France directly.
+Laplace's actual approach: he had reliable birth records (church registries recorded every baptism) for the whole country, and he knew that the *ratio* of total population to annual births was roughly constant across regions. So he picked 30 departments spread over the country (a sample) [1], went through the trouble of actually counting every single person in just those regions (not estimating - a genuine, exhaustive local count), and divided each region's true population by its number of recorded births to get a ratio - "roughly 1 birth per 28 people," in his result. Then: multiply that ratio by the *nationally available* birth record count (which, unlike population, was already tracked everywhere) to estimate the national population, without ever counting most of France directly. In Laplace's numbers the ratio came out at about 28.35 people per annual birth, and with roughly one million births a year in France this gave a population of about 28.35 million [1].
 
-**Why this is the entire chapter in miniature**: Laplace's "regions actually counted" were his *sample*; "all of France" was his *population*; the birth-to-population ratio was a *statistic* computed from the sample, used to estimate a population-level quantity he could never measure directly. And crucially, Laplace didn't stop at a single number - he was one of the first to also report how much that estimated ratio might vary if he'd picked different sample regions, an early ancestor of the confidence interval you'll meet properly in Chapter 11. The entire modern machinery of "sample now, infer about the whole population, and be honest about how much the estimate could be off" was being invented, by hand, to solve a tax-collector's practical problem - not as abstract theory for its own sake.
+**Why this is the entire chapter in miniature**: Laplace's "regions actually counted" were his *sample*; "all of France" was his *population*; the birth-to-population ratio was a *statistic* computed from the sample, used to estimate a population-level quantity he could never measure directly. And crucially, Laplace didn't stop at a single number - he was one of the first to also report how much that estimated ratio might vary if he'd picked different sample regions, an early ancestor of the confidence interval you'll meet properly in Chapter 11 [1]. The entire modern machinery of "sample now, infer about the whole population, and be honest about how much the estimate could be off" was being invented, by hand, to solve a tax-collector's practical problem - not as abstract theory for its own sake.
 
 ## Parameter vs. statistic - the naming convention
 
@@ -96,10 +96,10 @@ document.addEventListener('DOMContentLoaded', function(){
 
   function drawPop(){
     var plot = SL.makePlot(document.getElementById('ch01_canvas'));
-    var bins = SL.histogram(population, 40, [15,95]);
+    var bins = SL.histogram(population, 40, [15,95.0]);
     var maxC = Math.max.apply(null, bins.map(function(b){return b[1];}));
-    plot.setDomain([15,95],[0,maxC*1.15]); plot.clear(); plot.axes('age','count');
-    plot.bars(bins.map(function(b){return [b[0],b[1]];}), SL.colors.border, 0.95);
+    plot.setDomain([15,95.0],[0,maxC*1.15]); plot.clear(); plot.axes('age','count');
+    plot.bars(bins.map(function(b){return b.slice(0,2);}), SL.colors.border, 0.95);
     var trueMean = SL.mean(population);
     plot.vline(trueMean, SL.colors.accent4);
     if(lastSample.length){
@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded', function(){
     var bins = SL.histogram(allMeans, 30, [lo,hi]);
     var maxC = Math.max.apply(null, bins.map(function(b){return b[1];}));
     plot.setDomain([lo,hi],[0,maxC*1.15]); plot.clear(); plot.axes('sample mean value','frequency');
-    plot.bars(bins.map(function(b){return [b[0],b[1]];}), SL.colors.accent, 0.95);
+    plot.bars(bins.map(function(b){return b.slice(0,2);}), SL.colors.accent, 0.95);
     plot.vline(SL.mean(population), SL.colors.accent4);
     document.getElementById('ch01_se').textContent = allMeans.length>1 ? SL.std(allMeans,1).toFixed(3) : '-';
   }
@@ -221,3 +221,7 @@ Reporting accuracy on the training data lets the model's summary statistic be co
 ## What's next
 
 Chapter 2 asks: given a sample, how do we *summarize* it numerically and visually - not just the mean, but spread and shape too, and why each of those summaries can mislead you if used alone (the classic case: two wildly different datasets can have the identical mean).
+
+## References
+
+[1] Kuusela, V. (2012). Laplace - a pioneer of statistical inference. *Journ@l électronique d'Histoire des Probabilités et de la Statistique / Electronic Journal for History of Probability and Statistics* 8 (December 2012). <https://www.jehps.net/decembre2012/Kuusela.pdf>

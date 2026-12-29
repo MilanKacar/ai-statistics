@@ -2,13 +2,13 @@
 
 ## The idea this chapter builds toward
 
-This chapter covers two related tools that recur constantly in modern statistics and AI: **Markov chains** (a simple, powerful way to model systems that evolve randomly over time, where the future depends only on the present state, not the full history) and **Monte Carlo methods** (using repeated random simulation to approximate quantities too hard to compute exactly). Combined, they form **MCMC (Markov Chain Monte Carlo)** - the computational technique that, as promised in Chapter 17, finally made Bayesian statistics practical for complex, real-world, many-parameter models.
+This chapter covers two related tools that recur constantly in modern statistics and AI: **Markov chains** (a simple, powerful way to model systems that evolve randomly over time, where the future depends only on the present state, not the full history) and **Monte Carlo methods** (using repeated random simulation to approximate quantities too hard to compute exactly). Combined, they form **MCMC (Markov Chain Monte Carlo)** - the computational technique that, as promised in Chapter 17, finally made Bayesian statistics practical for complex, real-world, many-parameter models [1].
 
 > **Intuition, in one breath:** A Markov chain says "where you go next depends only on where you are now, not on how you got here," and Monte Carlo says "if you can't compute it exactly, simulate it a lot and average." MCMC is these two ideas married: build a random walk that wanders in proportion to how probable each place should be, then just record where it went.
 
 ## Markov chains - "the future depends only on the present"
 
-A **Markov chain** describes a system that moves between a set of **states**, where the probability of moving to any next state depends *only* on the current state - not on the sequence of states that led there. This is called the **Markov property** (memorylessness, a cousin of the Exponential distribution's memoryless property from Chapter 6, but applied to discrete state sequences rather than continuous waiting times).
+A **Markov chain** describes a system that moves between a set of **states**, where the probability of moving to any next state depends *only* on the current state - not on the sequence of states that led there. This is called the **Markov property** (memorylessness, a cousin of the Exponential distribution's memoryless property from Chapter 6, but applied to discrete state sequences rather than continuous waiting times) [2].
 
 ### Worked example - a simple weather model
 
@@ -32,11 +32,11 @@ Gambler's ruin is a Markov chain with two absorbing states, and its ruin probabi
 
 ## Monte Carlo methods - approximating hard quantities by repeated random simulation
 
-You've actually already used Monte Carlo methods throughout this book without the formal name attached: every time you've simulated an experiment thousands of times in the companion code (Chapter 3's Monty Hall simulation, Chapter 9's estimator comparisons, Chapter 18's bootstrap and permutation tests) to approximate some probability or statistic you couldn't easily compute by exact formula, that was a **Monte Carlo method**: using repeated random sampling to numerically approximate a quantity that's hard or impossible to compute exactly in closed form.
+You've actually already used Monte Carlo methods throughout this book without the formal name attached: every time you've simulated an experiment thousands of times in the companion code (Chapter 3's Monty Hall simulation, Chapter 9's estimator comparisons, Chapter 18's bootstrap and permutation tests) to approximate some probability or statistic you couldn't easily compute by exact formula, that was a **Monte Carlo method**: using repeated random sampling to numerically approximate a quantity that's hard or impossible to compute exactly in closed form [3].
 
 ### The backstory - nuclear weapons research and a card game
 
-The name and modern formalization trace to **Stanislaw Ulam and John von Neumann**, working at Los Alamos National Laboratory in the late 1940s on nuclear weapon design, specifically needing to estimate how neutrons would scatter and multiply through fissile material - a problem with no clean closed-form solution, but one that could be approximated by simulating many random neutron paths and averaging the outcomes. Ulam reportedly got the core idea while recovering from an illness and playing solitaire, wondering about the probability of winning a given hand - realizing that rather than working out the combinatorics exactly (extremely hard for solitaire), he could simply *play out* many random simulated games and count how often he won. The method needed a public, unclassified code-name for the then-secret weapons project, and a colleague, Nicholas Metropolis, suggested "Monte Carlo" - a reference to the famous Monaco casino, where Ulam's uncle reportedly gambled, a fittingly playful name for a method fundamentally about exploiting randomness to get useful answers.
+The name and modern formalization trace to **Stanislaw Ulam and John von Neumann**, working at Los Alamos National Laboratory in the late 1940s on nuclear weapon design [4], specifically needing to estimate how neutrons would scatter and multiply through fissile material - a problem with no clean closed-form solution, but one that could be approximated by simulating many random neutron paths and averaging the outcomes. Ulam reportedly got the core idea while recovering from an illness and playing solitaire, wondering about the probability of winning a given hand - realizing that rather than working out the combinatorics exactly (extremely hard for solitaire), he could simply *play out* many random simulated games and count how often he won [4]. The method needed a public, unclassified code-name for the then-secret weapons project, and a colleague, Nicholas Metropolis, suggested "Monte Carlo" - a reference to the famous Monaco casino, where Ulam's uncle reportedly gambled [5], a fittingly playful name for a method fundamentally about exploiting randomness to get useful answers.
 
 ## MCMC - combining both ideas to sample from distributions you can't directly compute
 
@@ -44,7 +44,7 @@ Here's the exact problem MCMC solves, directly connecting back to Chapter 17: Ba
 
 ### The Metropolis-Hastings algorithm, sketched
 
-The classic recipe for constructing such a chain (named for the same Metropolis who suggested "Monte Carlo," plus Hastings' later 1970 generalization): at each step, propose a random small move from your current $\theta$ to a nearby candidate $\theta'$; compute the ratio of the (unnormalized) posterior at $\theta'$ versus at $\theta$ - crucially, this ratio's normalizing constants cancel out exactly, since they're the same constant at both points, which is precisely why you never need to know that constant; if the candidate $\theta'$ has higher (unnormalized) posterior probability, always accept the move; if lower, accept it anyway but only with a probability equal to that ratio (this key willingness to sometimes accept a "worse" move, rather than only ever climbing uphill, is exactly what prevents the chain from getting permanently stuck at a single peak and lets it properly explore the full shape of the posterior, including other nearby peaks). Over many iterations, this simple accept/reject rule provably constructs a chain whose stationary distribution is exactly your target posterior.
+The classic recipe for constructing such a chain (named for the same Metropolis who suggested "Monte Carlo," plus Hastings' later 1970 generalization) [6, 7]: at each step, propose a random small move from your current $\theta$ to a nearby candidate $\theta'$; compute the ratio of the (unnormalized) posterior at $\theta'$ versus at $\theta$ - crucially, this ratio's normalizing constants cancel out exactly, since they're the same constant at both points, which is precisely why you never need to know that constant; if the candidate $\theta'$ has higher (unnormalized) posterior probability, always accept the move; if lower, accept it anyway but only with a probability equal to that ratio (this key willingness to sometimes accept a "worse" move, rather than only ever climbing uphill, is exactly what prevents the chain from getting permanently stuck at a single peak and lets it properly explore the full shape of the posterior, including other nearby peaks). Over many iterations, this simple accept/reject rule provably constructs a chain whose stationary distribution is exactly your target posterior.
 
 Watch a Metropolis chain explore a two-hump density and see how the proposal width controls acceptance and mixing.
 
@@ -52,7 +52,7 @@ Watch a Metropolis chain explore a two-hump density and see how the proposal wid
 
 ## Why this matters for AI directly
 
-Modern **Bayesian deep learning**, probabilistic programming languages (like Stan, PyMC, or NumPyro), and Bayesian hyperparameter optimization all lean on MCMC or its faster modern approximations (variational inference, briefly mentioned in Chapter 17, trades some accuracy for dramatically more speed by turning the sampling problem into an optimization problem instead). More broadly, **Hidden Markov Models** - Markov chains where the true state is latent/unobserved (directly extending Chapter 23's latent-variable theme, with EM-style algorithms used to fit them) - underlie classical approaches to speech recognition, genetic sequence analysis, and part-of-speech tagging in early natural language processing, making this chapter's Markov chain vocabulary a genuine prerequisite for understanding how NLP was done before the deep-learning-dominated era that followed.
+Modern **Bayesian deep learning**, probabilistic programming languages (like Stan, PyMC, or NumPyro) [8], and Bayesian hyperparameter optimization all lean on MCMC or its faster modern approximations (variational inference, briefly mentioned in Chapter 17, trades some accuracy for dramatically more speed by turning the sampling problem into an optimization problem instead). More broadly, **Hidden Markov Models** - Markov chains where the true state is latent/unobserved (directly extending Chapter 23's latent-variable theme, with EM-style algorithms used to fit them) - underlie classical approaches to speech recognition, genetic sequence analysis, and part-of-speech tagging in early natural language processing [9], making this chapter's Markov chain vocabulary a genuine prerequisite for understanding how NLP was done before the deep-learning-dominated era that followed.
 
 ## Figures
 
@@ -76,10 +76,10 @@ python book/code/ch24_markov_chains_monte_carlo.py
 
 **In AI / machine learning:**
 
-- **Google's original PageRank algorithm**: modeling a web surfer randomly clicking links as a Markov chain, and finding its stationary distribution, is literally how PageRank ranked the early web.
-- **Reinforcement learning's entire mathematical foundation**: a Markov Decision Process (the formal object behind RL) is this chapter's Markov chain plus actions and rewards -- there is no modern RL theory without this chapter.
-- **Diffusion models' reverse sampling process**: generating an image with a diffusion model is literally a (deterministic or stochastic) Markov chain run backward, stepping from pure noise through a long sequence of latent states to a clean image, and the noise-injection-and-denoise iteration is a direct relative of this chapter's transition dynamics.
-- **Temperature/sampling in LLM token generation**: autoregressive text generation samples each next token conditioned only on the current context, which is a Markov-style process over token sequences; nucleus/top-k sampling are Monte Carlo draws from that conditional distribution, and MCMC-based decoding methods use the accept/reject logic from this chapter to enforce constraints.
+- **Google's original PageRank algorithm**: modeling a web surfer randomly clicking links as a Markov chain, and finding its stationary distribution, is literally how PageRank ranked the early web [10].
+- **Reinforcement learning's entire mathematical foundation**: a Markov Decision Process (the formal object behind RL) is this chapter's Markov chain plus actions and rewards [11] -- there is no modern RL theory without this chapter.
+- **Diffusion models' reverse sampling process**: generating an image with a diffusion model is literally a (deterministic or stochastic) Markov chain run backward, stepping from pure noise through a long sequence of latent states to a clean image, and the noise-injection-and-denoise iteration is a direct relative of this chapter's transition dynamics [12].
+- **Temperature/sampling in LLM token generation**: autoregressive text generation samples each next token conditioned only on the current context, which is a Markov-style process over token sequences; nucleus/top-k sampling are Monte Carlo draws from that conditional distribution [13], and MCMC-based decoding methods use the accept/reject logic from this chapter to enforce constraints.
 
 **In everyday, non-AI life:**
 
@@ -148,3 +148,31 @@ Metropolis-Hastings adds controlled downhill moves precisely so the chain's stat
 ## What's next
 
 Chapter 25 is the capstone synthesis chapter: it walks through where every single piece of probability and statistics you've learned across this entire book - MLE, cross-entropy, the Normal distribution, the bias-variance tradeoff, Bayesian priors, and more - shows up, by name and by mechanism, directly inside the design and training of neural networks.
+
+## References
+
+[1] Gelfand, A. E., Smith, A. F. M. (1990). Sampling-Based Approaches to Calculating Marginal Densities. *Journal of the American Statistical Association*, 85(410), 398-409. <https://doi.org/10.1080/01621459.1990.10476213>
+
+[2] Levin, D. A., Peres, Y. (2017). *Markov Chains and Mixing Times*, 2nd ed. (with contributions by E. L. Wilmer). American Mathematical Society. ISBN 978-1-4704-2962-1. <https://pages.uoregon.edu/dlevin/MARKOV/>
+
+[3] Metropolis, N., Ulam, S. (1949). The Monte Carlo Method. *Journal of the American Statistical Association*, 44(247), 335-341. <https://doi.org/10.1080/01621459.1949.10483310>
+
+[4] Eckhardt, R. (1987). Stan Ulam, John von Neumann, and the Monte Carlo Method. *Los Alamos Science*, 15 (Special Issue: Stanislaw Ulam 1909-1984), 131-141. <https://mcnp-green.lanl.gov/pdf_files/Article_1987_LAS_Eckhardt_131--141.pdf>
+
+[5] Metropolis, N. (1987). The Beginning of the Monte Carlo Method. *Los Alamos Science*, 15 (Special Issue: Stanislaw Ulam 1909-1984), 125-130. <https://mcnpx.lanl.gov/pdf_files/Article_1987_LAS_Metropolis_125--130.pdf>
+
+[6] Metropolis, N., Rosenbluth, A. W., Rosenbluth, M. N., Teller, A. H., Teller, E. (1953). Equation of State Calculations by Fast Computing Machines. *The Journal of Chemical Physics*, 21(6), 1087-1092. <https://doi.org/10.1063/1.1699114>
+
+[7] Hastings, W. K. (1970). Monte Carlo sampling methods using Markov chains and their applications. *Biometrika*, 57(1), 97-109. <https://doi.org/10.1093/biomet/57.1.97>
+
+[8] Carpenter, B., Gelman, A., Hoffman, M. D., Lee, D., Goodrich, B., Betancourt, M., et al. (2017). Stan: A Probabilistic Programming Language. *Journal of Statistical Software*, 76(1). <https://doi.org/10.18637/jss.v076.i01>
+
+[9] Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected applications in speech recognition. *Proceedings of the IEEE*, 77(2), 257-286. <https://doi.org/10.1109/5.18626>
+
+[10] Page, L., Brin, S., Motwani, R., Winograd, T. (1999). The PageRank Citation Ranking: Bringing Order to the Web. Technical Report 1999-66, Stanford InfoLab. <http://ilpubs.stanford.edu:8090/422/>
+
+[11] Sutton, R. S., Barto, A. G. (2018). *Reinforcement Learning: An Introduction*, 2nd ed. MIT Press. ISBN 978-0-262-03924-6. <http://incompleteideas.net/book/the-book-2nd.html>
+
+[12] Ho, J., Jain, A., Abbeel, P. (2020). Denoising Diffusion Probabilistic Models. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/2006.11239>
+
+[13] Holtzman, A., Buys, J., Du, L., Forbes, M., Choi, Y. (2020). The Curious Case of Neural Text Degeneration. *International Conference on Learning Representations (ICLR 2020)*. <https://arxiv.org/abs/1904.09751>

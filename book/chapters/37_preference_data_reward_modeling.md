@@ -16,7 +16,7 @@ This is why the entire RLHF pipeline (Chapter 30) collects comparisons, not scor
 
 ## The Bradley-Terry model (1952) - logistic regression in disguise
 
-Give each item $i$ a latent **quality score** $r_i$ (the thing we're trying to estimate). The Bradley-Terry model - invented by Ralph Bradley and Milton Terry in 1952 to rank chess players and sports teams from match results - says the probability that item $a$ beats item $b$ is
+Give each item $i$ a latent **quality score** $r_i$ (the thing we're trying to estimate). The Bradley-Terry model - introduced by Ralph Bradley and Milton Terry in 1952 as a model for the *method of paired comparisons* [1] - says the probability that item $a$ beats item $b$ is
 
 $$P(a \text{ beats } b) = \frac{e^{r_a}}{e^{r_a} + e^{r_b}} = \sigma(r_a - r_b),$$
 
@@ -55,7 +55,7 @@ and the person picks whichever item feels better, $U_a > U_b$. If the noise is G
 
 ## Elo ratings - the streaming version of Bradley-Terry
 
-You can't rerun an MLE over millions of comparisons every time a new one arrives. **Elo** (Arpad Elo, 1960s, originally for chess) is Bradley-Terry solved *online*, one comparison at a time. Keep a running rating $R_i$ for each item, convert to a 10-based scale $r_i = R_i \ln 10 / 400$, and after a comparison between $a$ and $b$, update
+You can't rerun an MLE over millions of comparisons every time a new one arrives. **Elo** (Arpad Elo, originally for rating chess players [2]) is Bradley-Terry solved *online*, one comparison at a time. Keep a running rating $R_i$ for each item, convert to a 10-based scale $r_i = R_i \ln 10 / 400$, and after a comparison between $a$ and $b$, update
 
 $$R_a \leftarrow R_a + K\,(S_a - \hat{P}_a), \qquad R_b \leftarrow R_b + K\,(S_b - \hat{P}_b),$$
 
@@ -139,11 +139,11 @@ Quality differences are estimated from a finite pile of comparisons, so each $\h
 
 ## Noise: annotator disagreement and label noise (Chapters 2 and 22)
 
-Real preference data is noisy in two distinct ways. First, individual annotators genuinely differ: some prefer terse answers, others prefer detail, so a "true quality" is partly a matter of the population you sampled. Second, annotator agreement is only moderate - research on heavy human-labeling tasks (e.g. the WebGPT/InstructGPT-era work, and the earlier "Learning to summarize from human feedback" paper) found inter-annotator agreement around 70% on many pairwise tasks, and roughly a third of comparison pairs get contradictory labels from different raters. That's **label noise**, the same phenomenon Chapter 22 studied in statistical learning theory as irreducible Bayes error - a floor on achievable accuracy. Chapter 2's outlier logic also applies: a few annotators clicking carelessly or with an odd agenda inject comparisons that no smooth quality model can explain. The consequence is that the best any reward model can do is match the *reducible* part of the signal; the disagreement is genuine variance, not a bug you can fit away.
+Real preference data is noisy in two distinct ways. First, individual annotators genuinely differ: some prefer terse answers, others prefer detail, so a "true quality" is partly a matter of the population you sampled. Second, annotator agreement is only moderate - published work on human-feedback data found agreement of roughly 73% to 77% on pairwise comparisons - InstructGPT reports training labelers agreeing with each other 72.6% of the time and held-out labelers 77.3% [3], and "Learning to summarize from human feedback" reports labelers agreeing with researchers 77% of the time and researchers with each other 73% [4] - which means that roughly one comparison pair in four gets a contradictory label from a different rater. That's **label noise**, the same phenomenon Chapter 22 studied in statistical learning theory as irreducible Bayes error - a floor on achievable accuracy. Chapter 2's outlier logic also applies: a few annotators clicking carelessly or with an odd agenda inject comparisons that no smooth quality model can explain. The consequence is that the best any reward model can do is match the *reducible* part of the signal; the disagreement is genuine variance, not a bug you can fit away.
 
 ## Overfitting the reward model - held-out accuracy and calibration (Chapters 16 and 25)
 
-A reward model is itself a learned predictor, and everything Chapter 16 said about overfitting applies. It's easy to fit the *training* comparisons and then fail on new ones, so the diagnostic that matters is **held-out preference accuracy**: how often does the model correctly predict a comparison it never saw? Even more important is **calibration** (Chapter 25): does $P(a \text{ beats } b) = 0.8$ actually happen 80% of the time? A reward model that's accurate but miscalibrated, or accurate on average but overconfident near the top, will be exploited by downstream optimization - Chapter 27's reward hacking is precisely the failure that follows from a reward model being "good on held-out data" yet still a fallible proxy. The practical mandate: report held-out accuracy, check calibration curves, and never trust an accuracy number measured on the same comparisons you trained on.
+A reward model is itself a learned predictor, and everything Chapter 16 said about overfitting applies. It's easy to fit the *training* comparisons and then fail on new ones, so the diagnostic that matters is **held-out preference accuracy**: how often does the model correctly predict a comparison it never saw? Even more important is **calibration** (Chapter 25): does $P(a \text{ beats } b) = 0.8$ actually happen 80% of the time? A reward model that's accurate but miscalibrated, or accurate on average but overconfident near the top, will be exploited by downstream optimization - Chapter 27's reward hacking is precisely the failure that follows from a reward model being "good on held-out data" yet still a fallible proxy; the over-optimization of a learned reward model against a fixed gold reward has been measured directly in [5]. The practical mandate: report held-out accuracy, check calibration curves, and never trust an accuracy number measured on the same comparisons you trained on.
 
 ## Ties and non-transitivity - when the model is simply wrong
 
@@ -226,16 +226,31 @@ Explain (a) why a strict Bradley-Terry model cannot represent a tie, and one sta
 
 **In AI / machine learning:**
 
-- **RLHF and instruction tuning**: InstructGPT, Claude, and essentially every aligned chat model start from a Bradley-Terry reward model (this chapter) fit to human comparisons - the reward model is the statistical heart of the entire pipeline (Chapter 30).
-- **Leaderboards and evaluations**: Elo and Bradley-Terry are how chatbots, models, and players get ranked online - LMSYS Chatbot Arena and similar human-preference arenas are this chapter's streaming Elo, run on millions of fresh pairwise votes.
+- **RLHF and instruction tuning**: InstructGPT [3], Claude, and essentially every aligned chat model start from a Bradley-Terry reward model (this chapter) fit to human comparisons [3, 6] - the reward model is the statistical heart of the entire pipeline (Chapter 30).
+- **Leaderboards and evaluations**: Elo and Bradley-Terry are how chatbots, models, and players get ranked online - LMSYS Chatbot Arena and similar human-preference arenas rank models from pairwise human votes - over 240,000 of them at the time of its paper [7] - which is this chapter's Bradley-Terry/Elo idea applied at scale.
 - **Annotator disagreement and label noise**: measuring inter-annotator agreement and modeling preference noise directly bounds the best accuracy any reward model (and any downstream policy) can achieve, exactly the irreducible-error floor of Chapter 22.
 - **Reward-model overfitting and reward hacking**: held-out preference accuracy and calibration are the diagnostics that tell you whether a reward model is safe to optimize against - the first line of defense against the winner's curse and Goodharting of Chapter 27.
 
 **In everyday, non-AI life:**
 
 - **Any "which is better?" poll** - taste-tests, A/B ad preference panels, ranking job candidates - is a preference-measurement problem, and its noise and disagreement structure look exactly like the annotator noise described here.
-- **Sports and tournament rankings**: Elo and Bradley-Terry literally came from ranking chess and sports teams, and the same "compare, don't score" logic explains why head-to-head results beat expert ratings.
+- **Sports and tournament rankings**: Elo was designed for rating chess players [2], Bradley-Terry is a model for paired comparisons [1] that applies equally to head-to-head match results, and the same "compare, don't score" logic explains why head-to-head results beat expert ratings.
 
 ## What's next
 
 You now have a reward model: a learned scalar that predicts human preference from a pile of noisy comparisons. Chapter 38 takes that reward model and asks the RLHF question - how do you actually *optimize a policy* against it without wrecking the policy, and how can you skip the reward model entirely? The surprising answer is that the KL-regularized reward-maximization objective has a closed-form optimum, which lets you turn preference data straight into a simple binary-classification loss on the language model itself: **Direct Preference Optimization (DPO).**
+## References
+
+[1] Bradley, R. A., Terry, M. E. (1952). Rank Analysis of Incomplete Block Designs: I. The Method of Paired Comparisons. *Biometrika*, 39(3/4), 324-345. <https://doi.org/10.1093/biomet/39.3-4.324>
+
+[2] Elo, A. E. (1978). *The Rating of Chess Players, Past and Present*. Arco Publishing, New York. ISBN 978-0-668-04721-0. <https://www.abebooks.com/9780668047210/Title-Rating-Chess-Players-Past-0668047216/plp>
+
+[3] Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C. L., Mishkin, P., et al. (2022). Training language models to follow instructions with human feedback. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. (Section 3.4 for labeler agreement.) <https://arxiv.org/abs/2203.02155>
+
+[4] Stiennon, N., Ouyang, L., Wu, J., Ziegler, D. M., Lowe, R., Voss, C., et al. (2020). Learning to summarize from human feedback. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. (Section 3.3 for labeler agreement.) <https://arxiv.org/abs/2009.01325>
+
+[5] Gao, L., Schulman, J., Hilton, J. (2022). Scaling Laws for Reward Model Overoptimization. *arXiv preprint arXiv:2210.10760*. <https://arxiv.org/abs/2210.10760>
+
+[6] Christiano, P., Leike, J., Brown, T. B., Martic, M., Legg, S., Amodei, D. (2017). Deep reinforcement learning from human preferences. *Advances in Neural Information Processing Systems 30 (NeurIPS 2017)*. (Section 2.2.3 fits the reward with the Bradley-Terry model.) <https://arxiv.org/abs/1706.03741>
+
+[7] Chiang, W.-L., Zheng, L., Sheng, Y., Angelopoulos, A. N., Li, T., Li, D., et al. (2024). Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference. *arXiv preprint arXiv:2403.04132*. <https://arxiv.org/abs/2403.04132>

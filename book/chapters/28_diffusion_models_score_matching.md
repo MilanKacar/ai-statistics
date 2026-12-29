@@ -2,13 +2,13 @@
 
 ## The idea this chapter builds toward
 
-For the entire book so far, statistics has been about *summarizing* and *predicting* data - estimate a mean (Chapter 9), fit a line (Chapter 14), classify a label (Chapter 25). This chapter is about something that sounds much harder and turns out to be the same machinery: **generating** new data. Stable Diffusion, DALL-E, Imagen, and the image and video generators behind them all rest on one deceptively simple statistical trick: take a real image, add noise to it step by step until it is pure static, then train a model to **undo** one tiny noising step at a time. If you can reliably answer "which way, statistically, is less noisy?", you can run that answer backward from pure static and walk into a realistic image. Every ingredient is already yours: Chapter 6's Normal distribution, Chapter 24's Markov chains and Monte Carlo, Chapter 10's MLE, and Chapter 14's regression.
+For the entire book so far, statistics has been about *summarizing* and *predicting* data - estimate a mean (Chapter 9), fit a line (Chapter 14), classify a label (Chapter 25). This chapter is about something that sounds much harder and turns out to be the same machinery: **generating** new data. Stable Diffusion, [1] DALL-E, [2] Imagen, [3] and the image and video generators behind them all rest on one deceptively simple statistical trick: take a real image, add noise to it step by step until it is pure static, then train a model to **undo** one tiny noising step at a time. If you can reliably answer "which way, statistically, is less noisy?", you can run that answer backward from pure static and walk into a realistic image. Every ingredient is already yours: Chapter 6's Normal distribution, Chapter 24's Markov chains and Monte Carlo, Chapter 10's MLE, and Chapter 14's regression.
 
 > **Intuition, in one breath:** Destroying data with noise is easy and fully known; the whole art is learning a small statistical model of how to go one step back, and applying that step over and over is how a generative model is born.
 
 ## Destroying data on purpose - the forward noising process
 
-Start with a real data point $x_0$ (say, a pixel value, or a whole image flattened to a vector). Define a sequence $x_1, x_2, \ldots, x_T$ by adding a little Gaussian noise at each step:
+Start with a real data point $x_0$ (say, a pixel value, or a whole image flattened to a vector). Define a sequence $x_1, x_2, \ldots, x_T$ by adding a little Gaussian noise at each step [4, 5]:
 
 $$x_t = \sqrt{1-\beta_t}\, x_{t-1} + \sqrt{\beta_t}\,\varepsilon_t, \qquad \varepsilon_t \sim \mathcal{N}(0, I)$$
 
@@ -45,7 +45,7 @@ The forward noising process is Brownian-like noise accumulating over time; these
 
 ## Running it backward - the reverse denoising process
 
-The generative dream: if we knew the reverse conditional $q(x_{t-1}\mid x_t)$, we could start from pure noise $x_T$ and sample $x_{T-1}, \ldots, x_0$, ending with a fresh realistic image. We don't know it - but we can *learn* an approximation $p_\theta(x_{t-1}\mid x_t)$. The 2020 DDPM paper (Ho, Jain, Abbeel) made a key empirical observation: for small $\beta_t$, the true reverse step is approximately Gaussian, so we only need to learn its **mean**, with a fixed variance. And here is the punchline - the optimal reverse mean depends on $x_t$ and on one unknown quantity: the **noise** $\varepsilon$ that was added. So instead of predicting the mean directly, train a network $\varepsilon_\theta(x_t, t)$ to predict the noise $\varepsilon$ that produced $x_t$. Prediction becomes **regression** in the most literal Chapter-14 sense: fit a function to a numeric target, minimizing squared error:
+The generative dream: if we knew the reverse conditional $q(x_{t-1}\mid x_t)$, we could start from pure noise $x_T$ and sample $x_{T-1}, \ldots, x_0$, ending with a fresh realistic image. We don't know it - but we can *learn* an approximation $p_\theta(x_{t-1}\mid x_t)$. Building on Sohl-Dickstein et al. [4], the 2020 DDPM paper (Ho, Jain, Abbeel) [5] relies on the fact that, for small $\beta_t$, the true reverse step is approximately Gaussian, so we only need to learn its **mean**, with a fixed variance. And here is the punchline - the optimal reverse mean depends on $x_t$ and on one unknown quantity: the **noise** $\varepsilon$ that was added. So instead of predicting the mean directly, train a network $\varepsilon_\theta(x_t, t)$ to predict the noise $\varepsilon$ that produced $x_t$. Prediction becomes **regression** in the most literal Chapter-14 sense: fit a function to a numeric target, minimizing squared error:
 
 $$\mathcal{L} = \mathbb{E}_{t,\,x_0,\,\varepsilon}\Big[\,\|\,\varepsilon - \varepsilon_\theta(\sqrt{\bar\alpha_t}\,x_0 + \sqrt{1-\bar\alpha_t}\,\varepsilon,\ t)\,\|^2\,\Big]$$
 
@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ## How this falls out of an ELBO
 
-Faithful derivations (DDPM's original) arrive here through a variational bound - the **ELBO**, evidence lower bound, the same object behind VAEs in Chapter 23. Since directly maximizing the data likelihood $\log p_\theta(x_0)$ is intractable, we lower-bound it and maximize the bound instead, cross-entropy-style (Chapter 21). When you grind through the Gaussian algebra, the bound's dominant term collapses to precisely the squared-error noise-prediction loss above. That is *why* "predict the noise" is the right objective rather than an arbitrary choice: it is the parameterization that makes the intractable likelihood bound both calculable and numerically gentle.
+Faithful derivations (DDPM's original) [5] arrive here through a variational bound - the **ELBO**, evidence lower bound, the same object behind VAEs in Chapter 23. Since directly maximizing the data likelihood $\log p_\theta(x_0)$ is intractable, we lower-bound it and maximize the bound instead, cross-entropy-style (Chapter 21). When you grind through the Gaussian algebra, the bound's dominant term collapses to precisely the squared-error noise-prediction loss above. That is *why* "predict the noise" is the right objective rather than an arbitrary choice: it is the parameterization that makes the intractable likelihood bound both calculable and numerically gentle.
 
 ## Score matching - the same idea seen from calculus
 
@@ -154,15 +154,15 @@ $$x \leftarrow x + \tfrac{\eta}{2}\,\nabla_x \log p(x) + \sqrt{\eta}\,\varepsilo
 
 which drifts $x$ uphill toward high-density regions while injecting noise to explore rather than collapse to a single peak - a stochastic version of gradient ascent on density.
 
-The Trento/1999 insight (Hyvärinen) was that you can fit $s_\theta(x) \approx \nabla_x \log p(x)$ *without ever knowing $p(x)$*, via score matching. And it turns out the noise-prediction network is secretly a score network: for the Gaussian convention above, $s_\theta(x_t) \approx -\varepsilon_\theta(x_t,t)/\sqrt{1-\bar\alpha_t}$. So "predict the noise" and "estimate the score" are the *same function*, viewed two ways. That equivalence is what links denoising diffusion to the older Langevin/score-based generative literature.
+Hyvärinen's 2005 insight [6] was that you can fit $s_\theta(x) \approx \nabla_x \log p(x)$ *without ever knowing $p(x)$*, via score matching. And it turns out the noise-prediction network is secretly a score network: for the Gaussian convention above, $s_\theta(x_t) \approx -\varepsilon_\theta(x_t,t)/\sqrt{1-\bar\alpha_t}$. So "predict the noise" and "estimate the score" are the *same function*, viewed two ways. That equivalence is what links denoising diffusion to the older Langevin/score-based generative literature [7, 8, 9].
 
 ## The variance schedule, intuitively
 
-The sequence $\{\beta_t\}$ decides how the model spends its capacity. Early steps (small $t$) remove fine texture; late steps remove global structure. A **linear** schedule races to noise too fast - little time is spent on the perceptually important coarse scales. The **cosine schedule** (Nichol & Dhariwal, 2021) smooths the transition so noise accumulates more gently, keeping $\bar\alpha_t$ from collapsing early, which measurably improves sample quality. Too-fast noising also makes the reverse step's Gaussian approximation poor (large jumps are less reversible), so the schedule is a genuine statistical modeling choice, not a cosmetic knob.
+The sequence $\{\beta_t\}$ decides how the model spends its capacity. Early steps (small $t$) remove fine texture; late steps remove global structure. A **linear** schedule races to noise too fast - little time is spent on the perceptually important coarse scales. The **cosine schedule** (Nichol & Dhariwal, 2021) [10] smooths the transition so noise accumulates more gently, keeping $\bar\alpha_t$ from collapsing early, which measurably improves sample quality. Too-fast noising also makes the reverse step's Gaussian approximation poor (large jumps are less reversible), so the schedule is a genuine statistical modeling choice, not a cosmetic knob.
 
 ## Classifier-free guidance - steer by comparing two predictions
 
-Modern text-to-image systems don't sample $p_\theta(x_t \mid \text{text})$ directly; they extrapolate between conditional and unconditional scores:
+Modern text-to-image systems don't sample $p_\theta(x_t \mid \text{text})$ directly; they extrapolate between conditional and unconditional scores [11]:
 
 $$\hat\varepsilon = \varepsilon_\theta(x_t, \varnothing) + w\big(\varepsilon_\theta(x_t, c) - \varepsilon_\theta(x_t, \varnothing)\big)$$
 
@@ -236,8 +236,8 @@ A single large jump maps *every* $x_0$ to nearly the same noise, so the reverse 
 
 - **Stable Diffusion, DALL-E, Imagen, Midjourney, and modern video generators** are all denoising diffusion models with text conditioning - the noise-prediction regression and classifier-free guidance this chapter describes are literally their training and sampling loop.
 - **The predict-the-noise loss is everywhere** in generative AI now, with the same MSE-vs-likelihood identity from Chapters 10/25 reused at billion-parameter scale on billions of images.
-- **Score-based and flow-matching models** (including the rectified-flow / flow-matching objective behind several 2024-2026 frontier image and video models) are direct descendants of the score view: instead of estimating $\nabla_x\log p$ at a fixed noise level, they learn a velocity field transporting noise to data, but the statistical scaffolding is identical.
-- **Diffusion policy in robotics and diffusion-based planners** reuse this exact framework for generating action sequences, showing that "generate by denoising" generalizes far beyond images.
+- **Score-based and flow-matching models** (including the flow-matching [12] and rectified-flow [13] objectives, used for example in Stable Diffusion 3 [14]) are direct descendants of the score view: instead of estimating $\nabla_x\log p$ at a fixed noise level, they learn a velocity field transporting noise to data, but the statistical scaffolding is identical.
+- **Diffusion policy in robotics and diffusion-based planners** [15] reuse this exact framework for generating action sequences, showing that "generate by denoising" generalizes far beyond images.
 
 **In everyday, non-AI life:**
 
@@ -247,3 +247,35 @@ A single large jump maps *every* $x_0$ to nearly the same noise, so the reverse 
 ## What's next
 
 Chapter 29 turns to the other dominant generative architecture of the modern era: the **transformer**. Where diffusion generates by reversing noise, transformers generate token by token using **attention** - and the surprising punchline is that attention itself is a soft, data-dependent weighted average that you can compute by hand, a topic we pick up next.
+
+## References
+
+[1] Rombach, R., Blattmann, A., Lorenz, D., Esser, P., Ommer, B. (2022). High-Resolution Image Synthesis with Latent Diffusion Models. *IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR 2022)*. <https://arxiv.org/abs/2112.10752>
+
+[2] Ramesh, A., Dhariwal, P., Nichol, A., Chu, C., Chen, M. (2022). Hierarchical Text-Conditional Image Generation with CLIP Latents. *arXiv preprint*. <https://arxiv.org/abs/2204.06125>
+
+[3] Saharia, C., Chan, W., Saxena, S., Li, L., Whang, J., Denton, E., et al. (2022). Photorealistic Text-to-Image Diffusion Models with Deep Language Understanding. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. <https://arxiv.org/abs/2205.11487>
+
+[4] Sohl-Dickstein, J., Weiss, E. A., Maheswaranathan, N., Ganguli, S. (2015). Deep Unsupervised Learning using Nonequilibrium Thermodynamics. *Proceedings of the 32nd International Conference on Machine Learning (ICML 2015)*. <https://arxiv.org/abs/1503.03585>
+
+[5] Ho, J., Jain, A., Abbeel, P. (2020). Denoising Diffusion Probabilistic Models. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/2006.11239>
+
+[6] Hyvärinen, A. (2005). Estimation of Non-Normalized Statistical Models by Score Matching. *Journal of Machine Learning Research*, 6(24), 695-709. <https://jmlr.org/papers/v6/hyvarinen05a.html>
+
+[7] Vincent, P. (2011). A Connection Between Score Matching and Denoising Autoencoders. *Neural Computation*, 23(7), 1661-1674. <https://doi.org/10.1162/NECO_a_00142>
+
+[8] Song, Y., Ermon, S. (2019). Generative Modeling by Estimating Gradients of the Data Distribution. *Advances in Neural Information Processing Systems 32 (NeurIPS 2019)*. <https://arxiv.org/abs/1907.05600>
+
+[9] Song, Y., Sohl-Dickstein, J., Kingma, D. P., Kumar, A., Ermon, S., Poole, B. (2021). Score-Based Generative Modeling through Stochastic Differential Equations. *International Conference on Learning Representations (ICLR 2021)*. <https://arxiv.org/abs/2011.13456>
+
+[10] Nichol, A., Dhariwal, P. (2021). Improved Denoising Diffusion Probabilistic Models. *Proceedings of the 38th International Conference on Machine Learning (ICML 2021)*. <https://arxiv.org/abs/2102.09672>
+
+[11] Ho, J., Salimans, T. (2022). Classifier-Free Diffusion Guidance. *arXiv preprint*. <https://arxiv.org/abs/2207.12598>
+
+[12] Lipman, Y., Chen, R. T. Q., Ben-Hamu, H., Nickel, M., Le, M. (2023). Flow Matching for Generative Modeling. *International Conference on Learning Representations (ICLR 2023)*. <https://arxiv.org/abs/2210.02747>
+
+[13] Liu, X., Gong, C., Liu, Q. (2023). Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow. *International Conference on Learning Representations (ICLR 2023)*. <https://arxiv.org/abs/2209.03003>
+
+[14] Esser, P., Kulal, S., Blattmann, A., Entezari, R., Muller, J., Saini, H., et al. (2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis. *Proceedings of the 41st International Conference on Machine Learning (ICML 2024)*. <https://arxiv.org/abs/2403.03206>
+
+[15] Chi, C., Xu, Z., Feng, S., Cousineau, E., Du, Y., Burchfiel, B., et al. (2023). Diffusion Policy: Visuomotor Policy Learning via Action Diffusion. *Robotics: Science and Systems (RSS 2023)*. <https://arxiv.org/abs/2303.04137>

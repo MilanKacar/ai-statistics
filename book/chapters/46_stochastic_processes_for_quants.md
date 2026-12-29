@@ -10,7 +10,7 @@ We deliberately avoid measure theory. Every claim below is either derived with e
 
 ## The Poisson process: counting random arrivals
 
-A **Poisson process** with rate $\lambda$ counts events that arrive independently and at a constant average speed. Let $N(t)$ be the number of arrivals in $[0,t]$. It is defined by three properties: $N(0)=0$, **independent increments** (counts in disjoint time windows are independent), and $N(t)-N(s)\sim\text{Poisson}(\lambda(t-s))$. The distribution of the count follows from Chapter 5's Poisson formula:
+A **Poisson process** with rate $\lambda$ counts events that arrive independently and at a constant average speed. Let $N(t)$ be the number of arrivals in $[0,t]$. It is defined by three properties: $N(0)=0$, **independent increments** (counts in disjoint time windows are independent), and $N(t)-N(s)\sim\text{Poisson}(\lambda(t-s))$ [1, 2]. The distribution of the count follows from Chapter 5's Poisson formula:
 
 $$P\big(N(t)=k\big) = e^{-\lambda t}\,\frac{(\lambda t)^k}{k!}, \qquad \mathbb{E}[N(t)] = \operatorname{Var}\big(N(t)\big) = \lambda t.$$
 
@@ -26,8 +26,8 @@ The same process can be described the other way round, by **waiting times**. The
 
 Two operations show up constantly in interview problems:
 
-- **Thinning.** Keep each arrival independently with probability $p$. The kept arrivals form a Poisson process of rate $p\lambda$, the discarded ones form an independent Poisson process of rate $(1-p)\lambda$. The independence is the surprising part.
-- **Merging (superposition).** Add two independent Poisson processes with rates $\lambda_1,\lambda_2$. The result is Poisson with rate $\lambda_1+\lambda_2$, and any given arrival came from stream 1 with probability $\frac{\lambda_1}{\lambda_1+\lambda_2}$, independently of everything else. This is a "race of exponentials":
+- **Thinning.** Keep each arrival independently with probability $p$. The kept arrivals form a Poisson process of rate $p\lambda$, the discarded ones form an independent Poisson process of rate $(1-p)\lambda$. The independence is the surprising part [1].
+- **Merging (superposition).** Add two independent Poisson processes with rates $\lambda_1,\lambda_2$. The result is Poisson with rate $\lambda_1+\lambda_2$, and any given arrival came from stream 1 with probability $\frac{\lambda_1}{\lambda_1+\lambda_2}$, independently of everything else [1]. This is a "race of exponentials":
 
 $$P(T_1<T_2) = \int_0^\infty \lambda_1 e^{-\lambda_1 s}\,e^{-\lambda_2 s}\,ds = \frac{\lambda_1}{\lambda_1+\lambda_2}, \qquad \min(T_1,T_2)\sim\text{Exp}(\lambda_1+\lambda_2).$$
 
@@ -57,7 +57,7 @@ Take a simple random walk with steps $\pm1$ (Chapter 24's walk, and the lab abov
 
 $$W_t \approx \sqrt{\Delta t}\sum_{i=1}^{n}\xi_i, \qquad \operatorname{Var}(W_t) = \Delta t\cdot n = t, \qquad W_t\xrightarrow{\;d\;}N(0,t),$$
 
-where the $\xi_i$ are independent fair $\pm1$ signs and the last step is the Central Limit Theorem of Chapter 8. The limit is **standard Brownian motion** $W_t$, characterized by $W_0=0$, independent increments, $W_t-W_s\sim N(0,t-s)$ and continuous paths.
+where the $\xi_i$ are independent fair $\pm1$ signs and the last step is the Central Limit Theorem of Chapter 8. The limit is **standard Brownian motion** $W_t$, characterized by $W_0=0$, independent increments, $W_t-W_s\sim N(0,t-s)$ and continuous paths (Chapter 3 of [3]).
 
 **Reading it piece by piece:**
 - **$\sqrt{\Delta t}$** - the step size; it must scale like the square root of time, otherwise the variance would explode or vanish.
@@ -69,7 +69,7 @@ where the $\xi_i$ are independent fair $\pm1$ signs and the last step is the Cen
 
 ### Quadratic variation - the fact that makes stochastic calculus different
 
-Ordinary smooth curves satisfy $(dx)^2\approx 0$ because $dx\sim dt$. Brownian motion does not: its increments are of size $\sqrt{dt}$, so $(dW)^2\sim dt$ is **not negligible**. Over $[0,T]$ with $n$ steps,
+Ordinary smooth curves satisfy $(dx)^2\approx 0$ because $dx\sim dt$. Brownian motion does not: its increments are of size $\sqrt{dt}$, so $(dW)^2\sim dt$ is **not negligible** [3]. Over $[0,T]$ with $n$ steps,
 
 $$\sum_{i=1}^{n}\big(W_{t_i}-W_{t_{i-1}}\big)^2 \;\longrightarrow\; T, \qquad\text{while}\qquad \sum_{i=1}^{n}\big|W_{t_i}-W_{t_{i-1}}\big|\;\longrightarrow\;\infty.$$
 
@@ -78,11 +78,11 @@ $$\sum_{i=1}^{n}\big(W_{t_i}-W_{t_{i-1}}\big)^2 \;\longrightarrow\; T, \qquad\te
 - **The absolute sum** - the total variation, which diverges like $\sqrt{n}$, meaning a Brownian path is continuous but infinitely wiggly and nowhere differentiable.
 - **Consequence** - second-order terms in a Taylor expansion no longer vanish, which is exactly where Ito's lemma comes from.
 
-For our $\pm\sqrt{\Delta t}$ walk with $n=1000$ steps over $T=1$, every step squares to exactly $0.001$, so the sum is exactly $1$ on every single path (the script prints std $0.0000$), while the total variation is $1000\times\sqrt{0.001}=\sqrt{1000}=31.62$ and keeps growing with $n$. Another useful property is the **reflection principle**: $P\big(\max_{s\le t}W_s>a\big)=2P(W_t>a)$. For $a=1,t=1$ this is $2\times0.1587=0.3173$, and the discretized walk gives $0.3119$ (slightly lower because a discrete walk can step over the barrier unobserved).
+For our $\pm\sqrt{\Delta t}$ walk with $n=1000$ steps over $T=1$, every step squares to exactly $0.001$, so the sum is exactly $1$ on every single path (the script prints std $0.0000$), while the total variation is $1000\times\sqrt{0.001}=\sqrt{1000}=31.62$ and keeps growing with $n$. Another useful property is the **reflection principle** [3]: $P\big(\max_{s\le t}W_s>a\big)=2P(W_t>a)$. For $a=1,t=1$ this is $2\times0.1587=0.3173$, and the discretized walk gives $0.3119$ (slightly lower because a discrete walk can step over the barrier unobserved).
 
 ## Geometric Brownian motion and lognormal prices
 
-Prices cannot go negative and move in percentages, so quants model returns, not price changes. **Geometric Brownian motion** (GBM) says the relative change over a tiny window is a drift plus noise:
+Prices cannot go negative and move in percentages, so quants model returns, not price changes. **Geometric Brownian motion** (GBM), the model underlying Black-Scholes [4], says the relative change over a tiny window is a drift plus noise:
 
 $$dS_t = \mu S_t\,dt + \sigma S_t\,dW_t.$$
 
@@ -94,7 +94,7 @@ $$dS_t = \mu S_t\,dt + \sigma S_t\,dW_t.$$
 
 ### Ito's lemma, with no measure theory
 
-To solve the equation we need the chain rule for a function of $S_t$. Taylor-expand $f(S+dS)$ to second order and substitute the one rule from the previous section, $(dW)^2=dt$ (the other products, $dt\,dW$ and $(dt)^2$, are of smaller order and vanish). Ito's lemma for $f(S_t)$ then reads
+To solve the equation we need the chain rule for a function of $S_t$. Taylor-expand $f(S+dS)$ to second order and substitute the one rule from the previous section, $(dW)^2=dt$ (the other products, $dt\,dW$ and $(dt)^2$, are of smaller order and vanish). Ito's lemma [3, 5] for $f(S_t)$ then reads
 
 $$df = f'(S)\,dS + \tfrac12 f''(S)\,(dS)^2 = \Big(\mu S f' + \tfrac12\sigma^2S^2 f''\Big)dt + \sigma S f'\,dW_t.$$
 
@@ -124,7 +124,7 @@ A million-path simulation returns mean $108.34$, median $106.18$, variance $478.
 
 ## Martingales: the mathematics of a fair game
 
-A process $M_t$ is a **martingale** if, given everything known up to time $s$, the expected future value equals the current value:
+A process $M_t$ is a **martingale** [6] if, given everything known up to time $s$, the expected future value equals the current value:
 
 $$\mathbb{E}\big[M_t\mid\mathcal F_s\big]=M_s\quad\text{for all }t\ge s,\qquad\text{so in particular}\quad \mathbb E[M_t]=M_0.$$
 
@@ -137,7 +137,7 @@ Examples: a fair-coin random walk $S_n$; Brownian motion $W_t$; $W_t^2-t$ (becau
 
 ### Optional stopping - turning a martingale into a calculator
 
-If $\tau$ is a **stopping time** (a rule that decides whether to stop using only information available so far, such as "stop when wealth first hits 0 or $N$") and the stopped process is well behaved (bounded, or $\tau$ has finite expectation with bounded steps), then
+If $\tau$ is a **stopping time** (a rule that decides whether to stop using only information available so far, such as "stop when wealth first hits 0 or $N$"; see [6] for the theorem and its conditions) and the stopped process is well behaved (bounded, or $\tau$ has finite expectation with bounded steps), then
 
 $$\mathbb E[M_\tau]=\mathbb E[M_0].$$
 
@@ -150,7 +150,7 @@ $$\mathbb E[M_\tau]=\mathbb E[M_0].$$
 
 You start with $\$3$, bet $\$1$ on fair coin flips, and stop at $\$0$ or $\$10$. The wealth $S_n$ is a martingale and $\tau$ is bounded in practice by the two barriers, so $\mathbb E[S_\tau]=S_0=3$. Writing $P_{\text{win}}$ for the chance of reaching 10: $10\,P_{\text{win}}+0\,(1-P_{\text{win}})=3$, so $P_{\text{win}}=0.3$. No recursion needed.
 
-For the **expected duration**, use the martingale $S_n^2-n$: $\mathbb E[S_\tau^2]-\mathbb E[\tau]=S_0^2=9$. Since $\mathbb E[S_\tau^2]=100\times0.3=30$, we get $\mathbb E[\tau]=30-9=21$, which matches the general formula $i(N-i)=3\times7=21$ (simulation: $20.84$).
+For the **expected duration**, use the martingale $S_n^2-n$: $\mathbb E[S_\tau^2]-\mathbb E[\tau]=S_0^2=9$. Since $\mathbb E[S_\tau^2]=100\times0.3=30$, we get $\mathbb E[\tau]=30-9=21$, which matches the general formula $i(N-i)=3\times7=21$ [7] (simulation: $20.84$).
 
 For an **unfair game** with $p=0.48$, $q=0.52$ the wealth is no longer a martingale but $M_n=(q/p)^{S_n}$ is. With $r=q/p=1.0833$, optional stopping gives $r^3=P_{\text{win}}\,r^{10}+(1-P_{\text{win}})\cdot1$, hence
 
@@ -162,7 +162,7 @@ A tiny 2% disadvantage cuts the winning chance from $30\%$ to $22\%$ (simulation
 
 ## Risk-neutral pricing on a binomial tree
 
-Here is the idea that earns quants their salaries: **the price of a derivative is the discounted expectation of its payoff under a special probability measure in which discounted prices are martingales** - and that measure is generally not the real-world one.
+Here is the idea that earns quants their salaries: **the price of a derivative is the discounted expectation of its payoff under a special probability measure in which discounted prices are martingales** [8, 9] - and that measure is generally not the real-world one.
 
 Consider one period. A stock at $S_0=100$ goes to $110$ ($u=1.10$) or $90$ ($d=0.90$), cash grows by $r=5\%$, and a call with strike $100$ pays $10$ or $0$. Instead of guessing probabilities, **replicate** the option: hold $\Delta$ shares and borrow $L$ so that the portfolio matches the payoff in both states:
 
@@ -180,7 +180,7 @@ $$\begin{aligned}q&=\frac{(1+r)-d}{u-d}=\frac{1.05-0.90}{0.20}=0.75,\\[4pt] C_0&
 
 ### The limit: Black-Scholes
 
-Chop one year into $n$ periods with $u=e^{\sigma\sqrt{\Delta t}}$, $d=1/u$ and $q=\frac{e^{r\Delta t}-d}{u-d}$ (the Cox-Ross-Rubinstein tree). The log-price is then a random walk with variance $\sigma^2$ per year, which by the Brownian scaling above converges to GBM with drift $r$ under the risk-neutral measure. The tree price converges to the Black-Scholes formula; for $S_0=K=100$, $r=5\%$, $\sigma=20\%$, $T=1$ the exact value is $10.4506$ and the script prints
+Chop one year into $n$ periods with $u=e^{\sigma\sqrt{\Delta t}}$, $d=1/u$ and $q=\frac{e^{r\Delta t}-d}{u-d}$ (the Cox-Ross-Rubinstein tree [10]). The log-price is then a random walk with variance $\sigma^2$ per year, which by the Brownian scaling above converges to GBM with drift $r$ under the risk-neutral measure. The tree price converges to the Black-Scholes formula [4, 10]; for $S_0=K=100$, $r=5\%$, $\sigma=20\%$, $T=1$ the exact value is $10.4506$ and the script prints
 
 | $n$ | 1 | 10 | 100 | 1000 |
 |---|---|---|---|---|
@@ -190,7 +190,7 @@ so the binomial tree is a discretization of the very process of the previous sec
 
 ## Connection to diffusion models (Chapter 28)
 
-The forward noising process of a diffusion model is a discretized stochastic differential equation. With $\alpha_t=1-\beta_t$ the step is $x_t=\sqrt{1-\beta_t}\,x_{t-1}+\sqrt{\beta_t}\,\varepsilon$, which in continuous time becomes the **variance-preserving SDE**
+The forward noising process of a diffusion model is a discretized stochastic differential equation. With $\alpha_t=1-\beta_t$ the step is $x_t=\sqrt{1-\beta_t}\,x_{t-1}+\sqrt{\beta_t}\,\varepsilon$, which in continuous time becomes the **variance-preserving SDE** [11]
 
 $$dx_t=-\tfrac12\beta(t)\,x_t\,dt+\sqrt{\beta(t)}\,dW_t.$$
 
@@ -199,7 +199,7 @@ $$dx_t=-\tfrac12\beta(t)\,x_t\,dt+\sqrt{\beta(t)}\,dW_t.$$
 - **$\sqrt{\beta(t)}\,dW_t$** - Brownian noise injected at an intensity set by the schedule.
 - **Variance preserving** - the shrinkage and the noise are balanced so a unit-variance input stays at unit variance; this is the same bookkeeping as the $-\tfrac12\sigma^2$ in Ito's lemma.
 
-With the linear schedule of Chapter 28 ($\beta$ from $10^{-4}$ to $0.02$ over $1000$ steps) the script finds $\bar\alpha_{1000}=4.0\times10^{-5}$, and data centred at $5$ with standard deviation $0.1$ becomes $N(0.04,1.00)$, essentially pure Gaussian noise. Generation runs the SDE backwards in time, using the learned score as the missing drift term, and Brownian scaling is why the noise std at the end is $\sqrt{1-\bar\alpha}\approx1$.
+With the linear schedule of Chapter 28 ($\beta$ from $10^{-4}$ to $0.02$ over $1000$ steps, as in [12]) the script finds $\bar\alpha_{1000}=4.0\times10^{-5}$, and data centred at $5$ with standard deviation $0.1$ becomes $N(0.04,1.00)$, essentially pure Gaussian noise. Generation runs the SDE backwards in time, using the learned score as the missing drift term [11], and Brownian scaling is why the noise std at the end is $\sqrt{1-\bar\alpha}\approx1$.
 
 ## Figures
 
@@ -218,9 +218,9 @@ python book/code/ch46_stochastic_processes_for_quants.py
 **In AI / machine learning:**
 
 - **Diffusion and score-based models**: training and sampling are the forward and reverse-time SDE of this chapter; the Brownian increment and the Ito correction are literally the mathematics (Chapter 28).
-- **SGD as a diffusion**: with small learning rates, minibatch noise makes the parameter trajectory a Brownian-driven process, which is why the learning rate controls the noise "temperature" (Chapters 22 and 35).
-- **Martingale arguments in learning theory**: concentration bounds such as Azuma-Hoeffding and online-learning regret analyses are martingale results.
-- **Event modelling**: Poisson and Hawkes processes model arrivals of requests, clicks and trades, and underlie queueing for serving large models.
+- **SGD as a diffusion**: with small learning rates, minibatch noise makes the parameter trajectory a Brownian-driven process [13], which is why the learning rate controls the noise "temperature" (Chapters 22 and 35).
+- **Martingale arguments in learning theory**: concentration bounds such as Azuma-Hoeffding [14, 15] and online-learning regret analyses are martingale results.
+- **Event modelling**: Poisson and Hawkes [16] processes model arrivals of requests, clicks and trades, and underlie queueing for serving large models.
 
 **In everyday, non-AI life:**
 
@@ -269,3 +269,37 @@ $W_t$ is a martingale, so $\mathbb E[W_\tau]=0$: $3p-2(1-p)=0$, which gives $p=\
 ## What's next
 
 Chapter 47 steps back from models to method: the twelve recurring techniques (symmetry, linearity, conditioning, martingales and more) that solve most quant-interview and research probability problems, each with a short worked example and pointers into the Probability Problem Bank.
+
+## References
+
+[1] Kingman, J. F. C. (1993). *Poisson Processes*. Oxford Studies in Probability 3. Oxford University Press (Clarendon Press). <https://openlibrary.org/works/OL4298027W>
+
+[2] Grimmett, G. R., Stirzaker, D. R. (2020). *Probability and Random Processes*, 4th ed. Oxford University Press. <https://openlibrary.org/works/OL25253617W>
+
+[3] Shreve, S. E. (2004). *Stochastic Calculus for Finance II: Continuous-Time Models*. Springer Finance. Springer. <https://openlibrary.org/works/OL20783587W>
+
+[4] Black, F., Scholes, M. (1973). The Pricing of Options and Corporate Liabilities. *Journal of Political Economy*, 81(3), 637-654. <https://doi.org/10.1086/260062>
+
+[5] Itô, K. (1951). On a formula concerning stochastic differentials. *Nagoya Mathematical Journal*, 3, 55-65. <https://doi.org/10.1017/S0027763000012216>
+
+[6] Williams, D. (1991). *Probability with Martingales*. Cambridge University Press. <https://openlibrary.org/works/OL6803554W>
+
+[7] Feller, W. (1968). *An Introduction to Probability Theory and Its Applications, Volume 1*, 3rd ed. John Wiley & Sons. <https://openlibrary.org/works/OL29246736W>
+
+[8] Harrison, J. M., Kreps, D. M. (1979). Martingales and arbitrage in multiperiod securities markets. *Journal of Economic Theory*, 20(3), 381-408. <https://doi.org/10.1016/0022-0531(79)90043-7>
+
+[9] Shreve, S. E. (2004). *Stochastic Calculus for Finance I: The Binomial Asset Pricing Model*. Springer Finance. Springer. <https://openlibrary.org/works/OL6037042W>
+
+[10] Cox, J. C., Ross, S. A., Rubinstein, M. (1979). Option pricing: A simplified approach. *Journal of Financial Economics*, 7(3), 229-263. <https://doi.org/10.1016/0304-405X(79)90015-1>
+
+[11] Song, Y., Sohl-Dickstein, J., Kingma, D. P., Kumar, A., Ermon, S., Poole, B. (2021). Score-Based Generative Modeling through Stochastic Differential Equations. *International Conference on Learning Representations (ICLR 2021)*. <https://arxiv.org/abs/2011.13456>
+
+[12] Ho, J., Jain, A., Abbeel, P. (2020). Denoising Diffusion Probabilistic Models. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*. <https://arxiv.org/abs/2006.11239>
+
+[13] Mandt, S., Hoffman, M. D., Blei, D. M. (2017). Stochastic Gradient Descent as Approximate Bayesian Inference. *Journal of Machine Learning Research*, 18(134), 1-35. <https://arxiv.org/abs/1704.04289>
+
+[14] Azuma, K. (1967). Weighted sums of certain dependent random variables. *Tohoku Mathematical Journal*, 19(3), 357-367. <https://doi.org/10.2748/tmj/1178243286>
+
+[15] Hoeffding, W. (1963). Probability inequalities for sums of bounded random variables. *Journal of the American Statistical Association*, 58(301), 13-30. <https://doi.org/10.1080/01621459.1963.10500830>
+
+[16] Hawkes, A. G. (1971). Spectra of some self-exciting and mutually exciting point processes. *Biometrika*, 58(1), 83-90. <https://doi.org/10.1093/biomet/58.1.83>

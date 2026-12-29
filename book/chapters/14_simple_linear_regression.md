@@ -16,7 +16,7 @@ $$y = \beta_0 + \beta_1 x + \varepsilon$$
 
 ## Deriving the "best" line from scratch - the thought process, not just the formula
 
-Here's the question Gauss and Legendre (early 1800s, the same least-squares story from Chapter 6) were actually solving: given a scatter of $(x_i, y_i)$ points that clearly don't lie on any single perfect line, what does "best line" even mean, and how do you find it?
+Here's the question Gauss and Legendre (early 1800s, the same least-squares story from Chapter 6 [1]) were actually solving: given a scatter of $(x_i, y_i)$ points that clearly don't lie on any single perfect line, what does "best line" even mean, and how do you find it?
 
 **Step 1 - decide what "error" means for a candidate line.** For any candidate line $\hat y = b_0 + b_1 x$, each data point has a **residual**: $e_i = y_i - \hat y_i$ - the vertical gap between the actual point and the line's prediction at that $x$. A "good" line should make these residuals small overall.
 
@@ -32,7 +32,7 @@ $$\hat\beta_1 = \frac{\sum (x_i-\bar x)(y_i - \bar y)}{\sum (x_i - \bar x)^2} = 
 
 ### Connecting back to correlation
 
-Recall $\rho = \frac{\text{Cov}(X,Y)}{\sigma_X \sigma_Y}$ from Chapter 7. A little algebra shows $\hat\beta_1 = \rho \times \frac{\sigma_Y}{\sigma_X}$ - the regression slope is literally the correlation coefficient, rescaled by the ratio of the two variables' spreads. This is *exactly* the mathematical mechanism behind Galton's "regression to the mean" (Chapter 7's backstory): whenever $|\rho| < 1$ (almost always, in real noisy data), the predicted change in $y$ is always a *shrunken* fraction of the change in $x$ - predictions regress toward the mean by construction, not as some mysterious biological force.
+Recall $\rho = \frac{\text{Cov}(X,Y)}{\sigma_X \sigma_Y}$ from Chapter 7. A little algebra shows $\hat\beta_1 = \rho \times \frac{\sigma_Y}{\sigma_X}$ - the regression slope is literally the correlation coefficient, rescaled by the ratio of the two variables' spreads. This is *exactly* the mathematical mechanism behind Galton's "regression to the mean" (Chapter 7's backstory) [2]: whenever $|\rho| < 1$ (almost always, in real noisy data), the predicted change in $y$ is always a *shrunken* fraction of the change in $x$ - predictions regress toward the mean by construction, not as some mysterious biological force.
 
 ## Worked example - by hand
 
@@ -132,11 +132,11 @@ $$SSE = SST - \hat\beta_1^2\sum(x_i-\bar x)^2 = SST\left(1 - \rho^2\right)$$
 
 $$R^2 = 1-\frac{SSE}{SST} = 1-\frac{SST(1-\rho^2)}{SST} = 1-(1-\rho^2) = \rho^2$$
 
-**$R^2=\rho^2$ isn't a coincidence to memorize - it's the direct algebraic consequence of the least-squares slope formula being built from correlation in the first place.** It also tells you something the bare fact alone doesn't: because this derivation leaned on the *specific* least-squares slope formula from this chapter, $R^2=\rho^2$ is a fact unique to *simple linear* regression - the moment you add a second predictor in Chapter 15, $R^2$ and any single pairwise correlation stop being interchangeable, which is exactly why Chapter 15 needs its own, separate reasoning about what $R^2$ does and doesn't tell you.
+**$R^2=\rho^2$ isn't a coincidence to memorize - it's the direct algebraic consequence of the least-squares slope formula being built from correlation in the first place.** It also tells you something the bare fact alone doesn't: because this derivation leaned on the *specific* least-squares slope formula from this chapter, $R^2=\rho^2$ is a fact unique to *simple linear* regression (Section 3.1.3 of [3]) - the moment you add a second predictor in Chapter 15, $R^2$ and any single pairwise correlation stop being interchangeable, which is exactly why Chapter 15 needs its own, separate reasoning about what $R^2$ does and doesn't tell you.
 
 ## Checking the assumptions - residual plots
 
-Regression's validity depends on assumptions about $\varepsilon$: roughly Normal, constant variance across the range of $x$ (called **homoscedasticity** - hetero*scedasticity*, its opposite, is when error spread grows or shrinks systematically across $x$, e.g. predictions for expensive houses having much bigger absolute errors than cheap houses), and no leftover systematic pattern. The standard diagnostic is a **residual plot**: plot residuals $e_i$ against $x_i$ (or against $\hat y_i$). A healthy fit shows residuals scattered randomly with no pattern and roughly constant spread; a curved pattern suggests you're missing a nonlinear relationship (you fit a line to a curve); a funnel/fan shape suggests heteroscedasticity. This single plot is one of the most useful two-second sanity checks in applied regression and is skipped far too often in practice - recall Anscombe's Quartet (Chapter 2): a residual plot would have instantly revealed that datasets 2 and 3 were poorly served by a straight line, despite an identical $R^2$ to dataset 1.
+Regression's validity depends on assumptions about $\varepsilon$: roughly Normal, constant variance across the range of $x$ (called **homoscedasticity** - hetero*scedasticity*, its opposite, is when error spread grows or shrinks systematically across $x$, e.g. predictions for expensive houses having much bigger absolute errors than cheap houses), and no leftover systematic pattern. The standard diagnostic is a **residual plot** (Section 3.3.3 of [3]): plot residuals $e_i$ against $x_i$ (or against $\hat y_i$). A healthy fit shows residuals scattered randomly with no pattern and roughly constant spread; a curved pattern suggests you're missing a nonlinear relationship (you fit a line to a curve); a funnel/fan shape suggests heteroscedasticity. This single plot is one of the most useful two-second sanity checks in applied regression and is skipped far too often in practice - recall Anscombe's Quartet (Chapter 2) [4]: a residual plot would have instantly revealed that datasets 2 and 3 were poorly served by a straight line, despite an identical $R^2$ to dataset 1.
 
 ## Figures
 
@@ -256,3 +256,13 @@ The distinguishing diagnostic is the **residual plot**: plot $e_i$ against $x_i$
 ## What's next
 
 Chapter 15 extends this to **multiple** predictors at once (not just one $x$, but many features simultaneously), introduces $R^2$'s correction for model complexity (adjusted $R^2$), and gives you your first full, precise look at **overfitting** - a concept you'll recognize instantly once you see it, because you've already met its building blocks across Chapters 2, 9, and 13.
+
+## References
+
+[1] Stigler, S. M. (1981). Gauss and the invention of least squares. *The Annals of Statistics* 9(3), 465-474. <https://doi.org/10.1214/aos/1176345451>
+
+[2] Galton, F. (1886). Regression towards mediocrity in hereditary stature. *The Journal of the Anthropological Institute of Great Britain and Ireland* 15, 246-263. <https://doi.org/10.2307/2841583>
+
+[3] James, G., Witten, D., Hastie, T., Tibshirani, R. (2021). *An Introduction to Statistical Learning with Applications in R*, 2nd ed. Springer. <https://www.statlearning.com/>
+
+[4] Anscombe, F. J. (1973). Graphs in statistical analysis. *The American Statistician* 27(1), 17-21. <https://doi.org/10.1080/00031305.1973.10478966>

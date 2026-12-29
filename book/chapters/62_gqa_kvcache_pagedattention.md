@@ -25,11 +25,11 @@ The analogy gets right that the notes grow with every word and that reserving sp
 
 ## The backstory
 
-Before Transformers could be served cheaply, someone had to look at what the GPU actually does while generating text. The GQA paper (arXiv 2305.13245) opens with the answer: "Autoregressive decoder inference is a severe bottleneck for Transformer models due to the memory bandwidth overhead from loading decoder weights and all attention keys and values at every decoding step." The vLLM paper (arXiv 2309.06180) says the same from the systems side: generating one token at a time "makes the workload memory-bound, underutilizing the computation power of GPUs".
+Before Transformers could be served cheaply, someone had to look at what the GPU actually does while generating text. The GQA paper (arXiv 2305.13245) opens with the answer: "Autoregressive decoder inference is a severe bottleneck for Transformer models due to the memory bandwidth overhead from loading decoder weights and all attention keys and values at every decoding step." [1] The vLLM paper (arXiv 2309.06180) says the same from the systems side: generating one token at a time "makes the workload memory-bound, underutilizing the computation power of GPUs" [2].
 
-A first fix came from **multi-query attention** (MQA, Shazeer 2019): keep many query heads but only one key head and one value head. That cuts the cache by a factor of $H$ (the number of heads), but the GQA authors note that MQA "can lead to quality degradation and training instability", and that it is wasteful to train a separate model just for fast serving. Many public models (T5, LLaMA at the time) used plain multi-head attention (MHA). GQA is the in-between: $G$ groups of query heads, one key/value head per group. The authors also show how to *convert* an existing MHA checkpoint with a small amount of extra training instead of starting from scratch.
+A first fix came from **multi-query attention** (MQA, Shazeer 2019 [3]): keep many query heads but only one key head and one value head. That cuts the cache by a factor of $H$ (the number of heads), but the GQA authors note that MQA "can lead to quality degradation and training instability" [1], and that it is wasteful to train a separate model just for fast serving. Many public models (T5, LLaMA at the time) used plain multi-head attention (MHA). GQA is the in-between: $G$ groups of query heads, one key/value head per group. The authors also show how to *convert* an existing MHA checkpoint with a small amount of extra training instead of starting from scratch [1].
 
-The second problem is about management, not model design. The vLLM paper observes that existing systems store each request's KV cache in one contiguous tensor and, because the output length is unknown, "statically allocate a chunk of memory for a request based on the request's maximum possible sequence length". Their profiling found that "only 20.4% - 38.2% of the KV cache memory is used to store the actual token states in the existing systems". The rest is reserved-but-unused slots, internal fragmentation (over-provisioning) and external fragmentation (gaps between chunks).
+The second problem is about management, not model design. The vLLM paper observes that existing systems store each request's KV cache in one contiguous tensor and, because the output length is unknown, "statically allocate a chunk of memory for a request based on the request's maximum possible sequence length" [2]. Their profiling found that "only 20.4% - 38.2% of the KV cache memory is used to store the actual token states in the existing systems" [2]. The rest is reserved-but-unused slots, internal fragmentation (over-provisioning) and external fragmentation (gaps between chunks).
 
 ## The core idea in plain words
 
@@ -55,7 +55,7 @@ logical blocks of a request       block table        physical GPU memory
                                   2 -> block 3
 ```
 
-This is exactly how an operating system gives each program the illusion of one long contiguous memory while using scattered physical pages. The paper says: "one can think of blocks as pages, tokens as bytes, and requests as processes".
+This is exactly how an operating system gives each program the illusion of one long contiguous memory while using scattered physical pages. The paper says: "one can think of blocks as pages, tokens as bytes, and requests as processes" [2].
 
 ## The full picture: two diagrams, then a layer-by-layer walk
 
@@ -67,7 +67,7 @@ First, the GQA attention layer.
 
 1. **Hidden states** $(T,d)$. The table of token vectors entering the attention layer. For the vLLM paper's OPT-13B this is $d=5120$ numbers per token. Nothing about GQA changes this input.
 2. **Query projection $W_Q$.** It makes one query vector per query head, $H$ of them per token. GQA keeps all $H$ because queries are not stored in the cache (a query is used once, for the current token only), so they cost nothing in memory-over-time. In the toy picture $H=8$.
-3. **Key and value projections $W_K,W_V$.** Only $G$ key heads and $G$ value heads are computed (toy: $G=2$). This is where the saving happens. When converting an MHA checkpoint, the paper builds each group's projection by mean-pooling the original heads of the group (Figure 1 and Section 2.2 of the paper).
+3. **Key and value projections $W_K,W_V$.** Only $G$ key heads and $G$ value heads are computed (toy: $G=2$). This is where the saving happens. When converting an MHA checkpoint, the paper builds each group's projection by mean-pooling the original heads of the group (Figure 1 and Section 2.2 of [1]).
 4. **KV cache.** Every token's $G$ keys and $G$ values, in every layer, are kept. Its size per token is $2\cdot\text{layers}\cdot G\cdot d_h\cdot\text{bytes}$, shrunk by $H/G$ compared with MHA.
 5. **Group 0.** Query heads 0-3 each compute their own softmax weights, all against the same $K_0$, and average the same $V_0$. Different queries can still focus on different tokens.
 6. **Group 1.** The same for heads 4-7 with $K_1,V_1$. The rule is: head $h$ belongs to group $\lfloor h/(H/G)\rfloor$.
@@ -100,7 +100,7 @@ Second, the PagedAttention memory layout.
 
 ### The KV cache size formula
 
-The vLLM paper (Section 3, "Large KV cache") computes the cache of one token as $2\times5120\times40\times2$ bytes for OPT-13B. In general:
+The vLLM paper (Section 3, "Large KV cache" of [2]) computes the cache of one token as $2\times5120\times40\times2$ bytes for OPT-13B. In general:
 
 $$\text{bytes per token}=\;2\;\times\;n_{\text{layers}}\;\times\;n_{\text{kv}}\;\times\;d_h\;\times\;b ,$$
 
@@ -118,7 +118,7 @@ and for a sequence of $T$ tokens multiply by $T$.
 
 ### MHA, GQA, MQA as one family
 
-The GQA paper defines: GQA divides query heads into $G$ groups, each sharing a key head and a value head; GQA-$G$ with $G=1$ is MQA and GQA-$H$ is MHA. Going from MHA to MQA "reducing $H$ key and value heads to a single key and value head, reducing the size of the key-value cache and therefore amount of data that needs to be loaded by a factor of $H$". For GQA the factor is $H/G$.
+The GQA paper [1] defines: GQA divides query heads into $G$ groups, each sharing a key head and a value head; GQA-$G$ with $G=1$ is MQA and GQA-$H$ is MHA. Going from MHA to MQA "reducing $H$ key and value heads to a single key and value head, reducing the size of the key-value cache and therefore amount of data that needs to be loaded by a factor of $H$" [1]. For GQA the factor is $H/G$.
 
 $$\text{cache}_{\text{GQA-}G}=\frac{G}{H}\;\text{cache}_{\text{MHA}},\qquad o_h=\operatorname{softmax}\!\Big(\frac{q_h\,K_{g(h)}^{\top}}{\sqrt{d_h}}\Big)V_{g(h)},\quad g(h)=\Big\lfloor \frac{h}{H/G}\Big\rfloor .$$
 
@@ -129,7 +129,7 @@ $$\text{cache}_{\text{GQA-}G}=\frac{G}{H}\;\text{cache}_{\text{MHA}},\qquad o_h=
 - Take away the sharing ($G=H$) and you get ordinary MHA again; push to $G=1$ and every head reads one key/value, the MQA extreme.
 - Shapes: $q_h\in\mathbb R^{d_h}$, $K_g,V_g\in\mathbb R^{T\times d_h}$, $o_h\in\mathbb R^{d_h}$.
 
-**In numbers.** Toy: $H=8,G=2$ gives groups $\{0,1,2,3\}$ and $\{4,5,6,7\}$ and a cache $2/8=1/4$ the size. Real scale (head count 40 is my assumption for an OPT-13B-sized model with $d_h=128$): MHA 800 KiB/token, GQA-8 $=2\cdot40\cdot8\cdot128\cdot2=163{,}840$ B $=160$ KiB, MQA $=20$ KiB. So GQA-8 is 5 times thinner and the 12 GiB budget goes from 7.7 to 38.4 full 2048-token requests. A different example, "70B-style" (80 layers, 64 query heads, 8 KV heads, head size 128 from public model cards, not verified in the papers I read; the Llama 2 paper confirms only 8 KV projections for GQA and 4k context): 320 KiB/token with GQA versus 2560 KiB with MHA, i.e. a 4096-token request needs 1.25 GiB instead of 10 GiB.
+**In numbers.** Toy: $H=8,G=2$ gives groups $\{0,1,2,3\}$ and $\{4,5,6,7\}$ and a cache $2/8=1/4$ the size. Real scale (head count 40 is my assumption for an OPT-13B-sized model with $d_h=128$): MHA 800 KiB/token, GQA-8 $=2\cdot40\cdot8\cdot128\cdot2=163{,}840$ B $=160$ KiB, MQA $=20$ KiB. So GQA-8 is 5 times thinner and the 12 GiB budget goes from 7.7 to 38.4 full 2048-token requests. A different example, "70B-style" (80 layers, 64 query heads, 8 KV heads, head size 128 from public model cards, not verified in the papers I read; the Llama 2 paper [4] confirms only 8 KV projections for GQA and 4k context): 320 KiB/token with GQA versus 2560 KiB with MHA, i.e. a 4096-token request needs 1.25 GiB instead of 10 GiB.
 
 ### Uptraining: turning an MHA checkpoint into GQA
 
@@ -139,12 +139,12 @@ $$W_K^{(g)}=\frac{1}{H/G}\sum_{h\in\text{group }g}W_K^{(h)},\qquad W_V^{(g)}=\fr
 
 **Reading it like a sentence:**
 
-- Each new shared head is the average of the old heads it replaces. The paper says mean pooling "works better than selecting a single key and value head or randomly initializing new key and value heads from scratch", and gives the intuition that the results are "ordered by the degree to which information is preserved from the pre-trained model".
+- Each new shared head is the average of the old heads it replaces. The paper says mean pooling "works better than selecting a single key and value head or randomly initializing new key and value heads from scratch", and gives the intuition that the results are "ordered by the degree to which information is preserved from the pre-trained model" [1].
 - Choosing just one head ("First") is the next best; random initialisation (throwing everything away) is worst.
-- After conversion, the model is pre-trained for a proportion $\alpha$ of its original steps; the paper uses $\alpha=0.05$ (about 600 TPUv3 chip-days for T5-XXL).
+- After conversion, the model is pre-trained for a proportion $\alpha$ of its original steps; the paper uses $\alpha=0.05$ (about 600 TPUv3 chip-days for T5-XXL) [1].
 - Shapes: if each $W^{(h)}\in\mathbb R^{d\times d_h}$ then the pooled matrix is also $d\times d_h$, and there are $G$ of them.
 
-**In numbers.** Toy: two heads have a weight entry of $1$ and $3$; the pooled head has entry $2$. Real scale: the paper's Table 1 on T5 (encoder-decoder, summarisation, translation and QA datasets) reports inference time per sample 1.51 s for MHA-XXL, 0.24 s for MQA-XXL and 0.28 s for GQA-8-XXL, with average scores 47.2, 46.6 and 47.1. In plain words: on that benchmark, GQA-8 took about 19% of the MHA time (0.28/1.51) and MQA about 16% (0.24/1.51) and lost 0.1 point of the average score, whereas MQA lost 0.6 points. Our arithmetic from the table; the paper's caveats are that Rouge is a flawed metric and encoder-decoder models were tested.
+**In numbers.** Toy: two heads have a weight entry of $1$ and $3$; the pooled head has entry $2$. Real scale: the paper's Table 1 on T5 [1] (encoder-decoder, summarisation, translation and QA datasets) reports inference time per sample 1.51 s for MHA-XXL, 0.24 s for MQA-XXL and 0.28 s for GQA-8-XXL, with average scores 47.2, 46.6 and 47.1. In plain words: on that benchmark, GQA-8 took about 19% of the MHA time (0.28/1.51) and MQA about 16% (0.24/1.51) and lost 0.1 point of the average score, whereas MQA lost 0.6 points. Our arithmetic from the table; the paper's caveats are that Rouge is a flawed metric and encoder-decoder models were tested.
 
 ### Decoding is memory-bound
 
@@ -165,7 +165,7 @@ where $c$ is the cache bytes per token and $T$ the context length.
 
 ### Block-wise attention (PagedAttention's formula)
 
-The vLLM paper's Equation 3 is ordinary causal attention; its Equation 4 rewrites it per block. With block size $B$, key block $K_j=(k_{(j-1)B+1},\dots,k_{jB})$ and similarly $V_j$:
+The vLLM paper's Equation 3 [2] is ordinary causal attention; its Equation 4 rewrites it per block. With block size $B$, key block $K_j=(k_{(j-1)B+1},\dots,k_{jB})$ and similarly $V_j$:
 
 $$\begin{aligned}
 a_{it}&=\frac{\exp(q_i^{\top}k_t/\sqrt d)}{\sum_{u=1}^{i}\exp(q_i^{\top}k_u/\sqrt d)},\qquad o_i=\sum_{t=1}^{i}a_{it}\,v_t \quad\text{(paper Eq. 3)}\\
@@ -178,7 +178,7 @@ A_{ij}&=\frac{\exp(q_i^{\top}K_j/\sqrt d)}{\sum_{j'=1}^{\lceil i/B\rceil}\exp(q_
 - The two formulas are the same numbers grouped differently: block $j$ contributes the partial sum of its own tokens. Take away the grouping and nothing changes mathematically; the point is only that each block can be read from anywhere.
 - Shapes: $K_j,V_j\in\mathbb R^{d\times B}$ (the $B$ key or value vectors of the block as columns, as in the paper's definition), $A_{ij}\in\mathbb R^{1\times B}$, $V_jA_{ij}^\top\in\mathbb R^{d}$, so $o_i\in\mathbb R^{d}$.
 
-**In numbers.** Toy: context of 10 tokens, $B=4$: three blocks of 4, 4 and 2 tokens. Real scale: a 2048-token context at $B=16$ is $2048/16=128$ blocks, which is 128 separate reads in the kernel. The paper chose $B=16$ as "large enough to efficiently utilize the GPU and small enough to avoid significant internal fragmentation".
+**In numbers.** Toy: context of 10 tokens, $B=4$: three blocks of 4, 4 and 2 tokens. Real scale: a 2048-token context at $B=16$ is $2048/16=128$ blocks, which is 128 separate reads in the kernel. The paper chose $B=16$ as "large enough to efficiently utilize the GPU and small enough to avoid significant internal fragmentation" [2].
 
 ## A tiny worked example by hand
 
@@ -220,7 +220,7 @@ We derive the intensity ceiling above, every line.
 1. A request with $n$ tokens needs $\lceil n/B\rceil$ blocks, i.e. $B\lceil n/B\rceil$ slots, so wasted slots $w=B\lceil n/B\rceil-n\in\{0,\dots,B-1\}$.
 2. If $n\bmod B$ is roughly uniform, $\mathbb E[w]\approx(B-1)/2$. For $B=16$ that is $7.5$ slots.
 3. Relative to a request of length $n$ the waste fraction is $7.5/(n+7.5)$: $1.5\%$ at $n=500$, $7.0\%$ at $n=100$.
-4. A contiguous allocator that reserves $T_{\max}=2048$ slots wastes $T_{\max}-n$: for $n=500$, $1548$ slots, i.e. $75.6\%$ of the reservation is empty. These are our arithmetic; the paper measures $20.4$-$38.2\%$ of KV memory actually in use for the baseline systems.
+4. A contiguous allocator that reserves $T_{\max}=2048$ slots wastes $T_{\max}-n$: for $n=500$, $1548$ slots, i.e. $75.6\%$ of the reservation is empty. These are our arithmetic; the paper measures $20.4$-$38.2\%$ of KV memory actually in use for the baseline systems [2].
 
 ### Try to reconstruct it yourself
 
@@ -269,7 +269,7 @@ The script (numpy only, well under a second) prints:
 
 - "GQA reduces the number of attention heads." No: the query heads remain; only keys and values are shared.
 - "GQA speeds up training." The paper's motivation is inference memory bandwidth; it targets decoder inference.
-- "PagedAttention changes the attention result." It reorders memory, not maths; vLLM says it does so "without affecting the model accuracy at all".
+- "PagedAttention changes the attention result." It reorders memory, not maths; vLLM says it does so "without affecting the model accuracy at all" [2].
 - "The KV cache is something GQA or paging eliminates." It still exists and still grows with context; both techniques only make it smaller or less wasted.
 - "The 2-4x vLLM speed-up comes from a faster kernel." It comes mostly from fitting more requests into memory per batch.
 
@@ -311,7 +311,7 @@ The first writer sees count 3, copies (new block, original count 2). The second 
 
 <details><summary>Show solution</summary>
 
-Almost nothing: time per step is about bytes divided by bandwidth ($27.7$ GB at 1.5 TB/s is 18.5 ms in the OPT-13B example), and FLOPs hardly enter. (The vLLM paper makes a related point about capacity: from A100 to H100 the FLOPS increase by more than 2x while GPU memory stays at 80 GB maximum, so memory becomes the bigger bottleneck.)
+Almost nothing: time per step is about bytes divided by bandwidth ($27.7$ GB at 1.5 TB/s is 18.5 ms in the OPT-13B example), and FLOPs hardly enter. (The vLLM paper makes a related point about capacity: from A100 to H100 the FLOPS increase by more than 2x while GPU memory stays at 80 GB maximum, so memory becomes the bigger bottleneck [2].)
 
 </details>
 
@@ -319,7 +319,7 @@ Almost nothing: time per step is about bytes divided by bandwidth ($27.7$ GB at 
 
 - arXiv 2305.13245, "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints", Joshua Ainslie, James Lee-Thorp, Michiel de Jong, Yury Zemlyanskiy, Federico Lebron, Sumit Sanghai (Google Research). First submitted 22 May 2023; text read here is v3 (23 Dec 2023). Used: Sections 1, 2.1-2.2, 3.1-3.3, Table 1, Limitations.
 - arXiv 2309.06180, "Efficient Memory Management for Large Language Model Serving with PagedAttention", Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody Hao Yu, Joseph E. Gonzalez, Hao Zhang, Ion Stoica (UC Berkeley and others); SOSP 2023. Submitted 12 Sep 2023 (v1, the version read). Used: Sections 1-4 (4.1-4.5), Table 1, Figures 2, 6, 8, Section 7.2 (block size).
-- Background only: the Llama 2 paper (arXiv 2307.09288) states that its 34B and 70B models use GQA with 8 KV projections and a 4k context; layer and head counts used in our "70B-style" example come from public model cards and were not verified in the papers read.
+- Background only: the Llama 2 paper (arXiv 2307.09288 [4]) states that its 34B and 70B models use GQA with 8 KV projections and a 4k context; layer and head counts used in our "70B-style" example come from public model cards and were not verified in the papers read.
 
 Reading order: GQA abstract and Figure 2, then Section 2.2; vLLM Figure 1 and 2, Section 3, then Sections 4.1-4.3 with Figures 5-6, then 4.4 for copy-on-write.
 
@@ -328,3 +328,13 @@ Reading order: GQA abstract and Figure 2, then Section 2.2; vLLM Figure 1 and 2,
 ## What's next
 
 Chapter 63, **RoPE and Long Context**, covers the other thing that grows when you serve long inputs: how the model knows positions, and how to stretch a trained context window. Chapter 54 (FlashAttention) is the companion on the compute side of the same memory-bound story.
+
+## References
+
+[1] Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebrón, F., Sanghai, S. (2023). GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints. *Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP 2023)*. arXiv:2305.13245 (v3 read). <https://arxiv.org/abs/2305.13245>
+
+[2] Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., et al. (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention. *Proceedings of the 29th ACM Symposium on Operating Systems Principles (SOSP 2023)*. arXiv:2309.06180 (v1 read). <https://arxiv.org/abs/2309.06180>
+
+[3] Shazeer, N. (2019). Fast Transformer Decoding: One Write-Head is All You Need. arXiv preprint arXiv:1911.02150. <https://arxiv.org/abs/1911.02150>
+
+[4] Touvron, H., Martin, L., Stone, K., Albert, P., Almahairi, A., Babaei, Y., et al. (2023). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv preprint arXiv:2307.09288. <https://arxiv.org/abs/2307.09288>

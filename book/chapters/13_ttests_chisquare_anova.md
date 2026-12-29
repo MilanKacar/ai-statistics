@@ -14,7 +14,7 @@ Chapter 11 already hinted at this: when you don't know the true population stand
 
 ### The backstory - a brewer's trade secret, published under a pseudonym
 
-This is one of the best stories in the history of statistics. **William Sealy Gosset** was a chemist working at the Guinness brewery in Dublin in the early 1900s, tasked with using small samples (sometimes just 3-4 batches of barley or hops) to make quality-control decisions about ingredients - and small samples meant the Normal-distribution-based methods of the day (which assumed $\sigma$ was essentially known) gave overconfident, misleadingly narrow intervals. Gosset worked out the correct small-sample distribution (the one described above) through a combination of theory and - remarkably for the time - Monte Carlo-style simulation, physically drawing thousands of cards to build up an empirical sampling distribution by hand. Guinness had a strict policy forbidding employees from publishing research (worried about leaking trade secrets about their quality-control methods to competitors), so when Gosset published his result in 1908, he used the pen name "**Student**" - which is the entire reason this is called "Student's t-distribution" and "Student's t-test" to this day, a pseudonym that outlived the secrecy policy that caused it by over a century. Fisher later (1920s) extended and popularized Gosset's work, formalizing the "degrees of freedom" concept in full generality.
+This is one of the best stories in the history of statistics. **William Sealy Gosset** was a chemist working at the Guinness brewery in Dublin in the early 1900s, tasked with using small samples (sometimes just 3-4 batches of barley or hops) to make quality-control decisions about ingredients - and small samples meant the Normal-distribution-based methods of the day (which assumed $\sigma$ was essentially known) gave overconfident, misleadingly narrow intervals. Gosset worked out the correct small-sample distribution (the one described above) through a combination of theory and - remarkably for the time - Monte Carlo-style simulation, physically drawing thousands of cards to build up an empirical sampling distribution by hand. Guinness had a strict policy forbidding employees from publishing research (worried about leaking trade secrets about their quality-control methods to competitors), so when Gosset published his result in 1908 [1], he used the pen name "**Student**" [2] - which is the entire reason this is called "Student's t-distribution" and "Student's t-test" to this day, a pseudonym that outlived the secrecy policy that caused it by over a century. Fisher later (1920s) extended and popularized Gosset's work, including the concept of "degrees of freedom" [2].
 
 ### One-sample t-test
 
@@ -28,7 +28,7 @@ Same anatomy as Chapter 12's z-test, just with $s$ replacing $\sigma$ and a t-di
 
 Tests whether two *separate* groups have different means - e.g., does Group A (control) have a different average outcome than Group B (treatment)? The test statistic compares the *difference* in sample means to the standard error of that difference:
 
-$$t = \frac{\bar x_1 - \bar x_2}{SE_{\text{diff}}}, \qquad SE_{\text{diff}} = \sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}} \quad \text{(Welch's version, unequal variances assumed)}$$
+$$t = \frac{\bar x_1 - \bar x_2}{SE_{\text{diff}}}, \qquad SE_{\text{diff}} = \sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}} \quad \text{(Welch's version, unequal variances assumed [3])}$$
 
 **Why does the standard error add the two groups' variance-over-n terms?** Because of a variance rule you half-met in Chapter 7: for *independent* random variables, $\text{Var}(X_1 - X_2) = \text{Var}(X_1) + \text{Var}(X_2)$ (variances of independent things add, even when you're *subtracting* the variables themselves - subtracting a random quantity doesn't reduce uncertainty, it still adds to it, because you don't know the sign of the error either group's estimate carries). Each group's sample mean has its own variance $s_i^2/n_i$ (straight from Chapter 8's standard error formula), and since the two groups are independent, those variances simply add under the square root.
 
@@ -38,7 +38,7 @@ Used when the two measurements are *not independent groups* but the *same* subje
 
 ### Worked example
 
-A trainer claims a new workout program changes resting heart rate. 8 participants' heart rates before and after 6 weeks: before = [72, 75, 68, 80, 74, 77, 71, 79], after = [70, 73, 66, 76, 72, 74, 70, 75]. Differences $d_i$ = [-2, -2, -2, -4, -2, -3, -1, -4], mean $\bar d = -2.5$, sample std $s_d \approx 1.07$. With $n=8$:
+A trainer claims a new workout program changes resting heart rate. 8 participants' heart rates before and after 6 weeks: before = $[72, 75, 68, 80, 74, 77, 71, 79]$, after = $[70, 73, 66, 76, 72, 74, 70, 75]$. Differences $d_i$ = [-2, -2, -2, -4, -2, -3, -1, -4], mean $\bar d = -2.5$, sample std $s_d \approx 1.07$. With $n=8$:
 
 $$t = \frac{-2.5 - 0}{1.07/\sqrt 8} = \frac{-2.5}{0.378} \approx -6.61, \quad df=7$$
 
@@ -56,11 +56,11 @@ Chapter 2 asked you to trust that dividing by $n-1$ (not $n$) makes sample varia
 
 Take $n$ independent $N(\mu,\sigma^2)$ data points and standardize each one: $Z_i = \frac{X_i-\mu}{\sigma}$. If you knew the true $\mu$, then $\sum_{i=1}^n Z_i^2 = \sum\frac{(X_i-\mu)^2}{\sigma^2}$ would be a sum of $n$ independent squared Standard Normals - exactly $\chi^2_n$, by the definition above, with $n$ full degrees of freedom. But in real sample variance, you don't get to use the true $\mu$ - you must use $\bar X$, a value *computed from the very same data*, which imposes a hidden constraint: $\sum_{i=1}^n (X_i - \bar X) = 0$ always, by the very definition of the mean (Chapter 2's "balance point" fact). Once you know any $n-1$ of the deviations $(X_i-\bar X)$, the last one is **not free to vary** - it's fully determined by forcing the sum to zero. You only have $n-1$ independent pieces of information left, not $n$.
 
-It is a real (non-obvious, but provable) theorem that $\frac{(n-1)s^2}{\sigma^2} = \sum_{i=1}^n\frac{(X_i-\bar X)^2}{\sigma^2}$ follows *exactly* $\chi^2_{n-1}$ - one degree of freedom short of the $n$ you'd have gotten using the true $\mu$, precisely because estimating $\mu$ first used up one. Since the mean of a $\chi^2_{n-1}$ distribution is exactly $n-1$ (an immediate fact from this distribution's own construction - $k$ summed squared-unit-variance terms average to $k$), we get $E\left[\frac{(n-1)s^2}{\sigma^2}\right] = n-1 \implies E[s^2] = \sigma^2$ exactly, when $s^2$ is defined with the $n-1$ divisor. **Dividing by $n-1$ isn't a correction factor pulled from thin air - it's the chi-square distribution's degrees-of-freedom accounting for the one constraint that estimating $\bar X$ from the data itself imposes**, and it's also exactly why this chapter's t-distribution and F-distribution both carry "$n-1$"-flavored degrees of freedom parameters everywhere you look: the same constraint echoes through every formula built on top of an estimated mean.
+It is a real (non-obvious, but provable) theorem that $\frac{(n-1)s^2}{\sigma^2} = \sum_{i=1}^n\frac{(X_i-\bar X)^2}{\sigma^2}$ follows *exactly* $\chi^2_{n-1}$ (see Section 5.3 of [4]) - one degree of freedom short of the $n$ you'd have gotten using the true $\mu$, precisely because estimating $\mu$ first used up one. Since the mean of a $\chi^2_{n-1}$ distribution is exactly $n-1$ (an immediate fact from this distribution's own construction - $k$ summed squared-unit-variance terms average to $k$), we get $E\left[\frac{(n-1)s^2}{\sigma^2}\right] = n-1 \implies E[s^2] = \sigma^2$ exactly, when $s^2$ is defined with the $n-1$ divisor. **Dividing by $n-1$ isn't a correction factor pulled from thin air - it's the chi-square distribution's degrees-of-freedom accounting for the one constraint that estimating $\bar X$ from the data itself imposes**, and it's also exactly why this chapter's t-distribution and F-distribution both carry "$n-1$"-flavored degrees of freedom parameters everywhere you look: the same constraint echoes through every formula built on top of an estimated mean.
 
 ### The backstory - Karl Pearson's 1900 paper
 
-**Karl Pearson** (the same Pearson from Chapter 7's correlation coefficient) introduced the chi-square goodness-of-fit test in 1900, motivated by wanting a rigorous way to test whether observed data (e.g., outcomes of a roulette wheel, or counts of different eye colors in a population survey) matched a *theoretically expected* distribution, rather than relying on gut judgment about whether discrepancies "looked" meaningful. His key insight was to standardize each category's raw deviation using exactly the kind of "squared, scaled deviation" construction that - once you sum it across categories - happens to follow the distribution built from summed squared-Normals described above (this connection wasn't obvious at the time; Pearson derived the test statistic's distribution through his own independent reasoning about multinomial counts, and the connection to sums-of-squared-Normals was clarified more rigorously only later).
+**Karl Pearson** (the same Pearson from Chapter 7's correlation coefficient) introduced the chi-square goodness-of-fit test in 1900 [5], motivated by wanting a rigorous way to test whether observed data (counts falling into categories) matched a *theoretically expected* distribution, rather than relying on gut judgment about whether discrepancies "looked" meaningful. His key insight was to standardize each category's raw deviation using exactly the kind of "squared, scaled deviation" construction that - once you sum it across categories - happens to follow the distribution built from summed squared-Normals described above (this connection wasn't obvious at the time; Pearson derived the test statistic's distribution through his own independent reasoning about multinomial counts, and the connection to sums-of-squared-Normals was clarified more rigorously only later).
 
 ### Chi-square goodness-of-fit test
 
@@ -72,7 +72,7 @@ where $O_i$ = observed count in category $i$, $E_i$ = expected count under $H_0$
 
 ### Worked example
 
-A die is rolled 60 times; if fair, you'd expect 10 of each face. Observed: [12, 8, 9, 11, 7, 13].
+A die is rolled 60 times; if fair, you'd expect 10 of each face. Observed: $[12, 8, 9, 11, 7, 13]$.
 
 $$\chi^2 = \frac{(12-10)^2}{10} + \frac{(8-10)^2}{10} + \frac{(9-10)^2}{10} + \frac{(11-10)^2}{10} + \frac{(7-10)^2}{10} + \frac{(13-10)^2}{10}$$
 $$= \frac{4+4+1+1+9+9}{10} = \frac{28}{10} = 2.8, \quad df = k-1 = 5$$
@@ -103,11 +103,11 @@ If $H_0$ is true (all group means are actually equal), both numerator and denomi
 
 ### The backstory - Fisher, Rothamsted, and farm fields as an experiment
 
-Fisher developed ANOVA in the 1920s while working at the Rothamsted Experimental Station, where decades of agricultural field-trial data (different fertilizer treatments applied to different plots of land) needed rigorous comparison. Fisher's deeper contribution here went beyond just the F-ratio trick: he also pioneered the **design of experiments** itself - concepts like randomization (randomly assigning treatments to plots, to prevent systematic bias from, say, one side of a field being sunnier) and blocking (grouping similar plots together before randomizing within them, to control for known sources of variation) - ideas that remain the backbone of rigorous experimental design in clinical trials, A/B testing, and scientific research broadly, a full century later. ANOVA the statistical test cannot be fully separated from ANOVA the *experimental philosophy* Fisher built it inside of.
+Fisher developed ANOVA in the 1920s while working at the Rothamsted Experimental Station [6], where decades of agricultural field-trial data (different fertilizer treatments applied to different plots of land) needed rigorous comparison. Fisher's deeper contribution here went beyond just the F-ratio trick: he also pioneered the **design of experiments** itself - concepts like randomization [7] (randomly assigning treatments to plots, to prevent systematic bias from, say, one side of a field being sunnier) and blocking (grouping similar plots together before randomizing within them, to control for known sources of variation) - ideas that remain the backbone of rigorous experimental design in clinical trials, A/B testing, and scientific research broadly, a full century later. ANOVA the statistical test cannot be fully separated from ANOVA the *experimental philosophy* Fisher built it inside of.
 
 ### Worked example (conceptual, verified in code)
 
-Three teaching methods tested on 3 small groups of 5 students each, measuring test scores. If within-group variability (natural student-to-student differences) is large relative to between-group differences (differences between the three method averages), $F$ stays close to 1 and you conclude no convincing evidence any method is better. If the between-group spread dominates the natural within-group noise, $F$ grows large and you reject $H_0$: at least one teaching method's true average differs from the others (note: ANOVA alone doesn't tell you *which* group differs - that requires a follow-up "post-hoc test," like Tukey's HSD, which applies its own multiple-comparisons correction when digging into pairwise differences after a significant ANOVA result).
+Three teaching methods tested on 3 small groups of 5 students each, measuring test scores. If within-group variability (natural student-to-student differences) is large relative to between-group differences (differences between the three method averages), $F$ stays close to 1 and you conclude no convincing evidence any method is better. If the between-group spread dominates the natural within-group noise, $F$ grows large and you reject $H_0$: at least one teaching method's true average differs from the others (note: ANOVA alone doesn't tell you *which* group differs - that requires a follow-up "post-hoc test," like Tukey's HSD [8], which applies its own multiple-comparisons correction when digging into pairwise differences after a significant ANOVA result).
 
 ## Figures
 
@@ -151,7 +151,7 @@ $$SE_{\text{diff}} = \sqrt{\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}} = \sqrt{\frac{
 
 $$t = \frac{\bar x_1 - \bar x_2}{SE_{\text{diff}}} = \frac{82 - 78}{2.384} = \frac{4}{2.384} \approx 1.678.$$
 
-**Step 3 - degrees of freedom (Welch-Satterthwaite).** The Welch df is
+**Step 3 - degrees of freedom (Welch-Satterthwaite [3, 9]).** The Welch df is
 
 $$df = \frac{\left(\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}\right)^2}{\frac{\left(s_1^2/n_1\right)^2}{n_1-1} + \frac{\left(s_2^2/n_2\right)^2}{n_2-1}} = \frac{5.6833^2}{\frac{3.6^2}{9} + \frac{2.0833^2}{11}} = \frac{32.30}{1.44 + 0.3946} \approx \frac{32.30}{1.8346} \approx 17.6.$$
 
@@ -230,3 +230,23 @@ ANOVA instead tests all group means simultaneously with a *single* F-statistic a
 ## What's next
 
 Chapter 14 shifts from "are these groups/distributions different" toward "can I predict one numeric variable from another" - starting with the simplest possible model, **simple linear regression**, built directly on this book's covariance/correlation machinery (Chapter 7) and MLE framework (Chapter 10).
+
+## References
+
+[1] Student [W. S. Gosset] (1908). The probable error of a mean. *Biometrika* 6(1), 1-25. <https://doi.org/10.2307/2331554>
+
+[2] Box, J. F. (1987). Guinness, Gosset, Fisher, and small samples. *Statistical Science* 2(1), 45-52. <https://doi.org/10.1214/ss/1177013437>
+
+[3] Welch, B. L. (1947). The generalization of "Student's" problem when several different population variances are involved. *Biometrika* 34(1-2), 28-35. <https://doi.org/10.1093/biomet/34.1-2.28>
+
+[4] Casella, G., Berger, R. L. (2002). *Statistical Inference*, 2nd ed. Duxbury/Thomson Learning (now Cengage). ISBN 978-0-534-24312-8. <https://www.cengage.com/c/statistical-inference-2e-casella/9780534243128/>
+
+[5] Pearson, K. (1900). On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling. *The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science*, 5th series, 50(302), 157-175. <https://doi.org/10.1080/14786440009463897>
+
+[6] Fisher, R. A., Mackenzie, W. A. (1923). Studies in crop variation. II. The manurial response of different potato varieties. *The Journal of Agricultural Science* 13(3), 311-320. <https://doi.org/10.1017/S0021859600003592>
+
+[7] Fisher, R. A. (1926). The arrangement of field experiments. *Journal of the Ministry of Agriculture of Great Britain* 33, 503-513. <https://repository.rothamsted.ac.uk/item/8v61q/the-arrangement-of-field-experiments>
+
+[8] Tukey, J. W. (1949). Comparing individual means in the analysis of variance. *Biometrics* 5(2), 99-114. <https://doi.org/10.2307/3001913>
+
+[9] Satterthwaite, F. E. (1946). An approximate distribution of estimates of variance components. *Biometrics Bulletin* 2(6), 110-114. <https://doi.org/10.2307/3002019>

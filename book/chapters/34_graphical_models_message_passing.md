@@ -34,7 +34,7 @@ $$P(X_1,\dots,X_n) = \prod_{i=1}^{n} P(X_i \mid X_1,\dots,X_{i-1}).$$
 - **$X_1,\dots,X_{i-1}$** - the full history preceding $X_i$, which is what makes the rule unconditional and always true but potentially huge to store.
 - **the caveat** - this factorization assumes nothing, so each factor can still depend on everything before it, which is why it is not yet tractable.
 
-The problem is each factor $P(X_i \mid X_1,\dots,X_{i-1})$ can still depend on everything before it. **The Bayesian network assumption is exactly the independence assumption from Chapter 3, applied conditionally:** each variable depends only on a small set of *parents* $\text{Pa}(X_i)$, and is conditionally independent of everything else given those parents. Then the chain rule collapses to
+The problem is each factor $P(X_i \mid X_1,\dots,X_{i-1})$ can still depend on everything before it. **The Bayesian network assumption is exactly the independence assumption from Chapter 3, applied conditionally** [1, 2]: each variable depends only on a small set of *parents* $\text{Pa}(X_i)$, and is conditionally independent of everything else given those parents. Then the chain rule collapses to
 
 $$P(X_1,\dots,X_n) = \prod_{i=1}^{n} P\big(X_i \mid \text{Pa}(X_i)\big).$$
 
@@ -63,11 +63,11 @@ $$P(X_1,\dots,X_n) = \frac{1}{Z} \prod_{c} \phi_c(X_c), \qquad Z = \sum_{x_1,\do
 
 Two old friends return here. The constant $Z$ is exactly the **normalizer** that Chapter 6 introduced for continuous densities (the $1/\sqrt{2\pi\sigma^2}$ in the Normal) and Chapter 4 called the **evidence** $P(E)$ - the quantity you divide by so the distribution sums to 1. Here it has a new name, the **partition function**, borrowed from statistical physics.
 
-**And it is the bottleneck.** Bayesian networks could be normalized factor by factor (each CPT already sums to 1), but an undirected model's factors need not be normalized, so $Z$ is a single global sum over all $2^n$ configurations. Computing $Z$ is #P-hard in general. Almost every hard problem in graphical-model land - sampling, learning, marginal inference - traces back to this one normalizing sum.
+**And it is the bottleneck.** Bayesian networks could be normalized factor by factor (each CPT already sums to 1), but an undirected model's factors need not be normalized, so $Z$ is a single global sum over all $2^n$ configurations. Computing $Z$ is #P-hard in general (the closely related problem of probabilistic inference in belief networks is intractable even to approximate; see [3]). Almost every hard problem in graphical-model land - sampling, learning, marginal inference - traces back to this one normalizing sum.
 
 ## Message passing: exact inference on trees
 
-A graph with no cycles - a **tree** (or chain) - lets you compute all marginals in time linear in the number of edges via **belief propagation**. The idea: each edge carries a **message** summarizing what one side of the graph believes about a shared variable, and a node's belief is the product of the messages flowing into it, times its own local factor.
+A graph with no cycles - a **tree** (or chain) - lets you compute all marginals in time linear in the number of edges via **belief propagation** [1]. The idea: each edge carries a **message** summarizing what one side of the graph believes about a shared variable, and a node's belief is the product of the messages flowing into it, times its own local factor.
 
 For a chain, define the forward message from node $i-1$ to $i$ recursively:
 
@@ -93,7 +93,7 @@ $$P(x_i) \propto \phi(x_i)\, m_{i-1\to i}(x_i)\, m_{i+1\to i}(x_i).$$
 - **the product** - combining the node's own factor with all incoming messages, which is how two independently-computed summaries merge into one exact belief.
 - **$\propto$** - a reminder that the product must be renormalized to sum to 1, since messages carry only relative weights.
 
-This is the **sum-product algorithm**. It replaces an exponential sum over all variables with a sequence of local sums over one variable at a time. The factor-graph formulation (with explicit factor nodes) makes the same recursion work on any tree and is the form implementations actually use.
+This is the **sum-product algorithm** [4]. It replaces an exponential sum over all variables with a sequence of local sums over one variable at a time. The factor-graph formulation (with explicit factor nodes) makes the same recursion work on any tree and is the form implementations actually use.
 
 <div class="labcard">
 <div class="labkicker">Live - brute-force sum vs. message passing, side by side</div>
@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
 ## Hidden Markov models: forward-backward is belief propagation on a chain
 
-A **hidden Markov model** (HMM) has hidden states $S_1,\dots,S_T$ forming a chain - exactly the **Markov chain** of Chapter 24, where $P(S_t \mid S_{t-1})$ is the transition - and observations $O_t$ depending only on $S_t$. The graph is a chain, so sum-product applies, and under its HMM name it is the **forward-backward algorithm**:
+A **hidden Markov model** (HMM) has hidden states $S_1,\dots,S_T$ forming a chain - exactly the **Markov chain** of Chapter 24, where $P(S_t \mid S_{t-1})$ is the transition - and observations $O_t$ depending only on $S_t$. The graph is a chain, so sum-product applies, and under its HMM name it is the **forward-backward algorithm** [5, 6]:
 
 $$\alpha_t(s) \propto P(O_t\mid S_t{=}s)\sum_{s'} P(S_t{=}s\mid S_{t-1}{=}s')\,\alpha_{t-1}(s'), \qquad \beta_t(s) = \sum_{s'} P(O_{t+1}\mid s')\,P(s'\mid s)\,\beta_{t+1}(s').$$
 
@@ -188,8 +188,8 @@ $$\alpha_t(s) \propto P(O_t\mid S_t{=}s)\sum_{s'} P(S_t{=}s\mid S_{t-1}{=}s')\,\
 ## Modern links: factor graphs, CRFs, graph neural networks
 
 - **Factor graphs** - bipartite graphs with variable and factor nodes - unify directed and undirected models and are the clean substrate for generic sum-product and max-product code.
-- **Conditional random fields** (CRFs) are undirected graphical models of $P(Y \mid X)$ for structured labels (tagging a sequence, segmenting an image). They are the discriminative counterpart to HMMs and dominated sequence labeling before deep learning.
-- **Graph neural networks** (GNNs) are learned message passing: replace the fixed sum-product update with a learned $\phi$, and messages become $\mathbf{h}_v^{(k+1)} = \text{update}\big(\mathbf{h}_v^{(k)}, \sum_{u\in N(v)} \text{msg}(\mathbf{h}_u^{(k)})\big)$. The fixed belief-propagation recursion and the learned GNN layer are the same architecture; one has hand-specified messages, the other has trained ones.
+- **Conditional random fields** (CRFs) are undirected graphical models of $P(Y \mid X)$ for structured labels (tagging a sequence, segmenting an image). They are the discriminative counterpart to HMMs and dominated sequence labeling before deep learning [7].
+- **Graph neural networks** (GNNs) are learned message passing [8]: replace the fixed sum-product update with a learned $\phi$, and messages become $\mathbf{h}_v^{(k+1)} = \text{update}\big(\mathbf{h}_v^{(k)}, \sum_{u\in N(v)} \text{msg}(\mathbf{h}_u^{(k)})\big)$. The fixed belief-propagation recursion and the learned GNN layer are the same architecture; one has hand-specified messages, the other has trained ones.
 
 ## Worked example - by hand, larger
 
@@ -264,7 +264,7 @@ Belief propagation is exact on trees. Explain in conceptual terms why running th
 
 <details><summary>Show solution</summary>
 
-On a tree there is exactly one simple path between any two nodes, so the message from $u$ to $v$ summarizes information that never re-enters through another route - the messages "partition" the graph cleanly, and the product of incoming messages is the exact marginal. With a cycle, information can travel around the loop and return to a node, so a message partially contains evidence that already arrived by the other arm of the cycle. The product then effectively **double-counts** that shared evidence, so the node's belief is no longer the true marginal. The recursion still runs and often gives a good approximation (this is **loopy belief propagation**, widely used in error-correcting codes and vision), but it has no exactness guarantee, and it may not even converge; only on trees is the partition of information perfect and the answer provably exact.
+On a tree there is exactly one simple path between any two nodes, so the message from $u$ to $v$ summarizes information that never re-enters through another route - the messages "partition" the graph cleanly, and the product of incoming messages is the exact marginal. With a cycle, information can travel around the loop and return to a node, so a message partially contains evidence that already arrived by the other arm of the cycle. The product then effectively **double-counts** that shared evidence, so the node's belief is no longer the true marginal. The recursion still runs and often gives a good approximation (this is **loopy belief propagation**, widely used in error-correcting codes and vision), but it has no exactness guarantee, and it may not even converge [9]; only on trees is the partition of information perfect and the answer provably exact.
 
 </details>
 
@@ -274,7 +274,7 @@ On a tree there is exactly one simple path between any two nodes, so the message
 
 - **Autoregressive language models are chain-structured graphical models**: $P(\text{tokens}) = \prod_t P(x_t \mid x_{<t})$ is exactly the chain-rule factorization of a Bayesian network, and the transformer's forward pass computes these conditionals left to right.
 - **Graph neural networks are learned message passing**: the fixed sum-product update is replaced by learned message and update functions, which is why GNNs inherit both the strengths (locality, permutation invariance) and the weaknesses (over-squashing over long paths) of belief propagation.
-- **Sequence models and structured prediction**: HMMs, CRFs, and their deep successors all rely on forward-backward / Viterbi dynamic programming to handle sequences in polynomial rather than exponential time.
+- **Sequence models and structured prediction**: HMMs, CRFs, and their deep successors all rely on forward-backward / Viterbi [10] dynamic programming to handle sequences in polynomial rather than exponential time.
 - **The partition function is the central obstacle in modern generative models**: normalizing flows, energy-based models, and undirected deep models all fight the same intractable $Z$ that this chapter met on a tiny chain, which is why we approximate it with MCMC (Chapter 24) or design it away by construction.
 
 **In everyday, non-AI life:**
@@ -287,3 +287,24 @@ On a tree there is exactly one simple path between any two nodes, so the message
 Chapter 35 pivots from *representing* a distribution to *optimizing* a model of it. We revisit the bias-variance picture of Chapter 16, then watch it famously break: the **double descent** curve, where test error drops, spikes at the interpolation threshold, and then *falls again* as models grow far past the number of data points - the phenomenon this chapter's exact-inference trees and Chapter 22's generalization theory both help frame.
 
 <!-- chapter 34 -->
+## References
+
+[1] Pearl, J. (1988). *Probabilistic Reasoning in Intelligent Systems: Networks of Plausible Inference*. Morgan Kaufmann. ISBN 978-1-55860-479-7. <https://openlibrary.org/works/OL4624598W>
+
+[2] Koller, D., Friedman, N. (2009). *Probabilistic Graphical Models: Principles and Techniques*. MIT Press. ISBN 978-0-262-01319-2. <https://openlibrary.org/works/OL17832702W>
+
+[3] Roth, D. (1996). On the hardness of approximate reasoning. *Artificial Intelligence*, 82(1-2), 273-302. <https://doi.org/10.1016/0004-3702%2894%2900092-1>
+
+[4] Kschischang, F. R., Frey, B. J., Loeliger, H.-A. (2001). Factor graphs and the sum-product algorithm. *IEEE Transactions on Information Theory*, 47(2), 498-519. <https://doi.org/10.1109/18.910572>
+
+[5] Baum, L. E., Petrie, T., Soules, G., Weiss, N. (1970). A Maximization Technique Occurring in the Statistical Analysis of Probabilistic Functions of Markov Chains. *The Annals of Mathematical Statistics*, 41(1), 164-171. <https://doi.org/10.1214/aoms/1177697196>
+
+[6] Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected applications in speech recognition. *Proceedings of the IEEE*, 77(2), 257-286. <https://doi.org/10.1109/5.18626>
+
+[7] Lafferty, J., McCallum, A., Pereira, F. C. N. (2001). Conditional Random Fields: Probabilistic Models for Segmenting and Labeling Sequence Data. *Proceedings of the 18th International Conference on Machine Learning (ICML 2001)*, 282-289. <https://repository.upenn.edu/cis_papers/159>
+
+[8] Gilmer, J., Schoenholz, S. S., Riley, P. F., Vinyals, O., Dahl, G. E. (2017). Neural Message Passing for Quantum Chemistry. *Proceedings of the 34th International Conference on Machine Learning (ICML 2017)*. <https://arxiv.org/abs/1704.01212>
+
+[9] Murphy, K., Weiss, Y., Jordan, M. I. (1999). Loopy Belief Propagation for Approximate Inference: An Empirical Study. *Proceedings of the Fifteenth Conference on Uncertainty in Artificial Intelligence (UAI 1999)*. <https://arxiv.org/abs/1301.6725>
+
+[10] Viterbi, A. J. (1967). Error bounds for convolutional codes and an asymptotically optimum decoding algorithm. *IEEE Transactions on Information Theory*, 13(2), 260-269. <https://doi.org/10.1109/TIT.1967.1054010>

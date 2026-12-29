@@ -227,8 +227,10 @@ def link_citations(html_body):
         return '<span class="cite">[' + ", ".join(parts) + "]</span>"
 
     out, skip = [], 0
-    for tok in re.split(r"(<[^>]+>)", head):
-        if tok.startswith("<"):
+    for tok in re.split(r"(<script\b.*?</script>|<style\b.*?</style>|<[^>]+>)", head, flags=re.S):
+        if tok.startswith("<script") or tok.startswith("<style"):
+            out.append(tok)
+        elif tok.startswith("<"):
             tag = re.match(r"</?\s*([a-zA-Z0-9]+)", tok)
             if tag and tag.group(1).lower() in ("code", "pre", "script", "style", "a"):
                 skip += -1 if tok.startswith("</") else 1

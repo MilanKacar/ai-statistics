@@ -61,7 +61,7 @@ The **moving-average**, or **MA($q$)**, model looks superficially similar but is
 
 $$x_t = \mu + \varepsilon_t + \theta_1\varepsilon_{t-1} + \dots + \theta_q\varepsilon_{t-q}.$$
 
-An MA model says "today is a baseline plus the last few surprises." **ARIMA($p,d,q$)** simply combines all three ingredients you now have: AR terms for memory in values, $d$ round(s) of differencing for trend/unit roots, and MA terms for memory in shocks. That acronym is not a new object to fear - it is the three pieces you just built, stacked.
+An MA model says "today is a baseline plus the last few surprises." **ARIMA($p,d,q$)** [1] simply combines all three ingredients you now have: AR terms for memory in values, $d$ round(s) of differencing for trend/unit roots, and MA terms for memory in shocks. That acronym is not a new object to fear - it is the three pieces you just built, stacked.
 
 A random walk is the AR(1) with coefficient exactly 1: no pull back to the mean, so the spread grows like the square root of time.
 
@@ -171,15 +171,15 @@ $$z_t = \phi z_{t-1} + \eta_t \quad\text{(state transition)}, \qquad x_t = z_t +
 - **$x_t$** - the observation, the noisy measurement you actually record.
 - **$\nu_t$** - the observation noise, the measurement error separating the noisy reading from the clean hidden state.
 
-The **Kalman filter** performs recursive Bayesian updating over $z_t$ - this is Chapter 4/17's Bayesian update, repeated once per time step instead of once ever. Each step has two phases: **predict** the hidden state forward using the transition, then **correct** it using the new observation, weighting prediction versus observation by their relative uncertainty (exactly Chapter 7's precision-weighted averaging). Because it only ever needs the current belief, it is fully recursive and linear-time - a Markov chain of beliefs. A Hidden Markov Model (Chapter 34's forward-backward machinery) is the discrete-state sibling of the same idea.
+The **Kalman filter** [2] performs recursive Bayesian updating over $z_t$ - this is Chapter 4/17's Bayesian update, repeated once per time step instead of once ever. Each step has two phases: **predict** the hidden state forward using the transition, then **correct** it using the new observation, weighting prediction versus observation by their relative uncertainty (exactly Chapter 7's precision-weighted averaging). Because it only ever needs the current belief, it is fully recursive and linear-time - a Markov chain of beliefs. A Hidden Markov Model (Chapter 34's forward-backward machinery) is the discrete-state sibling of the same idea.
 
 ## Modern sequence models - the same statistics, scaled up
 
 A **recurrent neural network (RNN)** is the nonlinear generalization of exactly this: a hidden vector $h_t = f(h_{t-1}, x_t)$ carries a summary of the past forward through time, learning the transition function instead of fixing it as $\phi z_{t-1}$. The AR(1)/state-space recursion is the RNN's linear special case.
 
-The modern **state-space models** - **S4** (structured state-space sequence models) and **Mamba** - take the linear dynamical system above and make it *deep and input-dependent*: they stack many linear state-space layers (the $z_t = \phi z_{t-1} + \dots$ recurrence, sometimes letting $\phi$ vary with the input in Mamba), and their central technical trick is re-parameterizing the recurrence so it can be computed as a single convolution over the whole sequence. In other words, they are the statistics of linear dynamical systems - the AR(1), the Kalman filter's substrate - made trainable, deep, and fast. This is why they can process very long sequences: they are, at heart, the geometric decay of autocorrelation that this chapter started with.
+The modern **state-space models** - **S4** [3] (structured state-space sequence models) and **Mamba** [4] - take the linear dynamical system above and make it *deep and input-dependent*: they stack many linear state-space layers (the $z_t = \phi z_{t-1} + \dots$ recurrence, sometimes letting $\phi$ vary with the input in Mamba), and their central technical trick is a re-parameterization that makes the recurrence cheap to compute: in S4 it can be evaluated as a single convolution over the whole sequence, and in Mamba, where input-dependent parameters rule out an efficient convolution, a hardware-aware parallel algorithm in recurrent mode takes its place. In other words, they are the statistics of linear dynamical systems - the AR(1), the Kalman filter's substrate - made trainable, deep, and fast. This is why they can process very long sequences: they are, at heart, the geometric decay of autocorrelation that this chapter started with.
 
-**Transformers** (Chapter 29) sit beside these models rather than on top of them. They also model a sequence, but they abandon the recurrence entirely: **attention** lets every position look directly at every other position, typically with no notion of order except a positional encoding. That trades the AR(1)'s built-in Markov memory for an all-pairs, parallelizable operation - different statistics (attention weights, not decaying autocorrelation signatures), different strengths. The recurrence-versus-attention contrast *is* the contrast between "memory as a decaying Markov state" and "memory as a learned lookup over the entire past."
+**Transformers** (Chapter 29) [5] sit beside these models rather than on top of them. They also model a sequence, but they abandon the recurrence entirely: **attention** lets every position look directly at every other position, typically with no notion of order except a positional encoding. That trades the AR(1)'s built-in Markov memory for an all-pairs, parallelizable operation - different statistics (attention weights, not decaying autocorrelation signatures), different strengths. The recurrence-versus-attention contrast *is* the contrast between "memory as a decaying Markov state" and "memory as a learned lookup over the entire past."
 
 ## Worked example - by hand, larger
 
@@ -278,3 +278,14 @@ The assumption that breaks is **independence of the errors (no autocorrelation)*
 Where does the book go after "statistics over time"? Chapter 37 opens the final, most human part of the story: **aligning AI with human preferences**. Everything so far has trained a model against a fixed, given objective - a label, a likelihood, a reward. The last stretch asks: what happens when the objective itself is *learned from messy human judgments*, and how do you do that statistically without fooling yourself? That is the machinery of preference data, reward models, RLHF, and DPO, and it is where the book ends. Chapter 26 still holds the **map of where to go next** for breadth, and this chapter was the last large region on that map: statistics over time, where Chapter 3's independence assumption finally gets relaxed rather than assumed. Look back at where you started - sample means and spreads in Chapters 1-2 - and where you now stand: autocorrelation, martingale-style recursions, Kalman updating, and the linear dynamical systems inside modern sequence models. The same handful of tools - expectation, variance, correlation, likelihood, Bayes, and the Markov property - carried you the whole way.
 
 <!-- chapter 36 -->
+## References
+
+[1] Box, G. E. P., Jenkins, G. M., Reinsel, G. C., Ljung, G. M. (2015). *Time Series Analysis: Forecasting and Control*, 5th ed. John Wiley & Sons. ISBN 978-1-118-67502-1. <https://www.wiley-vch.de/de/fachgebiete/mathematik-und-statistik/time-series-analysis-978-1-118-67502-1>
+
+[2] Kalman, R. E. (1960). A New Approach to Linear Filtering and Prediction Problems. *Journal of Basic Engineering*, 82(1), 35-45. <https://doi.org/10.1115/1.3662552>
+
+[3] Gu, A., Goel, K., Re, C. (2022). Efficiently Modeling Long Sequences with Structured State Spaces. *International Conference on Learning Representations (ICLR 2022)*. <https://arxiv.org/abs/2111.00396>
+
+[4] Gu, A., Dao, T. (2023). Mamba: Linear-Time Sequence Modeling with Selective State Spaces. *arXiv preprint arXiv:2312.00752*. <https://arxiv.org/abs/2312.00752>
+
+[5] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., Polosukhin, I. (2017). Attention Is All You Need. *Advances in Neural Information Processing Systems 30 (NeurIPS 2017)*. <https://arxiv.org/abs/1706.03762>

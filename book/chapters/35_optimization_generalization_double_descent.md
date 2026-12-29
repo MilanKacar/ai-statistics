@@ -2,7 +2,7 @@
 
 ## The idea this chapter builds toward
 
-Chapter 16 gave you the classical picture: bias falls and variance rises as model complexity grows, so test error is a **U-shaped curve** with a sweet spot you should stop at, guarded by regularization and cross-validation. Chapter 22 then admitted that this picture predicts wildly pessimistic generalization for huge neural networks, contradicting reality. This chapter closes that loop by confronting the modern phenomenon head-on: once a model becomes large enough to **interpolate** the training data exactly, test error does not keep rising - it can **fall again**. This is **double descent**, and it is the statistical return of the resolution to scores of chapters of intuition, explaining why the biggest models are sometimes the best.
+Chapter 16 gave you the classical picture: bias falls and variance rises as model complexity grows, so test error is a **U-shaped curve** with a sweet spot you should stop at, guarded by regularization and cross-validation. Chapter 22 then admitted that this picture predicts wildly pessimistic generalization for huge neural networks, contradicting reality. This chapter closes that loop by confronting the modern phenomenon head-on: once a model becomes large enough to **interpolate** the training data exactly, test error does not keep rising - it can **fall again**. This is **double descent** [1, 2], and it is the statistical return of the resolution to scores of chapters of intuition, explaining why the biggest models are sometimes the best.
 
 > **Intuition, in one breath:** classic statistics says "big models overfit" and modern practice says "big models generalize" - both are right, and the space between them is a single, empirically reproducible U-turn called double descent.
 
@@ -27,7 +27,7 @@ As capacity $p$ (parameters, say) grows from under-fitting to just-enough, bias 
 
 Now let the model grow until it has as many effective parameters $p$ as training points $n$. At $p = n$, a generic model can fit the training data **exactly**: training residual is zero. This is the **interpolation threshold**, and it is the worst possible place to stand under the classical view, because you have spent all your capacity on fitting the training points and have no freedom left to average away noise - variance is maximized. An important consequence of linear algebra (Chapter 19): for $p < n$ the least-squares solution is unique, but for $p > n$ the system $X\beta = y$ is **underdetermined** and has *infinitely many* exact solutions. Which one you get depends entirely on the optimizer.
 
-And here is the pivot: **variance is the sensitivity of the particular solution you land on to the noise in the data.** If there is one unique solution, all the noise has to be absorbed by it, and variance explodes at the threshold. But if there are many interpolating solutions, and your optimizer has a preference for one *kind* of solution - say, the smallest-norm one - then that preferred solution can be far less noise-sensitive than the unique one at $p=n$. Variance **falls again** on the other side of the peak. That is the second descent.
+And here is the pivot: **variance is the sensitivity of the particular solution you land on to the noise in the data.** If there is one unique solution, all the noise has to be absorbed by it, and variance explodes at the threshold. But if there are many interpolating solutions, and your optimizer has a preference for one *kind* of solution - say, the smallest-norm one - then that preferred solution can be far less noise-sensitive than the unique one at $p=n$ (for the minimum-norm least-squares interpolator this is analysed in [3]). Variance **falls again** on the other side of the peak. That is the second descent.
 
 Experiment with the learning rate and momentum on a stretched bowl to see zig-zagging, smooth convergence and divergence first-hand.
 
@@ -39,7 +39,7 @@ Chapter 16 discussed explicit regularization: add $\lambda\sum\beta_j^2$ to the 
 
 ## Benign overfitting and reconciliation
 
-Chapter 22 flagged margin-based and norm-based complexity as the measures that actually predict the real gap. "Benign overfitting" makes this concrete: a model can interpolate noisy training data (zero training error) yet still generalize well, as long as it fits the noise using a low-norm, high-margin solution rather than a fragile one. This does **not** contradict classical theory - it refines *which* complexity measure matters. VC dimension counted *nominal* capacity (how many labelings are reachable in the worst case), and that count is monotone, so it can never produce a second descent. The measures that do produce one - norm, margin, effective rank - are properties of the *particular solution* SGD finds, not of the hypothesis class, which is precisely the gap Chapter 22 described as theory lagging practice. So the reconciliation is:
+Chapter 22 flagged margin-based and norm-based complexity as the measures that actually predict the real gap. "Benign overfitting" [4] makes this concrete: a model can interpolate noisy training data (zero training error) yet still generalize well, as long as it fits the noise using a low-norm, high-margin solution rather than a fragile one. This does **not** contradict classical theory - it refines *which* complexity measure matters. VC dimension [5] counted *nominal* capacity (how many labelings are reachable in the worst case), and that count is monotone, so it can never produce a second descent. The measures that do produce one - norm, margin, effective rank - are properties of the *particular solution* SGD finds, not of the hypothesis class, which is precisely the gap Chapter 22 described as theory lagging practice. So the reconciliation is:
 
 - Classical theory is right that **raw capacity** and **training fit** don't by themselves guarantee generalization.
 - Modern practice is right that among the many interpolators of an overparameterized model, the **implicitly regularized** one generalizes anyway.
@@ -186,7 +186,7 @@ Explain in bias-variance language (Chapter 16) why the stochastic noise in SGD -
 
 <details><summary>Show solution</summary>
 
-Full-batch gradient descent on an overparameterized model can drive the parameters to a very specific interpolating solution that happens to fit the training noise closely - high variance from the perspective of a resampled dataset. Minibatch noise perturbs the trajectory so that the parameters wander, and where they settle is biased toward broader, flatter regions of the loss surface that fit many resamplings similarly well. That is a **variance reduction** at the cost of a small **bias increase** (the flat solution fits the *specific* training set slightly less tightly). This is exactly the Chapter 16 regularization trade, obtained implicitly through the optimizer rather than through an explicit penalty term - the same bargain as dropout or weight decay, just delivered by the minibatch sampling itself. It is why "more noise" in the optimizer is not a bug but part of the generalization mechanism.
+Full-batch gradient descent on an overparameterized model can drive the parameters to a very specific interpolating solution that happens to fit the training noise closely - high variance from the perspective of a resampled dataset. Minibatch noise perturbs the trajectory so that the parameters wander, and where they settle is biased toward broader, flatter regions of the loss surface that fit many resamplings similarly well (the empirical finding that small-batch training reaches flat minima and large-batch training sharp ones is reported in [6]). That is a **variance reduction** at the cost of a small **bias increase** (the flat solution fits the *specific* training set slightly less tightly). This is exactly the Chapter 16 regularization trade, obtained implicitly through the optimizer rather than through an explicit penalty term - the same bargain as dropout or weight decay, just delivered by the minibatch sampling itself. It is why "more noise" in the optimizer is not a bug but part of the generalization mechanism.
 
 </details>
 
@@ -206,7 +206,7 @@ For $p > n$ the system is underdetermined: there are infinitely many exact inter
 
 **In AI / machine learning:**
 
-- **Why scaling up models works at all**: double descent and benign overfitting are a large part of why GPT-scale transformers with far more parameters than training tokens can still generalize, justifying the "more parameters, more compute, more data" scaling race instead of a U-curve-driven stop at a modest size.
+- **Why scaling up models works at all**: double descent and benign overfitting are a large part of why GPT-scale transformers with far more parameters than training tokens can still generalize, justifying the "more parameters, more compute, more data" scaling race [7] instead of a U-curve-driven stop at a modest size.
 - **Implicit regularization is why we don't always regularize explicitly**: SGD, minibatch noise, and early stopping behave like the Chapter 16 penalties, so huge training runs often use barely any explicit regularization and rely on the optimizer's inductive bias instead.
 - **Generalization measures that actually predict the gap**: norm, margin, and effective rank - properties of the found solution - replace raw parameter counts, which is the practical takeaway of Chapters 22 and 35 together.
 - **Hyperparameter choices to sit on the good side of the peak**: understanding the interpolation threshold tells you that stopping just below it is the danger zone, and overshooting it (or regularizing to lower effective capacity) is often safer.
@@ -221,3 +221,18 @@ For $p > n$ the system is underdetermined: there are infinitely many exact inter
 Chapter 36 moves from static inference and optimization to **time**: **Time Series and Modern Sequence Models**. It builds on the Markov chains and MCMC of Chapter 24, the HMMs and forward-backward recursion of Chapter 34, and the generalization perspective of this chapter, to ask how we model data whose order and drift matter - the statistical backbone of forecasting, state-space models, and the sequence architectures underneath modern AI systems.
 
 <!-- chapter 35 -->
+## References
+
+[1] Belkin, M., Hsu, D., Ma, S., Mandal, S. (2019). Reconciling modern machine-learning practice and the classical bias-variance trade-off. *Proceedings of the National Academy of Sciences*, 116(32), 15849-15854. <https://doi.org/10.1073/pnas.1903070116>
+
+[2] Nakkiran, P., Kaplun, G., Bansal, Y., Yang, T., Barak, B., Sutskever, I. (2019). Deep Double Descent: Where Bigger Models and More Data Hurt. *arXiv preprint arXiv:1912.02292*. <https://arxiv.org/abs/1912.02292>
+
+[3] Hastie, T., Montanari, A., Rosset, S., Tibshirani, R. J. (2022). Surprises in high-dimensional ridgeless least squares interpolation. *The Annals of Statistics*, 50(2), 949-986. <https://doi.org/10.1214/21-AOS2133>
+
+[4] Bartlett, P. L., Long, P. M., Lugosi, G., Tsigler, A. (2020). Benign overfitting in linear regression. *Proceedings of the National Academy of Sciences*, 117(48), 30063-30070. <https://doi.org/10.1073/pnas.1907378117>
+
+[5] Vapnik, V. N., Chervonenkis, A. Ya. (1971). On the Uniform Convergence of Relative Frequencies of Events to Their Probabilities. *Theory of Probability and Its Applications*, 16(2), 264-280. <https://doi.org/10.1137/1116025>
+
+[6] Keskar, N. S., Mudigere, D., Nocedal, J., Smelyanskiy, M., Tang, P. T. P. (2017). On Large-Batch Training for Deep Learning: Generalization Gap and Sharp Minima. *International Conference on Learning Representations (ICLR 2017)*. <https://arxiv.org/abs/1609.04836>
+
+[7] Kaplan, J., McCandlish, S., Henighan, T., Brown, T. B., Chess, B., Child, R., et al. (2020). Scaling Laws for Neural Language Models. *arXiv preprint*. <https://arxiv.org/abs/2001.08361>

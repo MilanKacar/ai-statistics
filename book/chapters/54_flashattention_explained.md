@@ -14,7 +14,7 @@ FlashAttention does this for the attention step of a Transformer. It gives the s
 
 ## Where the analogy breaks
 
-The kitchen picture gets one thing right: the cost that matters is the walking, not the chopping, and a smart schedule can keep the cook at the counter. What it hides is that a GPU is not one cook but thousands of threads working at once, and that "the counter" (SRAM, 192 KB per streaming multiprocessor on an A100 according to the paper) is tiny and shared in strict ways. It also hides the trickiest part: a recipe can be split into baskets only if the pieces can be added back together correctly. For softmax that is not obvious, because the last ingredient can change the portion size of everything cooked before it. The "small correction so the portions come out right" in the story is the rescaling factor derived below, and the whole chapter is really about why it works.
+The kitchen picture gets one thing right: the cost that matters is the walking, not the chopping, and a smart schedule can keep the cook at the counter. What it hides is that a GPU is not one cook but thousands of threads working at once, and that "the counter" (SRAM, 192 KB per streaming multiprocessor on an A100 according to the paper [1]) is tiny and shared in strict ways. It also hides the trickiest part: a recipe can be split into baskets only if the pieces can be added back together correctly. For softmax that is not obvious, because the last ingredient can change the portion size of everything cooked before it. The "small correction so the portions come out right" in the story is the rescaling factor derived below, and the whole chapter is really about why it works.
 
 ## What you need first
 
@@ -26,11 +26,11 @@ The kitchen picture gets one thing right: the cost that matters is the walking, 
 
 ## The backstory
 
-Chapter 29 introduced attention: for a sequence of $N$ tokens, every token looks at every other token, which creates an $N\times N$ table of scores. Doubling the context makes that table four times larger. This quadratic cost is the standard complaint about Transformers on long inputs.
+Chapter 29 introduced attention [2]: for a sequence of $N$ tokens, every token looks at every other token, which creates an $N\times N$ table of scores. Doubling the context makes that table four times larger. This quadratic cost is the standard complaint about Transformers on long inputs.
 
-The paper (arXiv 2205.14135) opens by noting that many approximate attention methods (sparse, low-rank, and combinations) reduce the *arithmetic* to linear or near-linear in $N$, but "many of them do not display wall-clock speedup against standard attention." The authors' diagnosis: those methods count FLOPs (arithmetic operations) and ignore reads and writes of memory, which they call IO.
+The paper (arXiv 2205.14135) [1] opens by noting that many approximate attention methods (sparse, low-rank, and combinations) reduce the *arithmetic* to linear or near-linear in $N$, but "many of them do not display wall-clock speedup against standard attention." The authors' diagnosis: those methods count FLOPs (arithmetic operations) and ignore reads and writes of memory, which they call IO.
 
-The key hardware fact, as the paper states it: on modern GPUs, compute has out-paced memory speed, so most Transformer operations are bottlenecked by memory accesses. The paper gives the A100 as an example: 40-80 GB of high bandwidth memory (HBM) at 1.5-2.0 TB/s, versus 192 KB of on-chip SRAM per streaming multiprocessor (108 of them) at a bandwidth estimated around 19 TB/s. SRAM is about an order of magnitude faster than HBM and many orders of magnitude smaller.
+The key hardware fact, as the paper states it [1]: on modern GPUs, compute has out-paced memory speed, so most Transformer operations are bottlenecked by memory accesses. The paper gives the A100 as an example: 40-80 GB of high bandwidth memory (HBM) at 1.5-2.0 TB/s, versus 192 KB of on-chip SRAM per streaming multiprocessor (108 of them) at a bandwidth estimated around 19 TB/s. SRAM is about an order of magnitude faster than HBM and many orders of magnitude smaller.
 
 The authors' proposal: make attention **IO-aware**. Count reads and writes between the slow big memory and the fast small memory, and design the algorithm to minimise them. The result is exact attention, not an approximation.
 
@@ -53,10 +53,10 @@ read P, O = P V    --> write O to HBM              |  write only O_i, m_i, l_i b
 (two N x N tables travel to and fro)             (the N x N table never leaves the chip)
 ```
 
-Two obstacles had to be overcome, in the paper's words: (i) "computing the softmax reduction without access to the whole input", and (ii) "not storing the large intermediate attention matrix for the backward pass". They use two classical tools:
+Two obstacles had to be overcome, in the paper's words [1]: (i) "computing the softmax reduction without access to the whole input", and (ii) "not storing the large intermediate attention matrix for the backward pass". They use two established techniques (tiling and recomputation, Section 3.1 of [1]):
 
-1. **Tiling.** Split the input into blocks and make several passes over them, finishing the softmax incrementally. The trick that makes this possible is the "online softmax" bookkeeping below.
-2. **Recomputation.** Do not save the big matrix for the backward pass. Save only the output and two small statistics per row, and rebuild the matrix block by block on chip when it is needed. This is a form of gradient checkpointing, and it does *more* arithmetic but *less* memory traffic.
+1. **Tiling.** Split the input into blocks and make several passes over them, finishing the softmax incrementally. The trick that makes this possible is the "online softmax" bookkeeping below, a decomposition the paper takes from earlier work [3, 4].
+2. **Recomputation.** Do not save the big matrix for the backward pass. Save only the output and two small statistics per row, and rebuild the matrix block by block on chip when it is needed. This is a form of gradient checkpointing [5], and it does *more* arithmetic but *less* memory traffic.
 
 All steps are fused into a single GPU kernel, so that intermediate values stay on chip.
 
@@ -77,7 +77,7 @@ The first diagram shows why standard attention is slow: three separate kernels, 
 7. **FlashAttention inputs.** Same inputs; only blocks are ever moved.
 8. **The fused kernel.** One kernel does matmul, softmax bookkeeping and the second matmul on tiles held in SRAM.
 9. **Output and statistics.** Only $\mathbf{O}$ plus two numbers per row come back to HBM.
-10. **The benchmark.** In the paper's measurement the fused version does 13% more FLOPs (75.2 vs 66.6 G) but moves 9.2 times less data (40.3 vs 4.4 GB) and finishes 5.7 times sooner (41.7 vs 7.3 ms).
+10. **The benchmark.** In the paper's measurement (Figure 2, left, of [1]) the fused version does 13% more FLOPs (75.2 vs 66.6 G) but moves 9.2 times less data (40.3 vs 4.4 GB) and finishes 5.7 times sooner (41.7 vs 7.3 ms).
 
 Now the inside of the fused kernel.
 
@@ -104,7 +104,7 @@ Now the inside of the fused kernel.
 
 ### Standard attention
 
-Paper version (their Section 2.2), with $\mathbf{Q},\mathbf{K},\mathbf{V}\in\mathbb{R}^{N\times d}$ ($N$ = sequence length, $d$ = head dimension):
+Paper version (their Section 2.2 [1]), with $\mathbf{Q},\mathbf{K},\mathbf{V}\in\mathbb{R}^{N\times d}$ ($N$ = sequence length, $d$ = head dimension):
 
 $$\begin{aligned}
 \mathbf{S} &= \mathbf{Q}\mathbf{K}^{\top} \in \mathbb{R}^{N\times N}, \\
@@ -123,7 +123,7 @@ $$\begin{aligned}
 
 ### The numerically stable softmax and how to split it
 
-For a vector $x\in\mathbb{R}^{B}$ the paper defines (this is the paper's notation, which we keep):
+For a vector $x\in\mathbb{R}^{B}$ the paper defines [1] (this is the paper's notation, which we keep):
 
 $$\begin{aligned}
 m(x) &:= \max_i x_i, \\
@@ -178,7 +178,7 @@ $$\mathbf{o}^{\text{new}} = \frac{1}{\ell^{\text{new}}}\Big( \ell\, e^{m-m^{\tex
 - $e^{m-m^{\text{new}}}$ - the *old-state* rescaling factor. It equals 1 if the new block did not raise the maximum, and is below 1 if it did.
 - $e^{\tilde m-m^{\text{new}}}\tilde{\mathbf{p}}\mathbf{V}_j$ - the new block's contribution, put on the same scale.
 - $1/\ell^{\text{new}}$ - divide by the new, bigger denominator to renormalise.
-- At the first block, $m=-\infty$ and $\ell=0$, so the old factor is $e^{-\infty}=0$ and the old state vanishes. After the last block the result is exactly $\mathrm{softmax}(\mathbf{s})\mathbf{V}$, which is the paper's Theorem 1. In the paper $\mathbf{o},\ell,m$ are stored per row for all rows, in vectors in HBM.
+- At the first block, $m=-\infty$ and $\ell=0$, so the old factor is $e^{-\infty}=0$ and the old state vanishes. After the last block the result is exactly $\mathrm{softmax}(\mathbf{s})\mathbf{V}$, which is the paper's Theorem 1 [1]. In the paper $\mathbf{o},\ell,m$ are stored per row for all rows, in vectors in HBM.
 
 The "simple version": keep a running max and running denominator; whenever the max grows, shrink everything accumulated so far by $e^{\text{(old max)}-\text{(new max)}}$.
 
@@ -186,7 +186,7 @@ The "simple version": keep a running max and running denominator; whenever the m
 
 ### The tiling loops and block sizes
 
-Paper's Algorithm 1 sets block sizes from the SRAM size $M$:
+Paper's Algorithm 1 [1] sets block sizes from the SRAM size $M$:
 
 $$B_c=\Big\lceil \frac{M}{4d}\Big\rceil,\qquad B_r=\min\Big(\Big\lceil \frac{M}{4d}\Big\rceil,\ d\Big),\qquad T_c=\Big\lceil \frac{N}{B_c}\Big\rceil,\quad T_r=\Big\lceil \frac{N}{B_r}\Big\rceil .$$
 
@@ -200,7 +200,7 @@ $$B_c=\Big\lceil \frac{M}{4d}\Big\rceil,\qquad B_r=\min\Big(\Big\lceil \frac{M}{
 
 ### IO complexity, as the paper states it
 
-With $M$ the SRAM size and $d\le M\le Nd$:
+With $M$ the SRAM size and $d\le M\le Nd$ (Theorem 2 of [1]):
 
 $$\begin{aligned}
 \text{Standard attention (Theorem 2):}\quad & \Theta\big(Nd+N^{2}\big)\ \text{HBM accesses}, \\
@@ -212,14 +212,14 @@ $$\begin{aligned}
 - Standard attention must shuffle the $N\times N$ tables through HBM, hence the $N^2$.
 - FlashAttention loads $\Theta(M)$-sized blocks of $\mathbf{K},\mathbf{V}$, and for each one makes a pass over $\mathbf{Q}$. The paper's proof sketch: there are $\Theta(NdM^{-1})$ passes and each pass loads $\Theta(Nd)$ elements, so $\Theta(N^2d^2M^{-1})$ in total.
 - "For typical values of $d$ (64-128) and $M$ (around 100KB), $d^2$ is many times smaller than $M$", so the factor $d^2/M$ is small and FlashAttention touches HBM many times fewer times. The paper reports up to 9x fewer in its Figure 2.
-- The paper also proves (Proposition 3) a lower bound: no exact attention algorithm can have $o(N^2d^2M^{-1})$ HBM accesses for *all* $M$ in $[d,Nd]$. In other words, one cannot asymptotically beat it across all SRAM sizes.
+- The paper also proves (Proposition 3 of [1]) a lower bound: no exact attention algorithm can have $o(N^2d^2M^{-1})$ HBM accesses for *all* $M$ in $[d,Nd]$. In other words, one cannot asymptotically beat it across all SRAM sizes.
 - Theorem 1: Algorithm 1 uses $O(N^2d)$ FLOPs and only $O(N)$ additional memory beyond inputs and output. The memory is linear in $N$ because only $m,\ell$ (one number each per row) are stored, not the $N\times N$ table.
 
 **In numbers.** Counting only the leading terms (the paper's claim is asymptotic, constants hidden): for $N=1024$, $d=64$, $M=50{,}000$, standard attention has $Nd+N^2=65{,}536+1{,}048{,}576=1{,}114{,}112$ and FlashAttention $N^2d^2/M=85{,}899$, a 13.0-fold reduction in this idealised count; the paper's own measured traffic ratio for its benchmark is $40.3/4.4=9.2$. For $N=4096$: standard $Nd+N^2=262{,}144+16{,}777{,}216=17{,}039{,}360$ against $N^2d^2/M=1{,}374{,}390$, a 12.4-fold reduction. In words: the ratio hovers around $M/d^2\approx12$ for any large $N$, so FlashAttention does not change the quadratic shape, it divides it by a constant that depends on how big the on-chip memory is.
 
 ### The backward pass: recomputation
 
-What the backward pass needs, from the paper's Appendix B.2. Let $\mathbf{dO}$ be the gradient of the loss with respect to the output. With $L_i$ the row-$i$ softmax denominator:
+What the backward pass needs, from the paper's Appendix B.2 [1]. Let $\mathbf{dO}$ be the gradient of the loss with respect to the output. With $L_i$ the row-$i$ softmax denominator:
 
 $$\begin{aligned}
 dv_j &= \sum_i P_{ij}\,do_i, \qquad P_{ij}=\frac{e^{q_i^{\top}k_j}}{L_i}, \\
@@ -234,14 +234,14 @@ dq_i &= \sum_j dS_{ij}\,k_j, \qquad dk_j=\sum_i dS_{ij}\,q_i .
 - $P_{ij}$ is never read from memory: it is *recomputed* on chip from the blocks of $\mathbf{Q},\mathbf{K}$ and the saved row statistic $L_i$.
 - $D_i=do_i^\top o_i$ is the trick that avoids a pass over all of $j$: summing $P_{ij}\,dP_{ij}$ over $j$ collapses to a dot product with the saved output row.
 - $dS_{ij}=P_{ij}(dP_{ij}-D_i)$ is the softmax Jacobian $\mathrm{diag}(y)-yy^\top$ applied to $dP$, written out.
-- The backward pass is $O(N^2)$ FLOPs with $O(N)$ extra memory, and the paper's Theorem 5 gives the same IO result as the forward pass: $\Theta(Nd+N^2)$ for standard versus $\Theta(N^2d^2M^{-1})$ for FlashAttention.
-- Cost: the forward $\mathbf{S}$ is recomputed, so the FLOP count rises. The paper's benchmark (forward + backward, GPT-2 medium, sequence length 1024, head dimension 64, 16 heads, batch 64, A100) shows 66.6 GFLOPs for standard vs 75.2 for FlashAttention, but 40.3 GB vs 4.4 GB of HBM reads/writes and 41.7 ms vs 7.3 ms.
+- The backward pass is $O(N^2)$ FLOPs with $O(N)$ extra memory, and the paper's Theorem 5 [1] gives the same IO result as the forward pass: $\Theta(Nd+N^2)$ for standard versus $\Theta(N^2d^2M^{-1})$ for FlashAttention.
+- Cost: the forward $\mathbf{S}$ is recomputed, so the FLOP count rises. The paper's benchmark (Figure 2, left [1]; forward + backward, GPT-2 medium, sequence length 1024, head dimension 64, 16 heads, batch 64, A100) shows 66.6 GFLOPs for standard vs 75.2 for FlashAttention, but 40.3 GB vs 4.4 GB of HBM reads/writes and 41.7 ms vs 7.3 ms.
 
 **In numbers.** Toy: one row has probabilities $P=(0.25,0.75)$ over two keys, values $v_1=(1,0)$, $v_2=(0,1)$, so $o=(0.25,0.75)$. Upstream gradient $do=(1,2)$. Then $dP=(do\cdot v_1,do\cdot v_2)=(1,2)$, $D=\sum_jP_jdP_j=0.25+1.5=1.75$ and also $do\cdot o=0.25+1.5=1.75$. $dS=P\circ(dP-D)=(0.25\cdot(-0.75),\ 0.75\cdot0.25)=(-0.1875,\ 0.1875)$; they sum to 0, as they must for a softmax (shifting all scores equally changes nothing). $dv_1=P_1do=(0.25,0.5)$, $dv_2=(0.75,1.5)$. Real scale: recomputing the $\mathbf{S}$ tile costs one extra matmul pass (the 13% FLOP increase, 75.2 vs 66.6 GFLOPs), and saves storing $\mathbf{P}$, 2 MiB per head at $N=1024$.
 
 ### Block-sparse extension (briefly)
 
-Given a block mask, skip all-zero blocks. The paper's Proposition 4 states $\Theta(Nd+N^2d^2M^{-1}s)$ HBM accesses, where $s$ is the fraction of nonzero blocks. This is an *approximate* method, unlike the main algorithm.
+Given a block mask, skip all-zero blocks. The paper's Proposition 4 [1] states $\Theta(Nd+N^2d^2M^{-1}s)$ HBM accesses, where $s$ is the fraction of nonzero blocks. This is an *approximate* method, unlike the main algorithm.
 
 **In numbers.** Take $N=4096$, $d=64$, $M=50{,}000$. Dense: $Nd+N^2d^2/M=262{,}144+1{,}374{,}390=1{,}636{,}534$. With a quarter of the blocks non-zero ($s=0.25$, our choice): $262{,}144+0.25\cdot1{,}374{,}390=605{,}741$, a 2.7-fold reduction; the first term $Nd$ does not shrink, which is why the saving is "proportional to the sparsity" only for the large term.
 
@@ -305,11 +305,11 @@ the same as the naive answer. If instead block 2 had contained a score of, say, 
 | Runtime (same benchmark) | 41.7 ms | 7.3 ms |
 | Backward pass stores | the matrices $\mathbf{S},\mathbf{P}$ | $\mathbf{O}$ and the statistics $(m,\ell)$ |
 
-Paper-reported end-to-end results (reported by the authors, not independently reproduced here): 15% faster than the MLPerf 1.1 training record on BERT-large (sequence length 512), 3x on GPT-2 (sequence length 1K), 2.4x on long-range arena (1K-4K), and up to 7.6x on the attention computation alone for GPT-2 (their Introduction and Figure 1). Longer context made possible by the speed brought 0.7 better perplexity on GPT-2 and enabled better-than-chance performance on Path-X (sequence length 16K, 61.4%).
+Paper-reported end-to-end results (reported by the authors [1], not independently reproduced here): 15% faster than the MLPerf 1.1 training record on BERT-large (sequence length 512), 3x on GPT-2 (sequence length 1K), 2.4x on long-range arena (1K-4K), and up to 7.6x on the attention computation alone for GPT-2 (their Introduction and Figure 1). Longer context made possible by the speed brought 0.7 better perplexity on GPT-2 and enabled better-than-chance performance on Path-X (sequence length 16K, 61.4%).
 
 ### FlashAttention-2 (arXiv 2307.08691), only what the paper's text says
 
-The follow-up abstract says FlashAttention reaches only 25-40% of the theoretical maximum FLOPs/s, which the authors attribute to suboptimal work partitioning between thread blocks and warps. FlashAttention-2 (1) reduces non-matmul FLOPs, (2) parallelises over the sequence dimension even for a single head, and (3) splits work between warps to reduce shared-memory traffic, giving "around 2x speedup compared to FlashAttention" and 50-73% of the theoretical maximum on an A100, with GPT-style training at up to 225 TFLOPs/s per A100 (72% model FLOPs utilization). Two algebraic tweaks in its Section 3.1.1 concern the formulas of this chapter: keep the output "un-scaled" and divide by $\ell$ only at the very end (our script's second printout shows this), and save only the logsumexp $L=m+\log\ell$ instead of both $m$ and $\ell$. Its stated motivation: on an A100 non-matmul FP32 runs at 19.5 TFLOPs/s versus 312 TFLOPs/s for FP16/BF16 matmul, so each non-matmul FLOP is far more expensive than a matmul FLOP.
+The follow-up abstract [6] says FlashAttention reaches only 25-40% of the theoretical maximum FLOPs/s, which the authors attribute to suboptimal work partitioning between thread blocks and warps. FlashAttention-2 (1) reduces non-matmul FLOPs, (2) parallelises over the sequence dimension even for a single head, and (3) splits work between warps to reduce shared-memory traffic, giving "around 2x speedup compared to FlashAttention" and 50-73% of the theoretical maximum on an A100, with GPT-style training at up to 225 TFLOPs/s per A100 (72% model FLOPs utilization). Two algebraic tweaks in its Section 3.1.1 [6] concern the formulas of this chapter: keep the output "un-scaled" and divide by $\ell$ only at the very end (our script's second printout shows this), and save only the logsumexp $L=m+\log\ell$ instead of both $m$ and $\ell$. Its stated motivation: on an A100 non-matmul FP32 runs at 19.5 TFLOPs/s versus 312 TFLOPs/s for FP16/BF16 matmul, so each non-matmul FLOP is far more expensive than a matmul FLOP [6].
 
 ## Run it yourself
 
@@ -400,3 +400,17 @@ Reading order: the abstract and Figure 1, then Section 2.1 (the memory hierarchy
 ## What's next
 
 Chapter 55, **Mamba and Selective State Space Models Explained**, attacks the other half of the problem: instead of making quadratic attention cheaper to run, replace it with a recurrence whose cost grows linearly in the sequence length. Chapter 29 is the place to revisit the attention basics.
+
+## References
+
+[1] Dao, T., Fu, D. Y., Ermon, S., Rudra, A., Ré, C. (2022). FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. arXiv:2205.14135 (version 2, 23 June 2022). <https://arxiv.org/abs/2205.14135>
+
+[2] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L., Polosukhin, I. (2017). Attention Is All You Need. *Advances in Neural Information Processing Systems 30 (NeurIPS 2017)*. <https://arxiv.org/abs/1706.03762>
+
+[3] Milakov, M., Gimelshein, N. (2018). Online normalizer calculation for softmax. arXiv preprint arXiv:1805.02867. <https://arxiv.org/abs/1805.02867>
+
+[4] Rabe, M. N., Staats, C. (2021). Self-attention Does Not Need $O(n^2)$ Memory. arXiv preprint arXiv:2112.05682. <https://arxiv.org/abs/2112.05682>
+
+[5] Chen, T., Xu, B., Zhang, C., Guestrin, C. (2016). Training Deep Nets with Sublinear Memory Cost. arXiv preprint arXiv:1604.06174. <https://arxiv.org/abs/1604.06174>
+
+[6] Dao, T. (2024). FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning. *International Conference on Learning Representations (ICLR 2024)*. arXiv:2307.08691 (version 1, 17 July 2023, the version read). <https://arxiv.org/abs/2307.08691>

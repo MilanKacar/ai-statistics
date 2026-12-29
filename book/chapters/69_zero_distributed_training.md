@@ -22,13 +22,13 @@ The classroom picture gets the essential idea: stop storing identical copies, st
 
 ## The backstory
 
-By 2019 models had grown from BERT-large (0.3B) to GPT-2 (1.5B), Megatron-LM (8.3B) and T5 (11B). Training them across many GPUs used three families of parallelism, which are worth separating because ZeRO is an answer to the weaknesses of each:
+By 2019 models had grown from BERT-large (0.3B) to GPT-2 (1.5B), Megatron-LM (8.3B) and T5 (11B) [1]. Training them across many GPUs used three families of parallelism, which are worth separating because ZeRO is an answer to the weaknesses of each:
 
-- **Data parallelism (DP).** Every GPU holds a full copy of the model and processes different training examples. At the end of the backward pass the GPUs average their gradients (an *all-reduce*) and each applies the same optimizer step. It is simple and scales well, but memory per GPU does not shrink at all: the paper says plain DP runs out of memory beyond about 1.4 billion parameters on 32 GB GPUs.
-- **Model (tensor) parallelism (MP).** Split each layer's weight matrices across GPUs so each holds a slice, and exchange activations inside every layer. Memory does shrink, but the cost is a lot of communication every layer. The paper measured a 40B model with Megatron-LM across two DGX-2 nodes at about 5 Tflops per V100 GPU, under 5% of hardware peak, and notes that bandwidth drops from 300 GB/s per link inside a node (NVSwitch) to 12.5 GB/s per link between nodes (InfiniBand EDR).
-- **Pipeline parallelism (PP).** Split the model horizontally by layers, one group of layers per GPU, and stream micro-batches through to hide the idle "pipeline bubble". The paper notes drawbacks: features like tied weights and batch normalization become awkward, GPipe needs a batch size proportional to the number of pipeline stages (which can hurt convergence), and PipeDream keeps stale parameter copies (less memory efficient and not equivalent to standard training).
+- **Data parallelism (DP).** Every GPU holds a full copy of the model and processes different training examples. At the end of the backward pass the GPUs average their gradients (an *all-reduce*) and each applies the same optimizer step. It is simple and scales well, but memory per GPU does not shrink at all: the paper says plain DP runs out of memory beyond about 1.4 billion parameters on 32 GB GPUs [1].
+- **Model (tensor) parallelism (MP).** Split each layer's weight matrices across GPUs so each holds a slice, and exchange activations inside every layer. Memory does shrink, but the cost is a lot of communication every layer. The paper measured a 40B model with Megatron-LM across two DGX-2 nodes at about 5 Tflops per V100 GPU, under 5% of hardware peak, and notes that bandwidth drops from 300 GB/s per link inside a node (NVSwitch) to 12.5 GB/s per link between nodes (InfiniBand EDR) [1, 2].
+- **Pipeline parallelism (PP).** Split the model horizontally by layers, one group of layers per GPU, and stream micro-batches through to hide the idle "pipeline bubble". The paper notes drawbacks: features like tied weights and batch normalization become awkward, GPipe [3] needs a batch size proportional to the number of pipeline stages (which can hurt convergence), and PipeDream [4] keeps stale parameter copies (less memory efficient and not equivalent to standard training) [1].
 
-Rajbhandari, Rasley, Ruwase and He at Microsoft (arXiv 1910.02054, first submitted 4 October 2019; revised version v3 of 13 May 2020) ask a sharper question: *where does the memory actually go?* A 1.5B-parameter GPT-2 needs only 3 GB for its weights in 16-bit numbers but cannot be trained on a 32 GB GPU with the standard frameworks. Their answer is the accounting in the next sections, and then a scheme that keeps DP's good scaling while getting MP's memory saving.
+Rajbhandari, Rasley, Ruwase and He at Microsoft [1] (arXiv 1910.02054, first submitted 4 October 2019; revised version v3 of 13 May 2020) ask a sharper question: *where does the memory actually go?* A 1.5B-parameter GPT-2 needs only 3 GB for its weights in 16-bit numbers but cannot be trained on a 32 GB GPU with the standard frameworks [1]. Their answer is the accounting in the next sections, and then a scheme that keeps DP's good scaling while getting MP's memory saving.
 
 ## The core idea in plain words
 
@@ -51,7 +51,7 @@ The first diagram shows the memory per GPU for the paper's example: a 7.5-billio
 
 ### Walking through the memory diagram, block by block
 
-1. **Optimizer states (baseline), 90 GB.** Adam keeps three fp32 arrays per parameter: a master copy of the weights, the momentum and the variance, 4 bytes each, so $K=12$ bytes per parameter. For 7.5B parameters that is 90 GB per GPU, on every GPU, identical.
+1. **Optimizer states (baseline), 90 GB.** Adam [5] keeps three fp32 arrays per parameter: a master copy of the weights, the momentum and the variance, 4 bytes each, so $K=12$ bytes per parameter. For 7.5B parameters that is 90 GB per GPU, on every GPU, identical.
 2. **Gradients (baseline), 15 GB.** One fp16 value (2 bytes) per parameter, produced by the backward pass and averaged across GPUs.
 3. **Parameters (baseline), 15 GB.** The fp16 working copy used by forward and backward, 2 bytes per parameter. Together the three blocks are $2+2+12=16$ bytes per parameter, 120 GB. The label "120 GB" is the whole bar.
 4. **ZeRO-1: partition optimizer states.** The 90 GB block is split in 64 pieces: 1.4 GB each. Parameters and gradients (30 GB) stay replicated, so the bar is 31.4 GB: the saving is large because the biggest block is the one that is partitioned.
@@ -84,7 +84,7 @@ The first diagram shows the memory per GPU for the paper's example: a 7.5-billio
 
 ### 1. Where the memory goes: the $16\Psi$ rule
 
-Mixed-precision training with Adam (the paper's Section 3.1) keeps fp16 parameters and gradients for the fast forward and backward passes, and fp32 copies for the update. For a model with $\Psi$ parameters:
+Mixed-precision training [6] with Adam [5] (Section 3.1 of [1]) keeps fp16 parameters and gradients for the fast forward and backward passes, and fp32 copies for the update. For a model with $\Psi$ parameters:
 
 $$\underbrace{2\Psi}_{\text{fp16 params}}+\underbrace{2\Psi}_{\text{fp16 grads}}+\underbrace{K\Psi}_{\text{optimizer states}},\qquad K=\underbrace{4}_{\text{fp32 params}}+\underbrace{4}_{\text{momentum}}+\underbrace{4}_{\text{variance}}=12$$
 
@@ -95,11 +95,11 @@ so the total is $2\Psi+2\Psi+12\Psi=16\Psi$ bytes.
 - $K\Psi$ - the part the optimizer needs between steps. $K=12$ for mixed-precision Adam: three fp32 arrays (master weights, first moment, second moment).
 - If you drop the fp32 master copy the update loses precision (small updates vanish when added to fp16 weights), which is why it is there. If you use plain SGD without momentum, $K$ shrinks and ZeRO's stage 1 matters less.
 
-**In numbers.** The paper's own example: GPT-2 with $\Psi=1.5\times10^{9}$. Weights alone: $2\Psi=3$ GB. Model states: $16\Psi=24$ GB, which is the "at least 24 GB" the paper quotes; with activations (the paper says about 60 GB for sequence length 1K and batch 32, or about 8 GB with activation checkpointing) it does not fit in a 32 GB GPU. At 7.5B parameters: $16\times7.5\times10^{9}=120$ GB; at 1 trillion, $16$ TB. On a 32 GB GPU the maximum from model states alone is $32/16=2$ billion parameters (the paper's "less than 1.5B" is lower because activations and buffers also need room).
+**In numbers.** The paper's own example: GPT-2 with $\Psi=1.5\times10^{9}$. Weights alone: $2\Psi=3$ GB. Model states: $16\Psi=24$ GB, which is the "at least 24 GB" the paper quotes; with activations (the paper says about 60 GB for sequence length 1K and batch 32, or about 8 GB with activation checkpointing) [1] it does not fit in a 32 GB GPU. At 7.5B parameters: $16\times7.5\times10^{9}=120$ GB; at 1 trillion, $16$ TB. On a 32 GB GPU the maximum from model states alone is $32/16=2$ billion parameters (the paper's "less than 1.5B" is lower because activations and buffers also need room).
 
 ### 2. The three ZeRO-DP stages
 
-With $N_d$ data-parallel GPUs, the model-state memory per GPU is (paper Figure 1 and Section 5):
+With $N_d$ data-parallel GPUs, the model-state memory per GPU is (Figure 1 and Section 5 of [1]):
 
 $$\begin{aligned}
 \text{baseline:}\quad & (2+2+K)\Psi=16\Psi\\
@@ -113,7 +113,7 @@ P_{os+g+p}\ (\text{ZeRO-3}):\quad & \frac{(2+2+K)\Psi}{N_d}=\frac{16\Psi}{N_d}
 - Limits for large $N_d$: ZeRO-1 tends to $4\Psi$ (a 4x saving), ZeRO-2 to $2\Psi$ (8x), ZeRO-3 to $16\Psi/N_d$ (linear in $N_d$).
 - Remove the $N_d$ from any term and you have replicated that block again. These formulas count model states only; activations and buffers are extra.
 
-**In numbers.** $\Psi=7.5\times10^{9}$ and $N_d=64$ (the paper's Figure 1): baseline $120$ GB; ZeRO-1 $30+90/64=31.41$ GB; ZeRO-2 $15+105/64=16.64$ GB; ZeRO-3 $120/64=1.875$ GB. These reproduce the paper's 31.4, 16.6 and 1.88. For a 1-trillion-parameter model on $N_d=1024$ GPUs, ZeRO-3 needs $16\,\text{TB}/1024=15.6$ GB per GPU, which is within a 32 GB card (the paper says "16 GB"). Table 1 of the paper (which the script regenerates, 54 entries) in excerpt:
+**In numbers.** $\Psi=7.5\times10^{9}$ and $N_d=64$ (the paper's Figure 1): baseline $120$ GB; ZeRO-1 $30+90/64=31.41$ GB; ZeRO-2 $15+105/64=16.64$ GB; ZeRO-3 $120/64=1.875$ GB. These reproduce the paper's 31.4, 16.6 and 1.88 [1]. For a 1-trillion-parameter model on $N_d=1024$ GPUs, ZeRO-3 needs $16\,\text{TB}/1024=15.6$ GB per GPU, which is within a 32 GB card (the paper says "16 GB"). Table 1 of the paper [1] (which the script regenerates, 54 entries) in excerpt:
 
 | $N_d$ | 7.5B: $P_{os}$ / $P_{os+g}$ / $P_{os+g+p}$ | 128B: same three | 1T: same three |
 |---|---|---|---|
@@ -122,13 +122,13 @@ P_{os+g+p}\ (\text{ZeRO-3}):\quad & \frac{(2+2+K)\Psi}{N_d}=\frac{16\Psi}{N_d}
 | 64 | 31.4 / 16.6 / 1.88 | 536 / 284 / 32 | 4187 / 2218 / 250 |
 | 1024 | 30.1 / 15.1 / 0.12 | 513 / 257 / 2 | 4011 / 2013 / 15.6 |
 
-(GB per GPU, model states only.) The paper reads this table as: with 64 GPUs, models up to 7.5B, 14B and 128B parameters fit in 32 GB with the three stages; with 1024 GPUs the full ZeRO-3 fits 1 trillion.
+(GB per GPU, model states only.) The paper [1] reads this table as: with 64 GPUs, models up to 7.5B, 14B and 128B parameters fit in 32 GB with the three stages; with 1024 GPUs the full ZeRO-3 fits 1 trillion.
 
-**Real-world cost/benefit (our arithmetic).** A 13B model, which the paper trains without model parallelism on 128 GPUs: baseline needs $16\times13=208$ GB per GPU, impossible. ZeRO-2 ($P_{os+g}$) gives $2\times13+14\times13/128=26+1.42=27.4$ GB, which fits a 32 GB GPU (leaving about 4.6 GB for activations); ZeRO-1 gives $53.2$ GB, which does not. ZeRO-3 would need only $208/128=1.6$ GB for the states.
+**Real-world cost/benefit (our arithmetic).** A 13B model, which the paper trains without model parallelism on 128 GPUs [1]: baseline needs $16\times13=208$ GB per GPU, impossible. ZeRO-2 ($P_{os+g}$) gives $2\times13+14\times13/128=26+1.42=27.4$ GB, which fits a 32 GB GPU (leaving about 4.6 GB for activations); ZeRO-1 gives $53.2$ GB, which does not. ZeRO-3 would need only $208/128=1.6$ GB for the states.
 
 ### 3. Why partitioning does not change the training result
 
-Adam updates each parameter from its own gradient and its own two moments:
+Adam [5] updates each parameter from its own gradient and its own two moments:
 
 $$\begin{aligned}
 m_j&\leftarrow\beta_1 m_j+(1-\beta_1)g_j\\
@@ -163,15 +163,15 @@ $$\begin{aligned}
 \end{aligned}$$
 
 **Reading it like a sentence:**
-- ZeRO-1 and ZeRO-2 replace one all-reduce by its two halves with the optimizer step *between* them, which is free: the data moved is identical (paper Section 7.2.1).
-- ZeRO-3 gathers every layer's weights once in the forward pass and once in the backward pass, because they are discarded between (paper Section 7.2.2), plus the gradient reduce-scatter: $3\Psi$, which is $1.5\times$ the baseline ("a maximum of 1.5x communication").
+- ZeRO-1 and ZeRO-2 replace one all-reduce by its two halves with the optimizer step *between* them, which is free: the data moved is identical (Section 7.2.1 of [1]).
+- ZeRO-3 gathers every layer's weights once in the forward pass and once in the backward pass, because they are discarded between (Section 7.2.2 of [1]), plus the gradient reduce-scatter: $3\Psi$, which is $1.5\times$ the baseline ("a maximum of 1.5x communication").
 - The paper counts elements, not bytes; with fp16 elements the byte count is twice the element count.
 
-**In numbers.** Ring on $N_d=4$ GPUs with $\Psi=8$ elements: chunks of 2; each of 3 rounds sends 2 elements; one collective moves $6=\Psi(1-1/4)$ elements per GPU, and an all-reduce $12$. In the toy script (72 parameters, 4 GPUs) the counted traffic per step is $1.5\Psi$ for baseline, ZeRO-1 and ZeRO-2, and $2.25\Psi$ for ZeRO-3, ratio $1.5$ exactly (the factor $(N_d-1)/N_d=0.75$ is the finite-$N_d$ correction). Real scale (our arithmetic): for $\Psi=7.5\times10^9$ fp16 elements, $2\Psi$ is $30$ GB and $3\Psi$ is $45$ GB moved per GPU per step; at 12.5 GB/s (the paper's quoted inter-node link) that would be 2.4 s versus 3.6 s if nothing overlapped, so in practice the traffic has to be overlapped with computation (the paper pipelines the gathers across the forward pass rather than doing them all at once).
+**In numbers.** Ring on $N_d=4$ GPUs with $\Psi=8$ elements: chunks of 2; each of 3 rounds sends 2 elements; one collective moves $6=\Psi(1-1/4)$ elements per GPU, and an all-reduce $12$. In the toy script (72 parameters, 4 GPUs) the counted traffic per step is $1.5\Psi$ for baseline, ZeRO-1 and ZeRO-2, and $2.25\Psi$ for ZeRO-3, ratio $1.5$ exactly (the factor $(N_d-1)/N_d=0.75$ is the finite-$N_d$ correction). Real scale (our arithmetic): for $\Psi=7.5\times10^9$ fp16 elements, $2\Psi$ is $30$ GB and $3\Psi$ is $45$ GB moved per GPU per step; at 12.5 GB/s (the paper's quoted inter-node link [1]) that would be 2.4 s versus 3.6 s if nothing overlapped, so in practice the traffic has to be overlapped with computation (the paper pipelines the gathers across the forward pass rather than doing them all at once).
 
 ### 5. The residual memory (ZeRO-R), briefly
 
-After the model states shrink, activations become the issue. The paper's three remedies: (1) partition activation checkpoints across model-parallel GPUs, since MP replicates them (for a 100B model with batch 32, sequence length 1024, MP degree 16, about 33 GB of checkpoints per GPU drops to about 2 GB, and the 2 GB can be moved to CPU memory at the price of extra transfers); (2) use fixed-size buffers rather than buffers that grow with the model (a fused fp32 buffer for 3B parameters needs 12 GB: $3\times10^9\times4$ bytes); (3) defragment memory on the fly, because the paper saw out-of-memory errors with over 30% of memory still nominally free.
+After the model states shrink, activations become the issue. The paper's three remedies: (1) partition activation checkpoints across model-parallel GPUs, since MP replicates them (for a 100B model with batch 32, sequence length 1024, MP degree 16, about 33 GB of checkpoints per GPU drops to about 2 GB, and the 2 GB can be moved to CPU memory at the price of extra transfers); (2) use fixed-size buffers rather than buffers that grow with the model (a fused fp32 buffer for 3B parameters needs 12 GB: $3\times10^9\times4$ bytes); (3) defragment memory on the fly, because the paper saw out-of-memory errors with over 30% of memory still nominally free [1].
 
 ## Derive it step by step: why the bars are what they are
 
@@ -214,7 +214,7 @@ One update: parameter 5 belongs to GPU 2. Both GPUs compute gradients for it fro
 | Largest trainable (paper, 32 GB V100) | about 1.4B (DP alone) | 13B without model parallelism, on 128 GPUs; 100B+ combined with MP |
 | Needs model changes | no | no (wraps a standard module) |
 
-Reported results (quoted from the paper, not reproduced): the implementation, called ZeRO-100B, includes $P_{os+g}$ and ZeRO-R (not $P_p$) and ran on a cluster of 400 V100 GPUs (25 DGX-2 nodes, 800 Gbps inter-node bandwidth). The authors report training models of up to 170B parameters, a sustained 15 petaflops (over 30% of peak) for 8B to 100B models, up to 10x speedup over the Megatron-LM baseline, super-linear scaling for a 60B model from 64 to 400 GPUs (more GPUs free memory for larger batches), and that ZeRO powered Turing-NLG, a 17B-parameter language model. The 1-trillion-parameter result is an analysis of memory and communication (Table 1), not a trained model: the paper states that actual training would still need exaflop-class compute (about 140 days for a Bert-Large-style data budget on the same hardware by their estimate, and in practice over a year).
+Reported results (quoted from the paper [1], not reproduced): the implementation, called ZeRO-100B, includes $P_{os+g}$ and ZeRO-R (not $P_p$) and ran on a cluster of 400 V100 GPUs (25 DGX-2 nodes, 800 Gbps inter-node bandwidth). The authors report training models of up to 170B parameters, a sustained 15 petaflops (over 30% of peak) for 8B to 100B models, up to 10x speedup over the Megatron-LM baseline, super-linear scaling for a 60B model from 64 to 400 GPUs (more GPUs free memory for larger batches), and that ZeRO powered Turing-NLG, a 17B-parameter language model. The 1-trillion-parameter result is an analysis of memory and communication (Table 1), not a trained model: the paper states that actual training would still need exaflop-class compute (about 140 days for a Bert-Large-style data budget on the same hardware by their estimate, and in practice over a year).
 
 ## Run it yourself
 
@@ -313,3 +313,17 @@ Read in this order: Section 3 (where the memory goes, with the $K=12$ accounting
 ## What's next
 
 Chapter 56 showed how to fit a big model by training only a few extra parameters; this chapter showed how to fit it by sharing the states across many GPUs. Chapter 54 (FlashAttention) attacks the activation side of the memory problem, and Chapter 53 (MoE) makes models bigger without making each token pay for all the parameters.
+
+## References
+
+[1] Rajbhandari, S., Rasley, J., Ruwase, O., He, Y. (2020). ZeRO: Memory Optimizations Toward Training Trillion Parameter Models. arXiv preprint arXiv:1910.02054 (read: v3, 13 May 2020). <https://arxiv.org/abs/1910.02054>
+
+[2] Shoeybi, M., Patwary, M., Puri, R., LeGresley, P., Casper, J., Catanzaro, B. (2019). Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism. arXiv preprint arXiv:1909.08053. <https://arxiv.org/abs/1909.08053>
+
+[3] Huang, Y., Cheng, Y., Bapna, A., Firat, O., Chen, D., Chen, M., Lee, H., Ngiam, J., Le, Q. V., Wu, Y., Chen, Z. (2019). GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism. *Advances in Neural Information Processing Systems 32 (NeurIPS 2019)*. <https://arxiv.org/abs/1811.06965>
+
+[4] Harlap, A., Narayanan, D., Phanishayee, A., Seshadri, V., Devanur, N., Ganger, G., Gibbons, P. (2018). PipeDream: Fast and Efficient Pipeline Parallel DNN Training. arXiv preprint arXiv:1806.03377. <https://arxiv.org/abs/1806.03377>
+
+[5] Kingma, D. P., Ba, J. (2015). Adam: A Method for Stochastic Optimization. *International Conference on Learning Representations (ICLR 2015)*. <https://arxiv.org/abs/1412.6980>
+
+[6] Micikevicius, P., Narang, S., Alben, J., Diamos, G., Elsen, E., Garcia, D., Ginsburg, B., Houston, M., Kuchaiev, O., Venkatesh, G., Wu, H. (2018). Mixed Precision Training. *International Conference on Learning Representations (ICLR 2018)*. <https://arxiv.org/abs/1710.03740>

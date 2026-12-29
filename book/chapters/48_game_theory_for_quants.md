@@ -8,7 +8,7 @@ Everything so far treated randomness as nature's: dice, noisy measurements, a ma
 
 ## Normal-form games, dominance and Nash equilibrium
 
-A **normal-form game** lists the players, each player's strategies, and a payoff for every combination. The prisoner's dilemma (payoffs to row, column; $C$ cooperate, $D$ defect):
+A **normal-form game** lists the players, each player's strategies, and a payoff for every combination. The prisoner's dilemma [1] (payoffs to row, column; $C$ cooperate, $D$ defect):
 
 | | $C$ | $D$ |
 |---|---|---|
@@ -17,7 +17,7 @@ A **normal-form game** lists the players, each player's strategies, and a payoff
 
 Whatever the column player does, row gets more from $D$ ($5>3$ and $1>0$): $D$ **strictly dominates** $C$. Both players reason identically, so the outcome is $(D,D)$ with payoff $1$ each, although $(C,C)$ would give $3$ each. Rational play need not be efficient.
 
-A **Nash equilibrium** is a profile of strategies in which nobody can gain by deviating alone:
+A **Nash equilibrium** [2] is a profile of strategies in which nobody can gain by deviating alone:
 
 $$u_i(s_i^*, s_{-i}^*) \;\ge\; u_i(s_i, s_{-i}^*)\qquad\text{for every player } i \text{ and every strategy } s_i.$$
 
@@ -32,7 +32,7 @@ Games can have several pure equilibria. In the **battle of the sexes** with payo
 
 ## Mixed strategies and the indifference principle
 
-Some games have no pure equilibrium (matching pennies, rock-paper-scissors), and even the battle of the sexes has a third equilibrium in which each player randomises. Nash proved that every finite game has an equilibrium once mixing is allowed. The practical recipe is the **indifference principle**: a player who mixes between two strategies must be indifferent between them, otherwise they would play the better one purely. So you choose *your* mixing probability to make the *opponent* indifferent.
+Some games have no pure equilibrium (matching pennies, rock-paper-scissors), and even the battle of the sexes has a third equilibrium in which each player randomises. Nash proved that every finite game has an equilibrium once mixing is allowed [2, 3]. The practical recipe is the **indifference principle**: a player who mixes between two strategies must be indifferent between them, otherwise they would play the better one purely. So you choose *your* mixing probability to make the *opponent* indifferent.
 
 In the battle of the sexes let row play $A$ with probability $p$. The column player's payoffs from $A$ and $B$ are $1\cdot p$ and $2(1-p)$. Setting them equal:
 
@@ -47,7 +47,7 @@ A counter-intuitive consequence: in a mixed equilibrium **your own payoff does n
 
 ## Zero-sum games and the minimax theorem
 
-When one player's gain is the other's loss ($u_1=-u_2$) the game is **zero-sum**, and the theory becomes beautifully clean. With payoff matrix $M$ to the row player, row picks a mixed strategy $x$ to maximise the worst case, column picks $y$ to minimise the best case, and von Neumann's **minimax theorem** says these meet:
+When one player's gain is the other's loss ($u_1=-u_2$) the game is **zero-sum**, and the theory becomes beautifully clean. With payoff matrix $M$ to the row player, row picks a mixed strategy $x$ to maximise the worst case, column picks $y$ to minimise the best case, and von Neumann's **minimax theorem** [4, 5] says these meet:
 
 $$\max_{x\in\Delta_m}\;\min_{y\in\Delta_n}\; x^\top M y \;=\; \min_{y\in\Delta_n}\;\max_{x\in\Delta_m}\; x^\top M y \;=\; v .$$
 
@@ -85,13 +85,13 @@ $$c=\frac{P}{P+B}.$$
 
 With a pot-sized bet ($P=B=100$) one third of the betting range should be bluffs, and the caller must call half the time; the script checks that both EVs are exactly $0$. With a half-pot bet ($P=100,B=50$) the bluff share drops to $\tfrac14$ and the caller must defend $\tfrac23$ of the time. Bigger bets require *more* bluffs and *fewer* calls: the pot odds are a price.
 
-The classic full example is **Kuhn poker**: three cards $J<Q<K$, one dealt to each player, each antes $1$, one bet of $1$. Each player has $2^6=64$ pure strategies, so the normal form is a $64\times64$ matrix. Solving the LP gives a game value of $-\tfrac1{18}=-0.0556$ per hand for the first player (the script prints $-0.05556$ and the second player's guarantee is the same). The equilibrium has the signature features of real poker: never bet a $Q$ as a bluff, bluff with $J$ with probability $\alpha\le\tfrac13$ and bet $K$ with probability $3\alpha$.
+The classic full example is **Kuhn poker** [6]: three cards $J<Q<K$, one dealt to each player, each antes $1$, one bet of $1$. Each player has $2^6=64$ pure strategies, so the normal form is a $64\times64$ matrix. Solving the LP gives a game value of $-\tfrac1{18}=-0.0556$ per hand for the first player (the script prints $-0.05556$ and the second player's guarantee is the same). The equilibrium has the signature features of real poker: never bet a $Q$ as a bluff, bluff with $J$ with probability $\alpha\le\tfrac13$ and bet $K$ with probability $3\alpha$.
 
 ## Auctions
 
-**Second-price (Vickrey) auction.** The highest bidder wins and pays the second-highest bid. Bidding your true value $v$ is a dominant strategy: a lower bid can only lose auctions you would have profited from, a higher bid can only win ones where the price exceeds your value.
+**Second-price (Vickrey) auction** [7]. The highest bidder wins and pays the second-highest bid. Bidding your true value $v$ is a dominant strategy: a lower bid can only lose auctions you would have profited from, a higher bid can only win ones where the price exceeds your value.
 
-**First-price auction.** You pay your own bid, so you *shade* it. With $n$ bidders whose values are iid $U(0,1)$, suppose the others bid $\beta(v)=\kappa v$. Bidding $b$ wins with probability $(b/\kappa)^{n-1}$, so
+**First-price auction** [8]. You pay your own bid, so you *shade* it. With $n$ bidders whose values are iid $U(0,1)$, suppose the others bid $\beta(v)=\kappa v$. Bidding $b$ wins with probability $(b/\kappa)^{n-1}$, so
 
 $$\begin{aligned}
 \pi(b)&=(v-b)\Big(\frac b\kappa\Big)^{n-1},\\
@@ -100,13 +100,13 @@ $$\begin{aligned}
 
 which is consistent with $\kappa=\frac{n-1}n$. For $n=3$ and $v=0.6$ the optimal bid is $0.4$; the script's expected profits for bids $0.3,0.4,0.5,0.6$ are $0.061,0.072,0.056,0.000$ (matching the formula $(1.5b)^2(0.6-b)$).
 
-**Revenue equivalence.** Both formats give the seller the same expected revenue, the expected second-highest value, which for $U(0,1)$ values is
+**Revenue equivalence** [9]. Both formats give the seller the same expected revenue, the expected second-highest value, which for $U(0,1)$ values is
 
 $$\mathbb E[\text{revenue}]=\mathbb E\big[V_{(n-1)}\big]=\frac{n-1}{n+1}:\quad \tfrac13,\ \tfrac12,\ \tfrac23\ \text{for } n=2,3,5.$$
 
 The simulation returns $0.3336/0.3338$, $0.4998/0.4998$ and $0.6668/0.6669$ for first versus second price. Intuitively, first-price bidders earn less per win but win at the same rates; shading exactly offsets paying one's own bid.
 
-**Winner's curse.** In a **common-value** auction (an oil tract, a block of stock, a company acquisition) the object is worth the same $V$ to everyone and each bidder has a noisy estimate. If signals are $V+\varepsilon$ with $\varepsilon\sim U(-1,1)$ and $10$ bidders bid their signals, the winner is the one with the largest error:
+**Winner's curse** [10]. In a **common-value** auction (an oil tract, a block of stock, a company acquisition) the object is worth the same $V$ to everyone and each bidder has a noisy estimate. If signals are $V+\varepsilon$ with $\varepsilon\sim U(-1,1)$ and $10$ bidders bid their signals, the winner is the one with the largest error:
 
 $$\mathbb E[\max_i \varepsilon_i]=\frac{n-1}{n+1}=\frac9{11}=0.818 .$$
 
@@ -114,11 +114,11 @@ The simulation gives $0.8179$: the naive winner overpays by $0.82$ on average, w
 
 ## Sequential games: backward induction and subgame perfection
 
-In a game tree with perfect information, solve from the leaves backward: at the last decision the mover picks the best option, the previous mover anticipates it, and so on. The result is a **subgame-perfect equilibrium**: a Nash equilibrium in every subtree, which removes **non-credible threats**.
+In a game tree with perfect information, solve from the leaves backward: at the last decision the mover picks the best option, the previous mover anticipates it, and so on. The result is a **subgame-perfect equilibrium**: a Nash equilibrium in every subtree, which removes **non-credible threats** [1].
 
-In the **ultimatum game** a proposer offers a split of $10$ and the responder accepts or rejects (both get $0$). Backward induction says that a responder accepts any positive offer, so the proposer offers the minimum and keeps almost everything. Real humans reject low offers; a threat to reject is not subgame-perfect but is behaviourally real, a reminder that equilibrium is a benchmark, not a prediction.
+In the **ultimatum game** a proposer offers a split of $10$ and the responder accepts or rejects (both get $0$). Backward induction says that a responder accepts any positive offer, so the proposer offers the minimum and keeps almost everything. Real humans reject low offers [11]; a threat to reject is not subgame-perfect but is behaviourally real, a reminder that equilibrium is a benchmark, not a prediction.
 
-**Rubinstein bargaining.** Two players alternate offers to split $1$, each period of delay multiplies the pie by $\delta<1$. The proposer must offer the responder exactly what the responder would get as the next proposer, $\delta s$, so the proposer's share satisfies $s=1-\delta s$:
+**Rubinstein bargaining** [12]. Two players alternate offers to split $1$, each period of delay multiplies the pie by $\delta<1$. The proposer must offer the responder exactly what the responder would get as the next proposer, $\delta s$, so the proposer's share satisfies $s=1-\delta s$:
 
 $$s=\frac1{1+\delta},\qquad \text{responder gets }\frac{\delta}{1+\delta}.$$
 
@@ -126,7 +126,7 @@ For $\delta=0.9$ this is $0.5263$ (the script iterates the finite-horizon recurs
 
 ## Bayesian games and adverse selection: the Glosten-Milgrom spread
 
-In a **Bayesian game** players have private information (types). The bridge to trading is the **Glosten-Milgrom** model of why bid-ask spreads exist even for a risk-neutral, competitive market maker. An asset is worth $V\in\{0,100\}$ with equal probability. A fraction $\mu=0.2$ of arriving traders are informed (they know $V$ and trade accordingly); the rest buy or sell with probability $\tfrac12$ each, for liquidity reasons. A competitive market maker must quote prices equal to the expected value *conditional on the trade*:
+In a **Bayesian game** players have private information (types). The bridge to trading is the **Glosten-Milgrom** model [13] of why bid-ask spreads exist even for a risk-neutral, competitive market maker. An asset is worth $V\in\{0,100\}$ with equal probability. A fraction $\mu=0.2$ of arriving traders are informed (they know $V$ and trade accordingly); the rest buy or sell with probability $\tfrac12$ each, for liquidity reasons. A competitive market maker must quote prices equal to the expected value *conditional on the trade*:
 
 $$\begin{aligned}
 P(\text{buy}\mid V{=}100)&=\mu+\tfrac{1-\mu}2=0.6,\qquad P(\text{buy}\mid V{=}0)=\tfrac{1-\mu}2=0.4,\\
@@ -152,23 +152,23 @@ $$\frac R{1-\delta}\;\ge\;T+\frac{\delta P}{1-\delta}\quad\Longleftrightarrow\qu
 - **$T+\delta P/(1-\delta)$** - a one-period gain followed by permanent punishment.
 - **$\delta^*=\frac12$** - the future must be weighted at least half as much as today. At $\delta=0.4$ cooperating gives $5.0$ versus $5.67$ for deviating (defect); at $\delta=0.6$ it gives $7.5$ versus $6.5$ (cooperate).
 
-The **folk theorem** generalises this: in an infinitely repeated game with patient players, *any* feasible payoff vector that gives each player more than their one-shot minimax value can be sustained as an equilibrium. Repetition creates a huge set of equilibria, so the useful interview question becomes "what is the threshold on $\delta$?" Tit-for-tat, which copies the opponent's last move, scores $600$ against itself over $200$ rounds and loses by only $5$ ($199$ vs $204$) against a pure defector, which is why it did so well in Axelrod's tournaments.
+The **folk theorem** [14] generalises this: in an infinitely repeated game with patient players, *any* feasible payoff vector that gives each player more than their one-shot minimax value can be sustained as an equilibrium. Repetition creates a huge set of equilibria, so the useful interview question becomes "what is the threshold on $\delta$?" Tit-for-tat, which copies the opponent's last move, scores $600$ against itself over $200$ rounds and loses by only $5$ ($199$ vs $204$) against a pure defector, which is why it did so well in Axelrod's tournaments [15].
 
 ## Evolutionary game theory and ESS
 
-Replace rational players by populations and strategies by genes or habits, with payoff meaning growth rate. A strategy is an **evolutionarily stable strategy (ESS)** if a population playing it cannot be invaded by a rare mutant. In **Hawk-Dove** the resource is worth $V=2$ and a hawk-hawk fight costs $C=4$: payoffs are hawk vs hawk $\frac{V-C}2=-1$, hawk vs dove $V=2$, dove vs hawk $0$, dove vs dove $\frac V2=1$. The ESS is a mixed population with hawk share $p^*=\frac VC=\tfrac12$, where both types earn exactly $0.5$. The **replicator dynamics** $\dot p=p(1-p)(f_H-f_D)$ confirm it: started at $5\%$ hawks, the population converges to $0.5000$. The pattern - fitness equalisation across used strategies - is the indifference principle again, now enforced by selection instead of by thinking.
+Replace rational players by populations and strategies by genes or habits, with payoff meaning growth rate. A strategy is an **evolutionarily stable strategy (ESS)** [16] if a population playing it cannot be invaded by a rare mutant. In **Hawk-Dove** the resource is worth $V=2$ and a hawk-hawk fight costs $C=4$: payoffs are hawk vs hawk $\frac{V-C}2=-1$, hawk vs dove $V=2$, dove vs hawk $0$, dove vs dove $\frac V2=1$. The ESS is a mixed population with hawk share $p^*=\frac VC=\tfrac12$, where both types earn exactly $0.5$. The **replicator dynamics** [17] $\dot p=p(1-p)(f_H-f_D)$ confirm it: started at $5\%$ hawks, the population converges to $0.5000$. The pattern - fitness equalisation across used strategies - is the indifference principle again, now enforced by selection instead of by thinking.
 
 ## Links to AI: GANs, self-play, RLHF
 
-**GANs are minimax games.** A generator $G$ and discriminator $D$ play
+**GANs are minimax games** [18]. A generator $G$ and discriminator $D$ play
 
 $$\min_G\max_D\ \ \mathbb E_{x\sim p_{\text{data}}}[\log D(x)]+\mathbb E_{x\sim p_G}[\log(1-D(x))]\;=\;-\log4+2\,\mathrm{JS}\big(p_{\text{data}}\,\|\,p_G\big).$$
 
-For a fixed $G$ the best discriminator is $D^*=\frac{p_{\text{data}}}{p_{\text{data}}+p_G}$, which turns the game into a Jensen-Shannon divergence (Chapter 21). The equilibrium has $p_G=p_{\text{data}}$ and value $-\log4=-1.3863$. For two unit-variance Gaussians with means $0$ and $1$ the script finds $\text{JS}=0.1114$ and value $-1.1635$; with means $0$ and $3$, $-0.3327$. The trouble in practice is optimisation: simultaneous gradient descent-ascent on the bilinear game $\min_x\max_y xy$ spirals *outward* (distance from the equilibrium grows from $1.41$ to $17.0$ after $500$ steps), while the optimistic variant (using $2g_t-g_{t-1}$) contracts it to $0.11$. Cycling is the ML version of rock-paper-scissors.
+For a fixed $G$ the best discriminator is $D^*=\frac{p_{\text{data}}}{p_{\text{data}}+p_G}$, which turns the game into a Jensen-Shannon divergence (Chapter 21). The equilibrium has $p_G=p_{\text{data}}$ and value $-\log4=-1.3863$. For two unit-variance Gaussians with means $0$ and $1$ the script finds $\text{JS}=0.1114$ and value $-1.1635$; with means $0$ and $3$, $-0.3327$. The trouble in practice is optimisation: simultaneous gradient descent-ascent on the bilinear game $\min_x\max_y xy$ spirals *outward* (distance from the equilibrium grows from $1.41$ to $17.0$ after $500$ steps), while the optimistic variant [19] (using $2g_t-g_{t-1}$) contracts it to $0.11$. Cycling is the ML version of rock-paper-scissors.
 
-**Self-play and multi-agent RL.** Zero-sum games have a clean fixed point, so training against copies of yourself drives strategies toward equilibrium (AlphaGo, poker bots). In general-sum multi-agent RL there are many equilibria and opponents who adapt, so training is non-stationary, exactly the problem the folk theorem and evolutionary dynamics describe.
+**Self-play and multi-agent RL.** Zero-sum games have a clean fixed point, so training against copies of yourself drives strategies toward equilibrium (AlphaGo [20], poker bots). In general-sum multi-agent RL there are many equilibria and opponents who adapt, so training is non-stationary, exactly the problem the folk theorem and evolutionary dynamics describe.
 
-**RLHF and Goodhart's law.** A reward model is a proxy for human preference, and optimising against a proxy is a game between the policy and the proxy's errors. In the script's best-of-$n$ experiment the true reward is $N(0,1)$ and the proxy adds noise. With Gaussian noise the true reward of the proxy's winner keeps rising ($0.75,1.23,1.66,2.00,2.29$ for $n=4,16,64,256,1024$), but with heavy-tailed noise it **plateaus at about $0.52$ for $n=4$ to $16$ and then decays to $0.26$ at $n=64$ and $0.05$ at $n=1024$**: stronger optimisation selects for the proxy's extreme errors, not for quality. This is the same selection-on-noise effect as the winner's curse above, and it motivates KL penalties, reward-model ensembles and early stopping. **Debate** proposals frame alignment itself as a zero-sum game in which two models argue and a judge rewards the more truthful one, relying on the minimax logic that an honest argument is hardest to refute.
+**RLHF and Goodhart's law.** A reward model is a proxy for human preference, and optimising against a proxy is a game between the policy and the proxy's errors [21]. In the script's best-of-$n$ experiment the true reward is $N(0,1)$ and the proxy adds noise. With Gaussian noise the true reward of the proxy's winner keeps rising ($0.75,1.23,1.66,2.00,2.29$ for $n=4,16,64,256,1024$), but with heavy-tailed noise it **plateaus at about $0.52$ for $n=4$ to $16$ and then decays to $0.26$ at $n=64$ and $0.05$ at $n=1024$**: stronger optimisation selects for the proxy's extreme errors, not for quality (compare the heavy-tailed-error analysis of [22]). This is the same selection-on-noise effect as the winner's curse above, and it motivates KL penalties, reward-model ensembles and early stopping. **Debate** proposals [23] frame alignment itself as a zero-sum game in which two models argue and a judge rewards the more truthful one, relying on the minimax logic that an honest argument is hardest to refute.
 
 ## Run it yourself
 
@@ -276,10 +276,60 @@ $p^*=\frac VC=0.6$ (valid because $V<C$; if $V\ge C$ hawk dominates).
 Each of many players picks a number in $[0,100]$; the winner is closest to $\frac23$ of the average. What is the Nash equilibrium, and what would "level-$k$" reasoning guess?
 <details><summary>Show solution</summary>
 
-Equilibrium: everyone picks $0$ (if all pick $x$, the target $\frac23x<x$ unless $x=0$). A level-0 player averages $50$, level-1 answers $\frac23\cdot50=33.3$, level-2 answers $22.2$, and so on towards $0$. Experimental winners usually sit near level 1-2, so beating the equilibrium requires modelling the crowd.
+Equilibrium: everyone picks $0$ (if all pick $x$, the target $\frac23x<x$ unless $x=0$); this is the guessing game studied experimentally in [24]. A level-0 player averages $50$, level-1 answers $\frac23\cdot50=33.3$, level-2 answers $22.2$, and so on towards $0$. Experimental winners usually sit near level 1-2, so beating the equilibrium requires modelling the crowd.
 
 </details>
 
 ## What's next
 
 Continue with Chapter 49, the **Expected Value Masterclass**, where the market-making and optimal-stopping ideas of this chapter become fifteen reusable patterns, then practise on the **[Probability Problem Bank](../problems.html)** (topics "Game Theory and Strategic Games" and "Market-Making and EV Games"). For the continuous-time side of trading return to Chapter 46.
+
+## References
+
+[1] Osborne, M. J., Rubinstein, A. (1994). *A Course in Game Theory*. MIT Press. <https://openlibrary.org/works/OL3465727W>
+
+[2] Nash, J. F. (1950). Equilibrium points in n-person games. *Proceedings of the National Academy of Sciences*, 36(1), 48-49. <https://doi.org/10.1073/pnas.36.1.48>
+
+[3] Nash, J. (1951). Non-Cooperative Games. *Annals of Mathematics*, 54(2), 286-295. <https://doi.org/10.2307/1969529>
+
+[4] von Neumann, J. (1928). Zur Theorie der Gesellschaftsspiele. *Mathematische Annalen*, 100, 295-320. <https://doi.org/10.1007/BF01448847>
+
+[5] von Neumann, J., Morgenstern, O. (1944). *Theory of Games and Economic Behavior*. Princeton University Press. <https://openlibrary.org/works/OL1204974W>
+
+[6] Kuhn, H. W. (1950). A simplified two-person poker. In Kuhn, H. W., Tucker, A. W. (eds.), *Contributions to the Theory of Games, Volume I* (Annals of Mathematics Studies 24), pp. 97-103. Princeton University Press. <https://doi.org/10.1515/9781400881727-010>
+
+[7] Vickrey, W. (1961). Counterspeculation, auctions, and competitive sealed tenders. *The Journal of Finance*, 16(1), 8-37. <https://doi.org/10.1111/j.1540-6261.1961.tb02789.x>
+
+[8] Krishna, V. (2002). *Auction Theory*. Academic Press (Elsevier). <https://openlibrary.org/works/OL7940570W>
+
+[9] Myerson, R. B. (1981). Optimal auction design. *Mathematics of Operations Research*, 6(1), 58-73. <https://doi.org/10.1287/moor.6.1.58>
+
+[10] Capen, E. C., Clapp, R. V., Campbell, W. M. (1971). Competitive Bidding in High-Risk Situations. *Journal of Petroleum Technology*, 23(6), 641-653. <https://doi.org/10.2118/2993-PA>
+
+[11] Güth, W., Schmittberger, R., Schwarze, B. (1982). An experimental analysis of ultimatum bargaining. *Journal of Economic Behavior & Organization*, 3(4), 367-388. <https://doi.org/10.1016/0167-2681(82)90011-7>
+
+[12] Rubinstein, A. (1982). Perfect equilibrium in a bargaining model. *Econometrica*, 50(1), 97-109. <https://doi.org/10.2307/1912531>
+
+[13] Glosten, L. R., Milgrom, P. R. (1985). Bid, ask and transaction prices in a specialist market with heterogeneously informed traders. *Journal of Financial Economics*, 14(1), 71-100. <https://doi.org/10.1016/0304-405X(85)90044-3>
+
+[14] Fudenberg, D., Maskin, E. (1986). The folk theorem in repeated games with discounting or with incomplete information. *Econometrica*, 54(3), 533-554. <https://doi.org/10.2307/1911307>
+
+[15] Axelrod, R. (1980). Effective choice in the prisoner's dilemma. *Journal of Conflict Resolution*, 24(1), 3-25. <https://doi.org/10.1177/002200278002400101>
+
+[16] Maynard Smith, J., Price, G. R. (1973). The logic of animal conflict. *Nature*, 246, 15-18. <https://doi.org/10.1038/246015a0>
+
+[17] Taylor, P. D., Jonker, L. B. (1978). Evolutionary stable strategies and game dynamics. *Mathematical Biosciences*, 40(1-2), 145-156. <https://doi.org/10.1016/0025-5564(78)90077-9>
+
+[18] Goodfellow, I. J., Pouget-Abadie, J., Mirza, M., Xu, B., Warde-Farley, D., Ozair, S., et al. (2014). Generative Adversarial Networks. *Advances in Neural Information Processing Systems 27 (NIPS 2014)*. <https://arxiv.org/abs/1406.2661>
+
+[19] Daskalakis, C., Ilyas, A., Syrgkanis, V., Zeng, H. (2018). Training GANs with Optimism. *International Conference on Learning Representations (ICLR 2018)*. <https://arxiv.org/abs/1711.00141>
+
+[20] Silver, D., Huang, A., Maddison, C. J., Guez, A., Sifre, L., van den Driessche, G., et al. (2016). Mastering the game of Go with deep neural networks and tree search. *Nature*, 529, 484-489. <https://doi.org/10.1038/nature16961>
+
+[21] Gao, L., Schulman, J., Hilton, J. (2022). Scaling Laws for Reward Model Overoptimization. *Proceedings of the 40th International Conference on Machine Learning (ICML 2023)*. <https://arxiv.org/abs/2210.10760>
+
+[22] Kwa, T., Thomas, D., Garriga-Alonso, A. (2024). Catastrophic Goodhart: regularizing RLHF with KL divergence does not mitigate heavy-tailed reward misspecification. arXiv preprint. <https://arxiv.org/abs/2407.14503>
+
+[23] Irving, G., Christiano, P., Amodei, D. (2018). AI safety via debate. arXiv preprint. <https://arxiv.org/abs/1805.00899>
+
+[24] Nagel, R. (1995). Unraveling in Guessing Games: An Experimental Study. *The American Economic Review*, 85(5), 1313-1326. <https://extranet.parisschoolofeconomics.eu/docs/guesnerie-roger/nagel95.pdf>

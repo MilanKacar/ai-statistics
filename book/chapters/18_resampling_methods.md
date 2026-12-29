@@ -23,7 +23,7 @@ If you resampled *without* replacement at the same size $n$ as your original sam
 
 ### Why this is especially useful beyond the mean
 
-Chapter 11's confidence interval formula worked specifically for the mean, leaning on the CLT. But what if you want a confidence interval for the **median**, or for a **correlation coefficient**, or for the **ratio of two medians** - statistics with no clean, universally-agreed-upon standard-error formula (or one that requires strong, possibly-wrong distributional assumptions)? The bootstrap handles *any* statistic identically, with the same simple resample-and-recompute procedure - this generality, not raw statistical power, is its primary appeal.
+Chapter 11's confidence interval formula worked specifically for the mean, leaning on the CLT. But what if you want a confidence interval for the **median**, or for a **correlation coefficient**, or for the **ratio of two medians** - statistics with no clean, universally-agreed-upon standard-error formula (or one that requires strong, possibly-wrong distributional assumptions)? The bootstrap handles *any* statistic identically, with the same simple resample-and-recompute procedure [1] - this generality, not raw statistical power, is its primary appeal.
 
 ### Reconstructing it yourself - a surprising, exact fact hiding inside "with replacement"
 
@@ -33,11 +33,11 @@ For any single original data point, the probability it is *not* picked on one sp
 
 $$P(\text{point never chosen}) = \left(1-\frac1n\right)^n$$
 
-Recognize this? It's the exact same limit expression from Chapter 5's Poisson derivation and Chapter 0's compound-interest aside, just evaluated at a fixed ratio instead of taken to a limit at a fixed $\lambda$. As $n$ grows large, $\left(1-\frac1n\right)^n \to e^{-1} \approx 0.368$. **About 36.8% of the original data points are excluded from any given bootstrap resample - meaning about 63.2% are included (some of them more than once, to fill the remaining slots).** This isn't just a cute fact: it's the exact mathematical justification for **out-of-bag error estimation** in random forests and bagged ensembles (Chapter 16's ensembling idea, operationalized) - since roughly a third of the training data is excluded from any one bootstrap-trained tree, that excluded third serves as a free, built-in held-out test set for evaluating that specific tree, without needing a separate validation split at all.
+Recognize this? It's the exact same limit expression from Chapter 5's Poisson derivation and Chapter 0's compound-interest aside, just evaluated at a fixed ratio instead of taken to a limit at a fixed $\lambda$. As $n$ grows large, $\left(1-\frac1n\right)^n \to e^{-1} \approx 0.368$. **About 36.8% of the original data points are excluded from any given bootstrap resample - meaning about 63.2% are included (some of them more than once, to fill the remaining slots).** This isn't just a cute fact: it's the exact mathematical justification for **out-of-bag error estimation** in random forests and bagged ensembles [2] (Chapter 16's ensembling idea, operationalized) - since roughly a third of the training data is excluded from any one bootstrap-trained tree, that excluded third serves as a free, built-in held-out test set for evaluating that specific tree, without needing a separate validation split at all.
 
 ## The backstory - Bradley Efron names and formalizes an old gambling-adjacent idea
 
-**Bradley Efron** introduced the bootstrap formally in a 1979 paper, explicitly naming it after the phrase "pull yourself up by your bootstraps" - an idiom for accomplishing something seemingly impossible using only what you already have on hand (originally a sarcastic, physically-impossible image, used here in a knowingly self-deprecating way to describe a method that sounds almost too good to be true: estimating a sampling distribution's spread without any new data or any distributional formula). Efron's genuinely sharp insight was recognizing that a specific family of older, more narrowly-scoped resampling techniques (notably Quenouille and Tukey's earlier "jackknife" method, which works by systematically leaving out one observation at a time rather than resampling with replacement) could be generalized into one clean, universal, and remarkably broadly-applicable procedure - and that the then-newly-cheap availability of computing power made running thousands of resamples for *any* dataset entirely practical for the first time, unlocking a method whose core logic had arguably existed in pieces for decades but had never been computationally affordable enough to use routinely.
+**Bradley Efron** introduced the bootstrap formally in a 1979 paper [3], explicitly naming it after the phrase "pull yourself up by your bootstraps" - an idiom for accomplishing something seemingly impossible using only what you already have on hand (originally a sarcastic, physically-impossible image, used here in a knowingly self-deprecating way to describe a method that sounds almost too good to be true: estimating a sampling distribution's spread without any new data or any distributional formula). Efron's genuinely sharp insight was recognizing that a specific family of older, more narrowly-scoped resampling techniques (notably Quenouille and Tukey's earlier "jackknife" method, which works by systematically leaving out one observation at a time rather than resampling with replacement) [3, 4] could be generalized into one clean, universal, and remarkably broadly-applicable procedure - and that the then-newly-cheap availability of computing power made running thousands of resamples for *any* dataset entirely practical for the first time, unlocking a method whose core logic had arguably existed in pieces for decades but had never been computationally affordable enough to use routinely.
 
 Here the bootstrap runs live: resample the 15 observations with replacement thousands of times and see the sampling distribution of the statistic appear.
 
@@ -49,7 +49,7 @@ Where the bootstrap builds confidence intervals, **permutation tests** answer a 
 
 **The trick**: if the null hypothesis is true, the group labels really are arbitrary - so you can randomly **shuffle** (permute) which data points are labeled "treatment" vs "control," recompute the difference in group means for this shuffled/fake labeling, and repeat this shuffling thousands of times. This builds up an empirical distribution of "what differences in means look like when the labels are meaningless" - directly from your actual data, with zero distributional assumptions. Your p-value is then simply: *what fraction of these shuffled, label-meaningless differences were as extreme as (or more extreme than) the difference you actually observed in the real, correctly-labeled data?* If your real observed difference is far more extreme than almost all the shuffled versions, that's strong evidence the group labels genuinely matter.
 
-This method traces back conceptually to **Ronald Fisher** himself (the same Fisher from Chapters 9, 10, and 13) in the 1930s, who described permutation-based reasoning as the logically "exact" foundation underlying his more commonly-used parametric tests (like the t-test) - but doing it by hand for even modest sample sizes was computationally prohibitive before computers (the number of possible permutations explodes combinatorially with sample size, e.g. splitting just 20 subjects into two groups of 10 already has over 184,000 distinct permutations) - another example, alongside the bootstrap and MCMC (Chapters 17 and 24), of an idea that existed in theory long before computers made it practically usable.
+This method traces back conceptually to **Ronald Fisher** himself (the same Fisher from Chapters 9, 10, and 13) in the 1930s [5], who described permutation-based reasoning as the logically "exact" foundation underlying his more commonly-used parametric tests (like the t-test) - but doing it by hand for even modest sample sizes was computationally prohibitive before computers (the number of possible permutations explodes combinatorially with sample size, e.g. splitting just 20 subjects into two groups of 10 already has over 184,000 distinct permutations) - another example, alongside the bootstrap and MCMC (Chapters 17 and 24), of an idea that existed in theory long before computers made it practically usable.
 
 ## Worked example, conceptually
 
@@ -96,7 +96,7 @@ python book/code/ch18_resampling_methods.py
 **In AI / machine learning:**
 
 - **Bootstrap confidence intervals for any ML metric**: when there's no clean textbook formula for a metric's uncertainty (e.g. an F1 score or a custom business metric), bootstrapping the test set is the standard practical fix used in real ML evaluation.
-- **Permutation-based feature importance**: a standard, assumption-light way to measure how much a feature matters to a trained model is to permute (shuffle) that feature's values and see how much performance drops -- literally this chapter's permutation-test logic repurposed.
+- **Permutation-based feature importance** [2]: a standard, assumption-light way to measure how much a feature matters to a trained model is to permute (shuffle) that feature's values and see how much performance drops -- literally this chapter's permutation-test logic repurposed.
 - **Out-of-bag error in random forests and gradient boosting**: because each tree trains on a bootstrap resample that excludes roughly 36.8% of the data, those excluded points form a free held-out set for estimating that tree's error - the $\left(1-\frac1n\right)^n \to e^{-1}$ fact from this chapter is the reason the trick works at all.
 - **Bootstrap-based uncertainty in LLM and diffusion evaluation**: benchmark scores for generative models are increasingly reported with bootstrap confidence intervals over the test set, precisely because metrics like pass@k or human-preference win rates have no tidy sampling formula and the samples are small.
 
@@ -157,3 +157,15 @@ A **permutation test** answers a hypothesis-testing question - "is there any dif
 ## What's next
 
 Chapter 19 takes a short but essential detour into **linear algebra** - vectors, matrices, and the geometric intuition behind them - which you'll need as genuine prerequisite vocabulary for multivariate statistics (Chapter 20), the compact matrix form of multiple regression promised back in Chapter 15, and essentially all of modern machine learning notation from here onward.
+
+## References
+
+[1] Efron, B., Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall. ISBN 978-0-412-04231-7. <https://openlibrary.org/books/OL1397023M/An_introduction_to_the_bootstrap>
+
+[2] Breiman, L. (2001). Random Forests. *Machine Learning*, 45(1), 5-32. <https://doi.org/10.1023/A:1010933404324>
+
+[3] Efron, B. (1979). Bootstrap Methods: Another Look at the Jackknife. *The Annals of Statistics*, 7(1), 1-26. <https://doi.org/10.1214/aos/1176344552>
+
+[4] Quenouille, M. H. (1956). Notes on Bias in Estimation. *Biometrika*, 43(3-4), 353-360. <https://doi.org/10.1093/biomet/43.3-4.353>
+
+[5] Fisher, R. A. (1935). *The Design of Experiments*. Oliver and Boyd, Edinburgh. <https://openlibrary.org/works/OL1153859W>

@@ -16,9 +16,9 @@ Hypothesis testing answers: **"Is the pattern I'm seeing in my sample likely to 
 
 ## What a p-value actually is (and the misconception to avoid)
 
-**Correct definition**: the p-value is $P(\text{data this extreme or more extreme} \mid H_0 \text{ is true})$.
+**Correct definition**: the p-value is $P(\text{data this extreme or more extreme} \mid H_0 \text{ is true})$ [1].
 
-**Common incorrect interpretation**: "the p-value is the probability that $H_0$ is true" - this is backwards, and is exactly the same $P(E\mid H)$ vs. $P(H\mid E)$ confusion from Chapter 4's Bayes' Theorem. The p-value conditions on $H_0$ being true and asks about the data; it says nothing directly about $P(H_0 \mid \text{data})$ - that would require Bayes' Theorem and a prior (Chapter 4, and formalized properly in Chapter 17). A small p-value means "this data would be quite surprising if $H_0$ were true" - strong *evidence against* $H_0$, but not a direct probability that $H_0$ is false.
+**Common incorrect interpretation**: "the p-value is the probability that $H_0$ is true" - this is backwards, and is exactly the same $P(E\mid H)$ vs. $P(H\mid E)$ confusion from Chapter 4's Bayes' Theorem. The p-value conditions on $H_0$ being true and asks about the data; it says nothing directly about $P(H_0 \mid \text{data})$ - that would require Bayes' Theorem and a prior (Chapter 4, and formalized properly in Chapter 17). A small p-value means "this data would be quite surprising if $H_0$ were true" - strong *evidence against* $H_0$, but not a direct probability that $H_0$ is false [1].
 
 ## Worked example - by hand
 
@@ -109,7 +109,7 @@ A **two-sided test** asks "is the true value different (either direction)?" - us
 | **You reject $H_0$**     | **Type I error** (false positive), probability = $\alpha$ | Correct decision (true positive) |
 | **You fail to reject $H_0$** | Correct decision (true negative) | **Type II error** (false negative), probability = $\beta$ |
 
-$\alpha$ (your significance threshold, e.g. 0.05) is *exactly* your Type I error rate by construction - it's the rate at which you'll falsely cry "effect!" when there isn't one, if you ran this exact test procedure over and over on data where $H_0$ was actually true. **Statistical power** is $1-\beta$: the probability of correctly detecting a real effect when one truly exists. Power depends on sample size, effect size, and $\alpha$ - bigger samples and bigger true effects are easier to detect (higher power), and this exact tradeoff is why underpowered A/B tests (too few users) routinely fail to detect real, meaningful improvements. This table should feel structurally familiar: it is the exact same 2×2 "confusion matrix" logic used to evaluate a binary classifier's false positives/false negatives in ML, just with different column labels.
+$\alpha$ (your significance threshold, e.g. 0.05) is *exactly* your Type I error rate by construction [2] - it's the rate at which you'll falsely cry "effect!" when there isn't one, if you ran this exact test procedure over and over on data where $H_0$ was actually true. **Statistical power** is $1-\beta$: the probability of correctly detecting a real effect when one truly exists. Power depends on sample size, effect size, and $\alpha$ - bigger samples and bigger true effects are easier to detect (higher power), and this exact tradeoff is why underpowered A/B tests (too few users) routinely fail to detect real, meaningful improvements. This table should feel structurally familiar: it is the exact same 2×2 "confusion matrix" logic used to evaluate a binary classifier's false positives/false negatives in ML, just with different column labels.
 
 Move the effect size, sample size and alpha to see exactly how type I error, type II error and power trade off against each other.
 
@@ -131,26 +131,26 @@ $$\begin{aligned}\text{Power} &= P\left(\hat p > 0.1294 \;\middle|\; \text{true 
 
 What you learned above is actually a hybrid of **two different, historically rival frameworks**, and knowing this explains a lot of the lingering confusion around p-values today.
 
-**Ronald Fisher** (1920s-30s) proposed "significance testing": compute a p-value as a continuous measure of evidence against a single null hypothesis, and use it as a flexible, informal guide for judgment - he explicitly did *not* want a rigid, mechanical accept/reject cutoff, and treated $p<0.05$ merely as a loose conventional benchmark for "worth another look," not an automatic verdict. Fisher's framework has no explicit alternative hypothesis and no formal concept of Type II error or power - it only ever asks "how surprising is this data under $H_0$?"
+**Ronald Fisher** (1920s-30s) proposed "significance testing": compute a p-value as a continuous measure of evidence against a single null hypothesis, and use it as a flexible, informal guide for judgment - he explicitly did *not* want a rigid, mechanical accept/reject cutoff, and treated $p<0.05$ merely as a loose conventional benchmark [3] for "worth another look," not an automatic verdict. Fisher's framework has no explicit alternative hypothesis and no formal concept of Type II error or power - it only ever asks "how surprising is this data under $H_0$?" [4]
 
-**Jerzy Neyman and Egon Pearson** (early 1930s), reacting against what they saw as Fisher's philosophical looseness, built a competing framework: "hypothesis testing" with an explicit null *and* alternative hypothesis, a pre-committed decision rule (reject or don't, based on a pre-chosen $\alpha$), and the formal machinery of Type I/Type II errors and power that lets you *design* an experiment in advance to guarantee controlled error rates - treating the whole exercise as a repeated, mechanical decision procedure (deliberately analogous to industrial quality-control acceptance sampling, which is literally the context Egon Pearson was consulting on).
+**Jerzy Neyman and Egon Pearson** (early 1930s) [2, 4], reacting against what they saw as Fisher's philosophical looseness, built a competing framework: "hypothesis testing" with an explicit null *and* alternative hypothesis, a pre-committed decision rule (reject or don't, based on a pre-chosen $\alpha$), and the formal machinery of Type I/Type II errors and power that lets you *design* an experiment in advance to guarantee controlled error rates - treating the whole exercise as a repeated, mechanical decision procedure (deliberately analogous to industrial quality-control acceptance sampling, which is literally the context Egon Pearson was consulting on).
 
-Fisher and Neyman clashed over this publicly and bitterly for decades (Fisher at one point accused Neyman's approach of reducing science to "a mechanical rule… like a Russian five-year plan"). What gets taught in most intro courses today - and what you learned above - is an informal fusion of the two: Fisher's continuous p-value *computed*, but interpreted against Neyman-Pearson's pre-chosen fixed $\alpha$ threshold and formal Type I/II error framework. This hybrid is mathematically workable but was never endorsed as a coherent philosophy by either original camp - which is worth knowing simply so that when a p-value feels like it's being asked to do two subtly different jobs at once (a continuous evidence measure, *and* a binary accept/reject switch), that's not you misunderstanding it; that tension is baked into the hybrid's own history.
+Fisher and Neyman clashed over this publicly and bitterly for decades (in 1955 Fisher criticized the Neyman-Pearson approach as importing the logic of industrial "acceptance procedures" into scientific inference, and E. S. Pearson replied in the same journal [5, 6]). What gets taught in most intro courses today - and what you learned above - is an informal fusion of the two: Fisher's continuous p-value *computed*, but interpreted against Neyman-Pearson's pre-chosen fixed $\alpha$ threshold and formal Type I/II error framework. This hybrid is mathematically workable but was never endorsed as a coherent philosophy by either original camp - which is worth knowing simply so that when a p-value feels like it's being asked to do two subtly different jobs at once (a continuous evidence measure, *and* a binary accept/reject switch), that's not you misunderstanding it; that tension is baked into the hybrid's own history.
 
 ## The multiple-comparisons / p-hacking trap
 
-If you run 20 independent hypothesis tests, each with $\alpha=0.05$, and $H_0$ is actually true for all 20, you'd *expect* about 1 of them to show "significance" purely by chance (that's what $\alpha=0.05$ means - a 1-in-20 false-alarm rate per test). If you test 20 unrelated things and report only the one that came out significant, you've badly misrepresented your evidence - this is called **p-hacking** (or the multiple comparisons problem), and it's one of the most common ways legitimate-looking statistics in papers and dashboards goes quietly wrong. Corrections exist (e.g., Bonferroni correction: divide $\alpha$ by the number of tests performed) specifically to guard against this inflation of false positives.
+If you run 20 independent hypothesis tests, each with $\alpha=0.05$, and $H_0$ is actually true for all 20, you'd *expect* about 1 of them to show "significance" purely by chance (that's what $\alpha=0.05$ means - a 1-in-20 false-alarm rate per test). If you test 20 unrelated things and report only the one that came out significant, you've badly misrepresented your evidence - this is called **p-hacking** (or the multiple comparisons problem), and it's one of the most common ways legitimate-looking statistics in papers and dashboards goes quietly wrong. Corrections exist (e.g., Bonferroni correction: divide $\alpha$ by the number of tests performed [7]) specifically to guard against this inflation of false positives.
 
 ## Why this matters directly for ML model comparison
 
-"Model B gets 92% accuracy, Model A gets 91%, so B is better" is exactly a hypothesis-testing question in disguise: $H_0$ = "the two models have the same true accuracy, and this 1% gap is just test-set sampling noise." Without running the equivalent of this chapter's test (comparing the gap to its standard error, given test-set size), you cannot tell whether that 1% is a real improvement or noise - this is precisely why rigorous ML benchmarking reports significance or confidence intervals around accuracy differences, not just bare point estimates, and why a 1% gap on a 100-example test set should earn far less trust than the same 1% gap on a 50,000-example test set.
+"Model B gets 92% accuracy, Model A gets 91%, so B is better" is exactly a hypothesis-testing question in disguise: $H_0$ = "the two models have the same true accuracy, and this 1% gap is just test-set sampling noise." Without running the equivalent of this chapter's test (comparing the gap to its standard error, given test-set size), you cannot tell whether that 1% is a real improvement or noise - this is precisely why rigorous ML benchmarking reports significance or confidence intervals around accuracy differences, not just bare point estimates [8, 9], and why a 1% gap on a 100-example test set should earn far less trust than the same 1% gap on a 50,000-example test set.
 
 ## More real-world examples of hypothesis testing
 
 - **Drug trials**: $H_0$ = "the new drug has no effect beyond placebo." Regulatory agencies (FDA, EMA) require pre-registered trials specifically to prevent p-hacking - the analysis plan (including which test, which $\alpha$, one-sided or two-sided) must be fixed *before* seeing the data, for exactly the reasons above.
 - **Website A/B testing**: $H_0$ = "button color doesn't affect click-through rate." Companies routinely run dozens of simultaneous experiments across a product - without multiple-comparison correction, a meaningful fraction of "winning" experiments reported in a given quarter are expected to be pure noise, which is why mature experimentation platforms apply corrections or use False Discovery Rate control instead of raw per-test $\alpha=0.05$.
 - **Manufacturing quality control**: $H_0$ = "this production batch meets the specified tolerance." A factory might sample and test each batch, accepting the Type I error rate (rejecting a genuinely fine batch) as a known, budgeted cost of doing business, traded off against Type II error (shipping a genuinely defective batch) - literally the Neyman-Pearson decision-procedure framing applied directly.
-- **Scientific replication crisis**: a large fraction of widely-publicized psychology and biomedical findings from the 2000s-2010s failed to replicate when independently retested - a crisis substantially attributed to exactly the p-hacking and multiple-comparisons issues described above (combined with "publication bias," where only significant-looking results get published in the first place, further inflating the apparent rate of real effects in the literature).
+- **Scientific replication crisis**: a large fraction of widely-publicized psychology and biomedical findings from the 2000s-2010s failed to replicate when independently retested [10, 11] - a crisis substantially attributed to exactly the p-hacking and multiple-comparisons issues described above (combined with "publication bias," where only significant-looking results get published in the first place, further inflating the apparent rate of real effects in the literature) [12, 13].
 
 ## Figures
 
@@ -263,3 +263,31 @@ So the careful conclusion is: "the difference is statistically real and probably
 ## What's next
 
 Chapter 13 extends this exact testing framework to more specific, very commonly used tests - the **t-test** (comparing two group means), the **chi-square test** (comparing categorical frequencies), and **ANOVA** (comparing more than two group means at once) - all built from the same null-hypothesis-and-p-value skeleton you just learned.
+
+## References
+
+[1] Wasserstein, R. L., Lazar, N. A. (2016). The ASA statement on p-values: context, process, and purpose. *The American Statistician* 70(2), 129-133. <https://doi.org/10.1080/00031305.2016.1154108>
+
+[2] Neyman, J., Pearson, E. S. (1933). On the problem of the most efficient tests of statistical hypotheses. *Philosophical Transactions of the Royal Society of London, Series A* 231, 289-337. <https://doi.org/10.1098/rsta.1933.0009>
+
+[3] Fisher, R. A. (1925). *Statistical Methods for Research Workers*. Oliver and Boyd, Edinburgh. Chapter III, section 12 (where P = 0.05 is called a convenient limit for judging significance). Online text: <https://psychclassics.yorku.ca/Fisher/Methods/chap3.htm>
+
+[4] Lehmann, E. L. (1993). The Fisher, Neyman-Pearson theories of testing hypotheses: one theory or two? *Journal of the American Statistical Association* 88(424), 1242-1249. <https://doi.org/10.1080/01621459.1993.10476404>
+
+[5] Fisher, R. A. (1955). Statistical methods and scientific induction. *Journal of the Royal Statistical Society, Series B* 17(1), 69-78. <https://doi.org/10.1111/j.2517-6161.1955.tb00180.x>
+
+[6] Pearson, E. S. (1955). Statistical concepts in their relation to reality. *Journal of the Royal Statistical Society, Series B* 17(2), 204-207. <https://doi.org/10.1111/j.2517-6161.1955.tb00194.x>
+
+[7] Dunn, O. J. (1961). Multiple comparisons among means. *Journal of the American Statistical Association* 56(293), 52-64. <https://doi.org/10.1080/01621459.1961.10482090>
+
+[8] Dietterich, T. G. (1998). Approximate statistical tests for comparing supervised classification learning algorithms. *Neural Computation* 10(7), 1895-1923. <https://doi.org/10.1162/089976698300017197>
+
+[9] Demšar, J. (2006). Statistical comparisons of classifiers over multiple data sets. *Journal of Machine Learning Research* 7, 1-30. <https://jmlr.org/papers/v7/demsar06a.html>
+
+[10] Open Science Collaboration (2015). Estimating the reproducibility of psychological science. *Science* 349(6251), aac4716 (reports that 36% of 100 replications had significant results, against 97% of the original studies). <https://doi.org/10.1126/science.aac4716>
+
+[11] Begley, C. G., Ellis, L. M. (2012). Raise standards for preclinical cancer research. *Nature* 483, 531-533. <https://doi.org/10.1038/483531a>
+
+[12] Simmons, J. P., Nelson, L. D., Simonsohn, U. (2011). False-positive psychology: undisclosed flexibility in data collection and analysis allows presenting anything as significant. *Psychological Science* 22(11), 1359-1366. <https://doi.org/10.1177/0956797611417632>
+
+[13] Ioannidis, J. P. A. (2005). Why most published research findings are false. *PLoS Medicine* 2(8), e124. <https://doi.org/10.1371/journal.pmed.0020124>

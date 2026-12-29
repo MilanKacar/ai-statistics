@@ -12,7 +12,7 @@ Frequentist question: "If I repeated this experiment infinitely many times, what
 
 Bayesian question: "Given the data I actually observed, what is the probability distribution of $\mu$ itself?" (A direct statement about the *parameter*, treated as uncertain in the same sense a weather forecast treats tomorrow's rain as uncertain.)
 
-Neither is "more correct" in some absolute sense - they're different, internally valid mathematical frameworks answering different questions, suited to different situations. You already met this fork in Chapter 4's backstory (Bayes and Laplace vs. the many mathematicians uneasy with assigning probabilities to fixed unknown facts) - this chapter is where that two-century-old disagreement gets fully resolved into precise, usable machinery.
+Neither is "more correct" in some absolute sense - they're different, internally valid mathematical frameworks answering different questions, suited to different situations. You already met this fork in Chapter 4's backstory (Bayes [1] and Laplace vs. the many mathematicians uneasy with assigning probabilities to fixed unknown facts) - this chapter is where that two-century-old disagreement gets fully resolved into precise, usable machinery.
 
 ## The Bayesian recipe, step by step
 
@@ -46,7 +46,7 @@ Watch a Beta posterior update flip by flip: each head or tail just adds one to a
 
 ### Why conjugate priors made Bayesian statistics computationally tractable for 200 years
 
-Notice the genuinely convenient coincidence above: a Beta prior, combined with a Binomial likelihood, produces *another* Beta distribution as the posterior - this is called a **conjugate prior** relationship, and it's why Beta/Binomial (and similarly, Normal/Normal, and Gamma/Poisson) pairings are the textbook workhorses of Bayesian statistics: the algebra stays in closed form, with no numerical integration required, across every stage of updating. For two centuries, this computational convenience wasn't a minor nicety - it was the *entire reason* Bayesian methods remained practically usable at all, because for almost any other prior/likelihood combination, computing the posterior exactly requires integrating over all possible $\theta$ values (recall Chapter 6: continuous probabilities require integrals), which has no closed-form solution for most realistic models with many parameters - a genuinely hard computational problem.
+Notice the genuinely convenient coincidence above: a Beta prior, combined with a Binomial likelihood, produces *another* Beta distribution as the posterior - this is called a **conjugate prior** relationship, and it's why Beta/Binomial (and similarly, Normal/Normal, and Gamma/Poisson) pairings are the textbook workhorses of Bayesian statistics [2]: the algebra stays in closed form, with no numerical integration required, across every stage of updating. For two centuries, this computational convenience wasn't a minor nicety - it was the *entire reason* Bayesian methods remained practically usable at all, because for almost any other prior/likelihood combination, computing the posterior exactly requires integrating over all possible $\theta$ values (recall Chapter 6: continuous probabilities require integrals), which has no closed-form solution for most realistic models with many parameters - a genuinely hard computational problem.
 
 ### Reconstructing it yourself - the Normal-Normal conjugate update, by hand
 
@@ -78,15 +78,15 @@ Sanity-check with the weighted-average reading: the prior carried weight $0.25$ 
 
 ## Why Bayesian methods were a historical dead end for so long, and what revived them
 
-Outside of a few conjugate-prior special cases, Bayesian statistics was largely impractical for complex, real-world, multi-parameter problems until computers became powerful enough (starting seriously in the late 1980s-1990s) to run **Markov Chain Monte Carlo (MCMC)** methods - a family of simulation techniques that *approximate* the posterior distribution numerically rather than requiring a closed-form solution, by cleverly sampling from it even when its exact formula is intractable (full treatment in Chapter 24, once you have the Markov chain vocabulary needed to understand how it works). This computational unlock is a large part of why Bayesian methods, after roughly two centuries on the philosophical sidelines of mainstream (largely Fisher/Neyman-dominated frequentist) 20th-century statistics, surged back into widespread practical use from the 1990s onward - and it's also directly why Bayesian deep learning, a genuinely modern and still-developing subfield, needs serious computational machinery (variational inference, which approximates MCMC's job more cheaply) to be tractable at the scale of neural networks with millions of parameters.
+Outside of a few conjugate-prior special cases, Bayesian statistics was largely impractical for complex, real-world, multi-parameter problems until computers became powerful enough (starting seriously in the late 1980s-1990s) to run **Markov Chain Monte Carlo (MCMC)** methods [3, 4] - a family of simulation techniques that *approximate* the posterior distribution numerically rather than requiring a closed-form solution, by cleverly sampling from it even when its exact formula is intractable (full treatment in Chapter 24, once you have the Markov chain vocabulary needed to understand how it works). This computational unlock is a large part of why Bayesian methods, after roughly two centuries on the philosophical sidelines of mainstream (largely Fisher/Neyman-dominated frequentist) 20th-century statistics, surged back into widespread practical use from the 1990s onward [5] - and it's also directly why Bayesian deep learning, a genuinely modern and still-developing subfield, needs serious computational machinery (variational inference, which approximates MCMC's job more cheaply) to be tractable at the scale of neural networks with millions of parameters.
 
 ## Credible intervals vs. confidence intervals - finally resolving Chapter 11's discomfort
 
-A **95% credible interval** is the Bayesian posterior distribution's direct equivalent of a confidence interval, but with the straightforward interpretation Chapter 11 explicitly denied you: "given the data I observed, there is a 95% probability the true $\theta$ lies in this specific interval" - a perfectly legitimate statement *within the Bayesian framework*, precisely because $\theta$ is treated as a random variable with a genuine posterior probability distribution, not a fixed constant. If you found Chapter 11's frequentist interpretation unsatisfying, that discomfort reflected a real, valid intuition - you were just reaching for a Bayesian-flavored statement using frequentist machinery that isn't built to support it. With real data and weak/uninformative priors, credible intervals and confidence intervals often end up numerically very close - the disagreement is almost entirely philosophical/interpretational, not usually about the final numbers, which is worth knowing so you don't feel you must pick a "side" for every analysis.
+A **95% credible interval** [2] is the Bayesian posterior distribution's direct equivalent of a confidence interval, but with the straightforward interpretation Chapter 11 explicitly denied you: "given the data I observed, there is a 95% probability the true $\theta$ lies in this specific interval" - a perfectly legitimate statement *within the Bayesian framework*, precisely because $\theta$ is treated as a random variable with a genuine posterior probability distribution, not a fixed constant. If you found Chapter 11's frequentist interpretation unsatisfying, that discomfort reflected a real, valid intuition - you were just reaching for a Bayesian-flavored statement using frequentist machinery that isn't built to support it. With real data and weak/uninformative priors, credible intervals and confidence intervals often end up numerically very close - the disagreement is almost entirely philosophical/interpretational, not usually about the final numbers, which is worth knowing so you don't feel you must pick a "side" for every analysis.
 
 ## How regularization is secretly a Bayesian prior (promised in Chapter 16, now fully delivered)
 
-Chapter 16 promised this connection: Ridge regression's $\lambda\sum\beta_j^2$ penalty is mathematically identical to performing MLE after assuming each $\beta_j$ has an independent $N(0,\tau^2)$ prior (for some $\tau$ related to $\lambda$) - maximizing the resulting posterior (not just the plain likelihood) is called **Maximum A Posteriori (MAP)** estimation, and it reproduces Ridge regression's loss function exactly. Lasso's $\lambda\sum|\beta_j|$ penalty similarly corresponds to a Laplace-distributed prior (a distribution with a sharper peak at zero than Normal, which is exactly why it pushes coefficients all the way to zero rather than just shrinking them). This means: **every time you choose a regularization strength, you are implicitly choosing a prior belief about how large your model's parameters should plausibly be** - regularization was Bayesian reasoning all along, just without the vocabulary to say so explicitly.
+Chapter 16 promised this connection: Ridge regression's $\lambda\sum\beta_j^2$ penalty is mathematically identical to performing MLE after assuming each $\beta_j$ has an independent $N(0,\tau^2)$ prior (for some $\tau$ related to $\lambda$) [6] - maximizing the resulting posterior (not just the plain likelihood) is called **Maximum A Posteriori (MAP)** estimation, and it reproduces Ridge regression's loss function exactly. Lasso's $\lambda\sum|\beta_j|$ penalty similarly corresponds to a Laplace-distributed prior [7] (a distribution with a sharper peak at zero than Normal, which is exactly why it pushes coefficients all the way to zero rather than just shrinking them). This means: **every time you choose a regularization strength, you are implicitly choosing a prior belief about how large your model's parameters should plausibly be** - regularization was Bayesian reasoning all along, just without the vocabulary to say so explicitly.
 
 ## Figures
 
@@ -106,10 +106,10 @@ python book/code/ch17_bayesian_statistics.py
 
 **In AI / machine learning:**
 
-- **Bayesian hyperparameter optimization**: tools used throughout ML research treat each hyperparameter setting's performance as uncertain and use Bayesian updating to decide what to try next, directly using this chapter's machinery.
+- **Bayesian hyperparameter optimization**: tools used throughout ML research treat each hyperparameter setting's performance as uncertain and use Bayesian updating to decide what to try next [8], directly using this chapter's machinery.
 - **Cold-start recommendation systems**: when a new user or item has almost no data, a sensible prior belief (informed by similar users/items) combined with the little data available is exactly Bayesian updating in production.
-- **Variational inference in modern generative models**: VAEs, Bayesian neural networks, and the latent-variable stages of many diffusion models all approximate an intractable posterior with a tractable one, replacing the exact conjugate updates of this chapter with an optimization that finds the closest distribution - the computational legacy of the conjugate-prior revival described here.
-- **RLHF's prior-keeping KL penalty**: fine-tuning a language model against human preferences while penalizing divergence from the pretrained model is a MAP-style update where the pretrained weights play the prior role, keeping the reward-driven posterior from wandering too far from sensible behavior.
+- **Variational inference in modern generative models**: VAEs [9], Bayesian neural networks, and the latent-variable stages of many diffusion models all approximate an intractable posterior with a tractable one, replacing the exact conjugate updates of this chapter with an optimization that finds the closest distribution - the computational legacy of the conjugate-prior revival described here.
+- **RLHF's prior-keeping KL penalty**: fine-tuning a language model against human preferences while penalizing divergence from the pretrained model [10, 11] is a MAP-style update where the pretrained model plays the prior role, keeping the reward-driven posterior from wandering too far from sensible behavior.
 
 **In everyday, non-AI life:**
 
@@ -165,3 +165,27 @@ Without it, the model over-optimizes the imperfect reward model - the Bayesian a
 ## What's next
 
 Chapter 18 steps back toward a more computational, less distributionally-assumption-heavy toolkit: **resampling methods** (the bootstrap and permutation tests), which let you estimate uncertainty and test hypotheses directly from your data via repeated simulation, often needed exactly when the clean-formula assumptions behind Chapters 11-13 don't quite hold.
+
+## References
+
+[1] Bayes, T. (1763). An Essay towards Solving a Problem in the Doctrine of Chances. By the late Rev. Mr. Bayes, communicated by Mr. Price. *Philosophical Transactions of the Royal Society of London*, 53, 370-418. <https://doi.org/10.1098/rstl.1763.0053>
+
+[2] Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A., Rubin, D. B. (2013). *Bayesian Data Analysis*, 3rd ed. Chapman & Hall/CRC. ISBN 978-1-4398-4095-5. <https://www.routledge.com/Bayesian-Data-Analysis/Gelman-Carlin-Stern-Dunson-Vehtari-Rubin/p/book/9781439840955>
+
+[3] Metropolis, N., Rosenbluth, A. W., Rosenbluth, M. N., Teller, A. H., Teller, E. (1953). Equation of State Calculations by Fast Computing Machines. *The Journal of Chemical Physics*, 21(6), 1087-1092. <https://doi.org/10.1063/1.1699114>
+
+[4] Hastings, W. K. (1970). Monte Carlo Sampling Methods Using Markov Chains and Their Applications. *Biometrika*, 57(1), 97-109. <https://doi.org/10.1093/biomet/57.1.97>
+
+[5] Gelfand, A. E., Smith, A. F. M. (1990). Sampling-Based Approaches to Calculating Marginal Densities. *Journal of the American Statistical Association*, 85(410), 398-409. <https://doi.org/10.1080/01621459.1990.10476213>
+
+[6] Bishop, C. M. (2006). *Pattern Recognition and Machine Learning*. Springer. ISBN 978-0-387-31073-2. <https://openlibrary.org/books/OL7445337M>
+
+[7] Tibshirani, R. (1996). Regression Shrinkage and Selection via the Lasso. *Journal of the Royal Statistical Society: Series B*, 58(1), 267-288. <https://doi.org/10.1111/j.2517-6161.1996.tb02080.x>
+
+[8] Snoek, J., Larochelle, H., Adams, R. P. (2012). Practical Bayesian Optimization of Machine Learning Algorithms. *Advances in Neural Information Processing Systems 25 (NIPS 2012)*. <https://arxiv.org/abs/1206.2944>
+
+[9] Kingma, D. P., Welling, M. (2014). Auto-Encoding Variational Bayes. *International Conference on Learning Representations (ICLR 2014)*. <https://arxiv.org/abs/1312.6114>
+
+[10] Ziegler, D. M., Stiennon, N., Wu, J., Brown, T. B., Radford, A., Amodei, D., et al. (2019). Fine-Tuning Language Models from Human Preferences. arXiv preprint. <https://arxiv.org/abs/1909.08593>
+
+[11] Ouyang, L., Wu, J., Jiang, X., Almeida, D., Wainwright, C. L., Mishkin, P., et al. (2022). Training Language Models to Follow Instructions with Human Feedback. *Advances in Neural Information Processing Systems 35 (NeurIPS 2022)*. <https://arxiv.org/abs/2203.02155>
