@@ -581,9 +581,9 @@ a.iconbtn,.sidebar a.pgcard{text-decoration:none;}
 .topbar .left a.brand{display:inline-flex; align-items:center; gap:9px;}
 .topbar .brand .bar{color:var(--ink-muted); font-weight:300;}
 .mklogo{height:.9em; width:auto; color:inherit; flex:0 0 auto; display:inline-block; vertical-align:-.06em;}
-.topbar .brand .mklogo{height:15px;}
+.topbar .brand .mklogo{height:12px;}
 .hero h1 .bar{color:var(--ink-muted); font-weight:300;}
-.hero h1 .mklogo{height:.72em; margin-left:.12em; vertical-align:-.02em;}
+.hero h1 .mklogo{height:.58em; margin-left:.12em; vertical-align:-.02em;}
 
 /* citations and the reference list */
 .cite{white-space:nowrap; font-size:.9em;}
